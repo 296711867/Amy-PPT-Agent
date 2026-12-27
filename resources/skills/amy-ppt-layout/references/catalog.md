@@ -265,6 +265,41 @@ The visual center may sit slightly above the geometric center for comfortable pr
 - **Budget rule**: title; a horizontal node strip; an optional detail band below; together they feel balanced. With no detail band, the strip and nodes scale up modestly instead of leaving the page accidentally short.
 - **Failure signs**: 7+ nodes on one horizontal strip compress labels unreadably, or detail cards expanding into a two-row grid below, overflow → collapse detail to one-line labels, switch to a vertical staircase, or group nearby nodes into fewer labeled clusters — keep it on one page.
 
+### `gantt-roadmap`
+
+- **Input shape**: Multi-workstream annual or quarterly delivery plan (4–6 parallel tracks across 6–12 periods with milestones). Medium-high density.
+- **Structure recipe**: Left track-name rail (`~18%` width) paired with a crisp grid of period columns (`1月`–`12月` or Q1–Q4); each row renders one horizontal span bar positioned mathematically by start/end column plus an optional diamond milestone marker and short Chinese tag.
+- **Budget rule**: title band at top; single structured Gantt grid spanning the middle canvas; cap at 6 rows so every row keeps `>=72px` height and `>=18px` labels.
+- **Failure signs**: Exceeding 6 tracks, cramming prose sentences inside grid cells, or using dense full cell borders → cap tracks at 6, keep labels to 2–6 chars, and use subtle horizontal row dividers only.
+
+### `wave-timeline`
+
+- **Input shape**: 4–6 sequential evolution stages or customer journey touchpoints that benefit from rhythmic horizontal pacing instead of rigid boxes. Low-medium density.
+- **Structure recipe**: One smooth horizontal sinusoidal SVG path spanning the middle band with alternating upper/lower anchor nodes; odd stages place concise title + 1–2 line copy above the crest, even stages place copy below the trough so adjacent labels never collide.
+- **Budget rule**: Center wave owns the middle axis; alternating top/bottom label bands stay compact (`<=3` lines each) with generous breathing space above and below.
+- **Failure signs**: Adding 7+ nodes, letting the SVG curve cross through text, or rotating labels along the curve → cap at 6 nodes and keep all text horizontal and clear of the wave path.
+
+### `pictorial-unit-trend`
+
+- **Input shape**: A headline proportion/penetration metric (`60%`–`95%`) paired with a multi-period growth trend curve (executive market or adoption proof). Medium density.
+- **Structure recipe**: Two-zone asymmetric split (`~32%` left / `~68%` right): left zone displays the hero percentage above a clean `10×10` inline SVG geometric unit grid (never Emoji) highlighting the active share; right zone combines a compact 3-metric top strip with a zero-baseline area/line chart underneath.
+- **Budget rule**: Left unit grid and right trend frame share full middle height; keep unit explanation to one crisp line (`>=18px`).
+- **Failure signs**: Truncating the area chart Y-axis baseline, using Emoji for units, or adding a second row of summary cards below → keep true zero baseline, pure SVG geometry, and 3 compact metrics max.
+
+### `ortho-branch-tree`
+
+- **Input shape**: One central system, strategy, or thesis decomposing cleanly into 3–5 structured pillars with concrete explanations. Medium density.
+- **Structure recipe**: Left anchor core box connected via pure 90-degree orthogonal SVG trunk/branch lines to a vertical stack of primary pillar nodes (middle column) and crisp horizontal detail strips (right column).
+- **Budget rule**: All 3–5 branches distribute evenly across the full middle height so top and bottom align cleanly without dead zones.
+- **Failure signs**: Drawing disconnected floating cards without connectors, crossing lines over text, or cramming 6+ branches → keep 3–5 branches with clean orthogonal SVG routing behind nodes.
+
+### `dashed-arc-comparison`
+
+- **Input shape**: Structured 3-vs-3 or 4-vs-4 before/after, problem/solution, or old/new comparison with a unified transformation theme. Medium density.
+- **Structure recipe**: Left column and right column hold strictly row-aligned opposing items; a central semantic anchor circle sits between them with subtle opposing SVG dashed bezier arcs converging from the inner edges of each row toward the center anchor (no English `VS` watermark).
+- **Budget rule**: Left and right columns maintain identical row count and vertical cadence; center circle stays clear of all text blocks.
+- **Failure signs**: Unequal row counts on left vs. right, arcs cutting through copy, or heavy boxed cards on both sides → align row heights strictly and keep connectors delicate behind text.
+
 ---
 
 ## `image-focus` — products, scenes, visual material
@@ -317,9 +352,9 @@ These are **not** layout patterns. They are composition mechanics you can layer 
 | `cover` | `hero-title-center` · `hero-title-asymmetric` · `hero-big-number` · `section-divider` |
 | `quote` | `hero-quote` |
 | `summary` | `summary-takeaways` · `executive-brief` · `conclusion-with-proof` |
-| `data-focus` | `kpi-hero` · `metric-band` · `trend-exhibit` · `chart-annotated` · `big-number-evidence` |
-| `comparison` | `compare-two-zone` · `compare-options` · `decision-matrix` · `comparison-axis` |
-| `concept` | `concept-center-satellites` · `framework-2x2` · `framework-pyramid` · `central-radiation` |
+| `data-focus` | `kpi-hero` · `metric-band` · `trend-exhibit` · `chart-annotated` · `big-number-evidence` · `pictorial-unit-trend` |
+| `comparison` | `compare-two-zone` · `compare-options` · `decision-matrix` · `comparison-axis` · `dashed-arc-comparison` |
+| `concept` | `concept-center-satellites` · `framework-2x2` · `framework-pyramid` · `central-radiation` · `ortho-branch-tree` |
 | `process` | `process-linear` · `process-loop` · `staircase-strips` · `diagonal-progression` |
-| `timeline` | `timeline-strip` |
+| `timeline` | `timeline-strip` · `gantt-roadmap` · `wave-timeline` |
 | `image-focus` | `asset-image-hero` · `asset-text-visual-split` · `image-led-story` |

@@ -1,0 +1,2390 @@
+{
+  "academic-blue-white": {
+    "style": "academic-blue-white",
+    "name": {
+      "zh": "教育科研 · 学术汇报 · 蓝白严谨",
+      "en": "Academic Navy Clean"
+    },
+    "category": "学术/科研",
+    "description": "对标高收藏学术爆款：实验洁净白底 + 学术海军蓝 + 1px 细线研究框架，答辩与顶会汇报首选",
+    "aliases": [
+      "热门",
+      "学术/科研",
+      "学术汇报",
+      "论文答辩",
+      "科研",
+      "开题报告",
+      "蓝白"
+    ],
+    "styleCase": "学术/科研、论文答辩、开题报告、科研结题",
+    "recommendedFontSchemeId": "scholar-serif",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "学术/科研、论文答辩、开题报告、科研结题。",
+    "imageGuidance": "适合实验显微图像、技术路线图、消融实验图表",
+    "styleDonts": [
+      "严禁娱乐化装饰或花哨渐变",
+      "严禁未对齐的杂乱截图拼贴",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F4F7FC",
+      "coverBg2": "#E1EBFA",
+      "coverText": "#0F2752",
+      "coverSubText": "#475569",
+      "pageBg": "#F8FAFC",
+      "cardBg": "#FFFFFF",
+      "border": "#CBD5E1",
+      "primary": "#1E3A8A",
+      "primarySoft": "#EBF0FA",
+      "accent": "#2563EB",
+      "accentSoft": "#EFF6FF",
+      "textMain": "#0F172A",
+      "textMuted": "#475569"
+    },
+    "copy": {
+      "coverTitle": "多模态融合驱动的\n工业缺陷检测",
+      "coverSubtitle": "国家自然科学基金重点课题阶段性研究成果汇报",
+      "tocItems": [
+        "研究背景与科学问题",
+        "多尺度跨模态网络架构",
+        "消融实验与基准对比",
+        "创新总结与后续工作"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "跨模态特征对齐\n与细粒度检测",
+      "slide4Title": "所提方法在三大公开工业基准集上 mAP 均取得最优表现",
+      "slide5Title": "三阶段研究路线严格闭环，兼顾检测精度与实时推理"
+    }
+  },
+  "academic-sage-paper": {
+    "style": "academic-sage-paper",
+    "name": {
+      "zh": "教育科研 · 论文答辩 · 雅灰墨蓝",
+      "en": "Journal Paper Scholarly"
+    },
+    "category": "学术/科研",
+    "description": "学术期刊暖白纸底配墨蓝衬线标题，沉静书卷气息与严密论证层次，社科与理工答辩皆宜",
+    "aliases": [
+      "学术/科研",
+      "论文答辩",
+      "学术期刊",
+      "衬线",
+      "课题研究",
+      "人文社科"
+    ],
+    "styleCase": "学术/科研、论文答辩、课题结题、读书研讨",
+    "recommendedFontSchemeId": "scholar-serif",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "学术/科研、论文答辩、课题结题、读书研讨。",
+    "imageGuidance": "适合文献史料、学术图表或极简线条示意图",
+    "styleDonts": [
+      "严禁亮霓虹色或卡通元素",
+      "严禁粗重边框与花哨动画",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FAF8F4",
+      "coverBg2": "#EFECE3",
+      "coverText": "#1A2D42",
+      "coverSubText": "#5D6975",
+      "pageBg": "#FAF9F6",
+      "cardBg": "#FFFFFF",
+      "border": "#DCE1E6",
+      "primary": "#1E3A5F",
+      "primarySoft": "#EBF0F5",
+      "accent": "#5B7C74",
+      "accentSoft": "#EDF3F1",
+      "textMain": "#1C2530",
+      "textMuted": "#5D6975"
+    },
+    "copy": {
+      "coverTitle": "城市韧性治理\n与空间协同机制",
+      "coverSubtitle": "基于长三角 26 市面板\n数据的实证研究",
+      "tocItems": [
+        "文献述评与理论假说",
+        "指标体系与实证模型",
+        "空间计量核心发现",
+        "政策启示与研究局限"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "空间溢出效应与异质性检验",
+      "slide4Title": "2019–2025 样本城市综合韧性指数呈阶梯式收敛提升",
+      "slide5Title": "三大实证机制验证理论假说并指向可落地治理建议"
+    }
+  },
+  "aesop-editorial-craft": {
+    "style": "aesop-editorial-craft",
+    "name": {
+      "zh": "伊索美学 · 质朴精致 · 燕麦炭黑",
+      "en": "Aesop Editorial Craft"
+    },
+    "category": "商务汇报",
+    "description": "燕麦暖米灰与极致炭黑的 0 装饰杂志排版，纯灰阶无框图表，品牌洞察与人文报告天花板",
+    "aliases": [
+      "品牌风格",
+      "伊索",
+      "Aesop",
+      "商务汇报",
+      "人文杂志",
+      "品牌洞察",
+      "消费研究"
+    ],
+    "styleCase": "商务汇报、品牌洞察、用户研究、人文消费",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "商务汇报、品牌洞察、用户研究、人文消费。",
+    "imageGuidance": "适合胶片感自然光人像、建筑光影与纪实摄影（方正 0 圆角裁切）",
+    "styleDonts": [
+      "严禁使用彩色图标或高饱和强调色",
+      "严禁大圆角卡片与投影装饰",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F4F1EA",
+      "coverBg2": "#E9E4D8",
+      "coverText": "#252422",
+      "coverSubText": "#737069",
+      "pageBg": "#F4F1EA",
+      "cardBg": "#FAF8F3",
+      "border": "#D9D4C8",
+      "primary": "#2B2B2B",
+      "primarySoft": "#E7E3D9",
+      "accent": "#7A7872",
+      "accentSoft": "#EFECE4",
+      "textMain": "#252422",
+      "textMuted": "#737069"
+    },
+    "copy": {
+      "coverTitle": "悦己消费与\n当代生活态度",
+      "coverSubtitle": "2026 都市高线人群消费观念与品牌心智研究",
+      "tocItems": [
+        "人群画像与代际变迁",
+        "情感价值驱动决策",
+        "线下空间叙事体验",
+        "品牌长期主义建议"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "从功能满足\n走向精神共鸣",
+      "slide4Title": "近五年高线消费者对“成分透明与审美克制”关注度持续攀升",
+      "slide5Title": "四大消费心理转向重塑高端生活品牌增长范式"
+    }
+  },
+  "business-blue-glass": {
+    "style": "business-blue-glass",
+    "name": {
+      "zh": "通用商务 · 战略复盘 · 蓝紫玻璃",
+      "en": "Frosted Indigo Glass"
+    },
+    "category": "商务汇报",
+    "description": "轻盈冰雾蓝紫微光底面与半透明磨砂白卡，兼具现代 SaaS 与战略咨询精致感",
+    "aliases": [
+      "商务汇报",
+      "蓝紫玻璃",
+      "毛玻璃",
+      "SaaS",
+      "战略复盘",
+      "产品汇报"
+    ],
+    "styleCase": "商务汇报、战略复盘、互联网产品、商业计划",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、战略复盘、互联网产品、商业计划。",
+    "imageGuidance": "适合浅色光影玻璃、抽象几何或洁净产品界面展示",
+    "styleDonts": [
+      "严禁过度模糊导致文字发虚",
+      "严禁廉价荧光紫渐变",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#EEF2FF",
+      "coverBg2": "#DDD6FE",
+      "coverText": "#1E1B4B",
+      "coverSubText": "#5B6180",
+      "pageBg": "#F5F6FC",
+      "cardBg": "rgba(255,255,255,0.88)",
+      "border": "#DFE3F5",
+      "primary": "#4F46E5",
+      "primarySoft": "#EEF2FF",
+      "accent": "#0EA5E9",
+      "accentSoft": "#E0F2FE",
+      "textMain": "#1E1B4B",
+      "textMuted": "#5B6180"
+    },
+    "copy": {
+      "coverTitle": "云端协同平台\n战略演进",
+      "coverSubtitle": "多产品矩阵整合与企业级订阅增长复盘",
+      "tocItems": [
+        "ARR 增长结构拆解",
+        "产品协同生态升级",
+        "大客户拓展方法论",
+        "年度产品路线规划"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "产品矩阵驱动\n净留存跃升",
+      "slide4Title": "企业版与旗舰版续费增购占比连续四个季度攀升",
+      "slide5Title": "关键 SaaS 健康度指标全面进入第一梯队"
+    }
+  },
+  "business-blue-gradient": {
+    "style": "business-blue-gradient",
+    "name": {
+      "zh": "通用商务 · 项目汇报 · 蓝白渐变",
+      "en": "Skyline Blue Gradient"
+    },
+    "category": "商务汇报",
+    "description": "通透天青云雾渐变封面搭配纯净白底内页，清爽现代且极具开放成长感",
+    "aliases": [
+      "热门",
+      "商务汇报",
+      "项目汇报",
+      "蓝白渐变",
+      "汇报",
+      "年度复盘"
+    ],
+    "styleCase": "商务汇报、项目汇报、业务增长、季度复盘",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、项目汇报、业务增长、季度复盘。",
+    "imageGuidance": "适合通透建筑、蓝天商务办公摄影（文字区柔和白雾羽化）",
+    "styleDonts": [
+      "严禁在正文使用高饱和霓虹渐变铺底",
+      "严禁超过三阶蓝色造成对比模糊",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0E4DA4",
+      "coverBg2": "#38BDF8",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F5F9FF",
+      "cardBg": "#FFFFFF",
+      "border": "#D7E6F7",
+      "primary": "#0B63CE",
+      "primarySoft": "#E8F3FF",
+      "accent": "#06B6D4",
+      "accentSoft": "#E6FAFD",
+      "textMain": "#0F2544",
+      "textMuted": "#57708F"
+    },
+    "copy": {
+      "coverTitle": "区域市场突破与渠道协同",
+      "coverSubtitle": "2026 上半年增长复盘与重点城市扩张计划",
+      "tocItems": [
+        "市场盘面与份额变化",
+        "标杆大区复制打法",
+        "渠道数字化赋能成效",
+        "下半年攻坚目标"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "重点城市渗透\n与渠道提效",
+      "slide4Title": "三大核心区域贡献 78% 新增业绩，华东增速领跑",
+      "slide5Title": "四大渠道引擎同步发力，构建高韧性分销网络"
+    }
+  },
+  "business-burgundy-gold": {
+    "style": "business-burgundy-gold",
+    "name": {
+      "zh": "通用商务 · 高管汇报 · 绛红浅金",
+      "en": "Burgundy & Soft Gold"
+    },
+    "category": "商务汇报",
+    "description": "温润象牙白与沉稳绛红、哑光浅金交织，庄重典雅而不老气，高管董事会与年度答辩首选",
+    "aliases": [
+      "商务汇报",
+      "绛红浅金",
+      "酒红",
+      "高管汇报",
+      "董事会",
+      "典雅"
+    ],
+    "styleCase": "商务汇报、高管汇报、企业年报、品牌战略",
+    "recommendedFontSchemeId": "finance-premium",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "商务汇报、高管汇报、企业年报、品牌战略。",
+    "imageGuidance": "适合暖光建筑、高端会客厅或低饱和人物静物摄影",
+    "styleDonts": [
+      "严禁亮红配亮黄的廉价喜庆配色",
+      "严禁粗重边框与花哨渐变",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FAF6F0",
+      "coverBg2": "#F2E7D8",
+      "coverText": "#2B1418",
+      "coverSubText": "#6E5D60",
+      "pageBg": "#FDFBF8",
+      "cardBg": "#FFFFFF",
+      "border": "#EAE0D6",
+      "primary": "#8F1D2C",
+      "primarySoft": "#F9ECEE",
+      "accent": "#C49A52",
+      "accentSoft": "#FBF5E8",
+      "textMain": "#26181A",
+      "textMuted": "#6E5D60"
+    },
+    "copy": {
+      "coverTitle": "高端品牌重塑\n与价值护城河",
+      "coverSubtitle": "2026 集团品牌升级与高净值客群深耕报告",
+      "tocItems": [
+        "行业格局与高端趋势",
+        "品牌资产重塑战略",
+        "旗舰体验升级成果",
+        "三年盈利能力展望"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "以品质溢价穿透周期波动",
+      "slide4Title": "高端系列毛利率与品牌溢价指数连续四年稳健上行",
+      "slide5Title": "三大战略支柱构筑长期品牌竞争壁垒"
+    }
+  },
+  "business-navy-gold": {
+    "style": "business-navy-gold",
+    "name": {
+      "zh": "通用商务 · 工作汇报 · 蓝金沉稳",
+      "en": "Executive Navy & Gold"
+    },
+    "category": "商务汇报",
+    "description": "浅冷灰蓝底衬纯白 Bento 卡片，藏青深蓝配克制暖金，高端企事业汇报首选",
+    "aliases": [
+      "热门",
+      "商务汇报",
+      "工作汇报",
+      "蓝金",
+      "沉稳",
+      "年度总结",
+      "国央企",
+      "高管汇报"
+    ],
+    "styleCase": "商务汇报、工作汇报、年度总结、战略复盘",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、工作汇报、年度总结、战略复盘。",
+    "imageGuidance": "可选实景或纯净建筑摄影（文字侧羽化留白，不压乱底图）",
+    "styleDonts": [
+      "严禁五颜六色装饰卡片",
+      "严禁内页铺满深色杂乱背景图",
+      "严禁金色滥用导致廉价感",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0C2D59",
+      "coverBg2": "#1A4E8A",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F2F6FA",
+      "cardBg": "#FFFFFF",
+      "border": "#DCE5F0",
+      "primary": "#1A4E8A",
+      "primarySoft": "#E6EFF8",
+      "accent": "#D49B4B",
+      "accentSoft": "#FBF3E4",
+      "textMain": "#152238",
+      "textMuted": "#5A6B82"
+    },
+    "copy": {
+      "coverTitle": "数字化经营与效能跃升",
+      "coverSubtitle": "2026 年度核心业务增长与组织交付复盘",
+      "tocItems": [
+        "核心经营指标全景",
+        "重点项目交付成果",
+        "组织协同与降本增效",
+        "下阶段战略增长路径"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "核心经营指标\n与结构优化",
+      "slide4Title": "四个季度核心业务营收保持稳健双位数增长",
+      "slide5Title": "四大业务支柱驱动全年经营目标超额达成"
+    }
+  },
+  "business-orange-white": {
+    "style": "business-orange-white",
+    "name": {
+      "zh": "通用商务 · 运营复盘 · 橙白活力",
+      "en": "Warm Orange Vitality"
+    },
+    "category": "商务汇报",
+    "description": "洁净暖白画布配高识别度活力品牌橙，节奏明快高效，运营与客户增长汇报爆款",
+    "aliases": [
+      "热门",
+      "商务汇报",
+      "橙白",
+      "运营复盘",
+      "增长",
+      "活力",
+      "业务汇报"
+    ],
+    "styleCase": "商务汇报、运营复盘、业务增长、营销汇报",
+    "recommendedFontSchemeId": "brand-launch",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、运营复盘、业务增长、营销汇报。",
+    "imageGuidance": "适合明亮温暖的团队协作、零售门店或真实场景摄影",
+    "styleDonts": [
+      "严禁满屏大面积橙色造成刺眼疲劳",
+      "严禁混入绿/紫等无关色相",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFF8F1",
+      "coverBg2": "#FFEDD5",
+      "coverText": "#231914",
+      "coverSubText": "#6E625B",
+      "pageBg": "#FFFDFB",
+      "cardBg": "#FFFFFF",
+      "border": "#F0E5DC",
+      "primary": "#EA580C",
+      "primarySoft": "#FFF1E6",
+      "accent": "#F59E0B",
+      "accentSoft": "#FEF6DC",
+      "textMain": "#1F1A17",
+      "textMuted": "#6E625B"
+    },
+    "copy": {
+      "coverTitle": "全域用户运营\n与转化提效",
+      "coverSubtitle": "精细化分层触达与私域复购增长复盘",
+      "tocItems": [
+        "流量结构与获客成本",
+        "精细化分层运营打法",
+        "核心转化漏斗拆解",
+        "下季增长攻坚计划"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "分层触达拉动复购跃升",
+      "slide4Title": "会员复购与社群直转成为本季增长主力渠道",
+      "slide5Title": "核心运营杠杆指标均实现双位数正向突破"
+    }
+  },
+  "corporate-clean": {
+    "style": "corporate-clean",
+    "name": {
+      "zh": "通用商务 · 项目汇报 · 蓝白扁平",
+      "en": "Corporate Clean Blue"
+    },
+    "category": "商务汇报",
+    "description": "纯净白底与理性商务蓝构建清晰逻辑秩序，极细分割线取代厚重边框，适合全场景项目汇报",
+    "aliases": [
+      "推荐",
+      "商务汇报",
+      "项目汇报",
+      "蓝白",
+      "扁平",
+      "极简商务",
+      "周报",
+      "方案提案"
+    ],
+    "styleCase": "商务汇报、项目汇报、方案提案、管理复盘",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、项目汇报、方案提案、管理复盘。",
+    "imageGuidance": "支持极简干净的商务实景或图标化表达，非必需配图",
+    "styleDonts": [
+      "不要把每个要点都拆成卡片",
+      "不要用圆角过大或阴影过重的卡片",
+      "严禁在正文页叠加冗余色块装饰",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F4F8FF",
+      "coverBg2": "#DDEAFF",
+      "coverText": "#0F2547",
+      "coverSubText": "#52627A",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#F7FAFE",
+      "border": "#E2E8F0",
+      "primary": "#1D5CE5",
+      "primarySoft": "#EBF2FF",
+      "accent": "#0EA5E9",
+      "accentSoft": "#E6F7FE",
+      "textMain": "#0F172A",
+      "textMuted": "#52627A"
+    },
+    "copy": {
+      "coverTitle": "项目全周期交付\n与质量提升",
+      "coverSubtitle": "标准化里程碑推进与跨团队协同方案",
+      "tocItems": [
+        "项目背景与核心目标",
+        "关键里程碑达成进度",
+        "风险闭环与资源保障",
+        "下一阶段推进计划"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "关键里程碑与交付成效",
+      "slide4Title": "各研发批次按期交付率连续四个迭代稳步抬升",
+      "slide5Title": "三层协同机制打通从需求立项到上线复盘全链路"
+    }
+  },
+  "creative-gala-gold": {
+    "style": "creative-gala-gold",
+    "name": {
+      "zh": "年度盛典 · 表彰年会 · 黑金流光",
+      "en": "Annual Gala Gold"
+    },
+    "category": "创意视觉",
+    "description": "曜黑丝绒画布配鎏金流光渐变与荣誉数字，仪式感拉满，企业年会、颁奖盛典与里程碑专享",
+    "aliases": [
+      "创意视觉",
+      "年会",
+      "表彰盛典",
+      "黑金流光",
+      "颁奖",
+      "年度庆典"
+    ],
+    "styleCase": "创意视觉、企业年会、表彰盛典、周年庆典",
+    "recommendedFontSchemeId": "poster-impact",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "创意视觉、企业年会、表彰盛典、周年庆典。",
+    "imageGuidance": "适合暗调金色粒子微光、舞台光束或年度荣耀团队剪影",
+    "styleDonts": [
+      "严禁大段细碎文字塞满年会大屏",
+      "严禁廉价霓虹彩灯色",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0B0912",
+      "coverBg2": "#1F1629",
+      "coverText": "#FFF8E6",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#0E0C14",
+      "cardBg": "rgba(34,28,42,0.72)",
+      "border": "rgba(229,184,75,0.3)",
+      "primary": "#E5B84B",
+      "primarySoft": "rgba(229,184,75,0.18)",
+      "accent": "#F6DC8C",
+      "accentSoft": "rgba(246,220,140,0.14)",
+      "textMain": "#FFF9EC",
+      "textMuted": "#B8AA92"
+    },
+    "copy": {
+      "coverTitle": "逐光同行\n2026 年度盛典",
+      "coverSubtitle": "致敬每一位全力以赴的创造者与里程碑时刻",
+      "tocItems": [
+        "年度荣耀高光时刻",
+        "核心团队突破表彰",
+        "优秀个人荣誉殿堂",
+        "奔赴 2027 新征程"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "星光不负每份坚持",
+      "slide4Title": "过去四年公司规模、专利数与客户口碑实现阶梯式荣耀跃升",
+      "slide5Title": "四大年度高光数字定格属于全员的荣耀印记"
+    }
+  },
+  "creative-handdrawn-note": {
+    "style": "creative-handdrawn-note",
+    "name": {
+      "zh": "手绘笔记 · 成果汇报 · 黄橙米白",
+      "en": "Warm Sketchbook Note"
+    },
+    "category": "创意视觉",
+    "description": "微纹理暖米手账纸底配琥珀橙黄与炭棕细描边，亲切有温度，工作坊复盘与创意展示爆款",
+    "aliases": [
+      "热门",
+      "创意视觉",
+      "手绘笔记",
+      "手账风",
+      "黄橙米白",
+      "创意复盘",
+      "分享"
+    ],
+    "styleCase": "创意视觉、团队复盘、工作坊分享、个人总结",
+    "recommendedFontSchemeId": "creative-handcraft",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "创意视觉、团队复盘、工作坊分享、个人总结。",
+    "imageGuidance": "适合统一炭棕线条手绘插画与暖橙重点荧光笔标注",
+    "styleDonts": [
+      "严禁颜色失控变成五颜六色简笔画",
+      "严禁文字过小影响可读性",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FBF5E8",
+      "coverBg2": "#F5E8CE",
+      "coverText": "#362B22",
+      "coverSubText": "#736558",
+      "pageBg": "#FCF8EE",
+      "cardBg": "#FFFDF8",
+      "border": "#E5D8C0",
+      "primary": "#D97706",
+      "primarySoft": "#FEF2D6",
+      "accent": "#5C7C5E",
+      "accentSoft": "#EAF2EA",
+      "textMain": "#362B22",
+      "textMuted": "#736558"
+    },
+    "copy": {
+      "coverTitle": "用户共创工作坊\n灵感笔记",
+      "coverSubtitle": "2026 春季体验观察与 12 个高频痛点解法",
+      "tocItems": [
+        "一线访谈真实声音",
+        "高频痛点灵感地图",
+        "原型共创三轮迭代",
+        "落地行动清单"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "从真实场景\n长出好点子",
+      "slide4Title": "四类高频共创议题中“一键自动化与模板复用”呼声最高",
+      "slide5Title": "四大共创成果全部进入下月迭代排期并完成验证"
+    }
+  },
+  "creative-swiss-red": {
+    "style": "creative-swiss-red",
+    "name": {
+      "zh": "瑞士国际 · 平面构成 · 纯白锐红",
+      "en": "Swiss International Grid"
+    },
+    "category": "创意视觉",
+    "description": "现代主义平面构成天花板：纯粹白底、极黑巨型无衬线排版与单点瑞士锐红张力",
+    "aliases": [
+      "推荐",
+      "创意视觉",
+      "瑞士国际",
+      "平面构成",
+      "设计提案",
+      "建筑美学",
+      "红黑白"
+    ],
+    "styleCase": "创意视觉、设计提案、建筑空间、品牌策略",
+    "recommendedFontSchemeId": "poster-impact",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "创意视觉、设计提案、建筑空间、品牌策略。",
+    "imageGuidance": "适合高对比黑白/建筑摄影或纯几何现代主义构成",
+    "styleDonts": [
+      "严禁大圆角、柔和投影或多余渐变",
+      "严禁超过黑/白/红三色体系",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FAFAFA",
+      "coverBg2": "#F1F1F1",
+      "coverText": "#111111",
+      "coverSubText": "#666666",
+      "pageBg": "#FAFAFA",
+      "cardBg": "#FFFFFF",
+      "border": "#DFDFDF",
+      "primary": "#E52521",
+      "primarySoft": "#FDECEB",
+      "accent": "#111111",
+      "accentSoft": "#EDEDED",
+      "textMain": "#111111",
+      "textMuted": "#666666"
+    },
+    "copy": {
+      "coverTitle": "秩序即张力\n空间视觉系统",
+      "coverSubtitle": "2026 城市美术馆品牌识别与导视设计提案",
+      "tocItems": [
+        "网格哲学与视觉基因",
+        "空间导视色彩编码",
+        "展览印刷与数字延展",
+        "落地工艺与排期规范"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "以纯粹几何建立永恒识别",
+      "slide4Title": "新导视系统在试运行期间将观众寻路效率提升 58%",
+      "slide5Title": "三大瑞士国际主义核心原则贯通全馆线上线下触点"
+    }
+  },
+  "culture-celadon-mist": {
+    "style": "culture-celadon-mist",
+    "name": {
+      "zh": "文化文旅 · 宣传介绍 · 青瓷留白",
+      "en": "Song Celadon Mist"
+    },
+    "category": "文化/文旅",
+    "description": "宋代青瓷低饱和青灰釉色配水墨远山空气留白，摒弃俗套大红国风，呈现当代东方雅致",
+    "aliases": [
+      "热门",
+      "文化/文旅",
+      "青瓷留白",
+      "国风",
+      "东方美学",
+      "文旅宣传",
+      "文化课程"
+    ],
+    "styleCase": "文化/文旅、文旅宣传、东方美学、文化课程",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "文化/文旅、文旅宣传、东方美学、文化课程。",
+    "imageGuidance": "适合淡雅青瓷器皿、云雾远山、江南园林或书房留白摄影",
+    "styleDonts": [
+      "严禁俗套传统大红大黄祥云边框",
+      "严禁繁复古风花纹盖住文字",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#E6F0ED",
+      "coverBg2": "#D5E5E0",
+      "coverText": "#1E3838",
+      "coverSubText": "#5D7573",
+      "pageBg": "#F5F9F8",
+      "cardBg": "#FFFFFF",
+      "border": "#D5E3E0",
+      "primary": "#234948",
+      "primarySoft": "#E6F0EE",
+      "accent": "#688B85",
+      "accentSoft": "#EEF5F3",
+      "textMain": "#1E3434",
+      "textMuted": "#5D7573"
+    },
+    "copy": {
+      "coverTitle": "江南宋韵\n山水人文慢游记",
+      "coverSubtitle": "东方生活美学文旅目的地\n品牌推介与线路指南",
+      "tocItems": [
+        "千年文脉与在地意境",
+        "四季雅集精品路线",
+        "非遗手作与宿集体验",
+        "全域文旅合作展望"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "在山水留白处\n重逢东方慢生活",
+      "slide4Title": "近五年深度文化过夜游人次与人均文旅消费稳步走高",
+      "slide5Title": "四大东方雅集体验构建高复游率人文目的地标杆"
+    }
+  },
+  "culture-dunhuang-mineral": {
+    "style": "culture-dunhuang-mineral",
+    "name": {
+      "zh": "国潮文旅 · 文博展陈 · 敦煌重彩",
+      "en": "Dunhuang Mineral Heritage"
+    },
+    "category": "文化/文旅",
+    "description": "暖宣古纸底融汇敦煌石青、朱砂赭石与泥金矿物色系，厚重典雅，文博展陈与国潮企划优选",
+    "aliases": [
+      "文化/文旅",
+      "敦煌壁画",
+      "国潮",
+      "文博展陈",
+      "矿物重彩",
+      "非遗文化"
+    ],
+    "styleCase": "文化/文旅、文博展览、国潮企划、非遗传承",
+    "recommendedFontSchemeId": "ink-heritage",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "文化/文旅、文博展览、国潮企划、非遗传承。",
+    "imageGuidance": "适合敦煌藻井几何、暖古纸文博藏品或丝路光影摄影",
+    "styleDonts": [
+      "严禁过高饱和度的荧光红绿",
+      "严禁复杂纹样铺满文字背后",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F4EBDC",
+      "coverBg2": "#E7D5BA",
+      "coverText": "#2D2118",
+      "coverSubText": "#6F5D4D",
+      "pageBg": "#F8F2E7",
+      "cardBg": "#FDFBF6",
+      "border": "#E2D4BF",
+      "primary": "#1C5B6A",
+      "primarySoft": "#E5F0F2",
+      "accent": "#B64938",
+      "accentSoft": "#F8E7E4",
+      "textMain": "#2C2017",
+      "textMuted": "#6F5D4D"
+    },
+    "copy": {
+      "coverTitle": "丝路华彩\n数字文博特展",
+      "coverSubtitle": "传统矿物美学与沉浸式\n数字展陈跨界融合方案",
+      "tocItems": [
+        "丝路色彩美学溯源",
+        "四大主题展厅动线",
+        "数字光影交互亮点",
+        "文创衍生与传播矩阵"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "千年矿物色\n当代空间焕新",
+      "slide4Title": "Z 世代观众与亲子研学群体构成特展核心观展力量",
+      "slide5Title": "四大展陈与文创亮点打造现象级城市文化大展"
+    }
+  },
+  "edu-fresh-mint": {
+    "style": "edu-fresh-mint",
+    "name": {
+      "zh": "教育教学 · 课程培训 · 晴绿明黄",
+      "en": "Fresh Education Mint"
+    },
+    "category": "学术/科研",
+    "description": "清朗白底配翡翠绿与明快暖黄点缀，知识点拆解直观易懂，适合企业内训、公开课与教研",
+    "aliases": [
+      "学术/科研",
+      "教学培训",
+      "课程课件",
+      "晴绿",
+      "教育",
+      "内训"
+    ],
+    "styleCase": "学术/科研、教学培训、课程课件、科普讲座",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "学术/科研、教学培训、课程课件、科普讲座。",
+    "imageGuidance": "适合清新课堂、知识图解或图标化步骤引导",
+    "styleDonts": [
+      "严禁高饱和荧光绿刺眼背景",
+      "严禁过多零散小标签分散注意力",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F2FAF5",
+      "coverBg2": "#DCFCE7",
+      "coverText": "#143322",
+      "coverSubText": "#536A5D",
+      "pageBg": "#FAFCFA",
+      "cardBg": "#FFFFFF",
+      "border": "#D7E8DD",
+      "primary": "#15803D",
+      "primarySoft": "#E7F6EC",
+      "accent": "#D97706",
+      "accentSoft": "#FEF3C7",
+      "textMain": "#172B20",
+      "textMuted": "#536A5D"
+    },
+    "copy": {
+      "coverTitle": "结构化思维与\n高效问题拆解",
+      "coverSubtitle": "面向新晋骨干的实战工作坊核心课程模块",
+      "tocItems": [
+        "界定真问题三步法",
+        "MECE 拆解实战框架",
+        "假设驱动与验证演练",
+        "课堂案例复盘清单"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "从模糊现象\n锁定关键杠杆",
+      "slide4Title": "学员在实操拆解与结论提炼两项核心能力得分显著提升",
+      "slide5Title": "四步闭环教学设计让方法论当堂听懂、课后能用"
+    }
+  },
+  "edu-warm-clay": {
+    "style": "edu-warm-clay",
+    "name": {
+      "zh": "趣味课件 · 互动教学 · 奶油暖橘",
+      "en": "Warm Clay Classroom"
+    },
+    "category": "学术/科研",
+    "description": "柔和奶油白配珊瑚暖橘与晴空蓝圆润视觉，亲和生动不幼稚，K12 课件与趣味科普首选",
+    "aliases": [
+      "学术/科研",
+      "小学课件",
+      "互动教学",
+      "奶油白",
+      "暖橘",
+      "趣味科普"
+    ],
+    "styleCase": "学术/科研、课程课件、趣味科普、互动课堂",
+    "recommendedFontSchemeId": "creative-handcraft",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "学术/科研、课程课件、趣味科普、互动课堂。",
+    "imageGuidance": "适合柔和圆润插画、科普图解与趣味教学图标",
+    "styleDonts": [
+      "严禁五颜六色彩虹字",
+      "严禁廉价卡通贴纸铺满页面",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFF9EF",
+      "coverBg2": "#FFECD2",
+      "coverText": "#2D2118",
+      "coverSubText": "#74665D",
+      "pageBg": "#FFFDF8",
+      "cardBg": "#FFFFFF",
+      "border": "#F0E4D6",
+      "primary": "#EA580C",
+      "primarySoft": "#FFF0E5",
+      "accent": "#0284C7",
+      "accentSoft": "#E6F5FD",
+      "textMain": "#29201A",
+      "textMuted": "#74665D"
+    },
+    "copy": {
+      "coverTitle": "探索太阳系的\n奇妙引力法则",
+      "coverSubtitle": "科学启蒙互动实验课 · 第三单元精讲",
+      "tocItems": [
+        "认识八大行星家族",
+        "为什么行星不会飞走",
+        "动手模拟轨道小实验",
+        "趣味问答与课后探索"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "看不见的引力牵引星辰",
+      "slide4Title": "课堂动手实验让概念理解正确率从 58% 跃升至 94%",
+      "slide5Title": "四大趣味互动环节激发主动提问与科学好奇心"
+    }
+  },
+  "energy-nordic-clean": {
+    "style": "energy-nordic-clean",
+    "name": {
+      "zh": "能源电力 · 绿色转型 · 北欧明朗",
+      "en": "Nordic Clean Energy"
+    },
+    "category": "能源/制造",
+    "description": "对标北欧能源品牌美学：极简明朗白底 + 澄澈天蓝 + 太阳能明黄，新能源与双碳战略绝配",
+    "aliases": [
+      "品牌风格",
+      "能源/制造",
+      "北欧明朗",
+      "新能源",
+      "双碳",
+      "电力转型",
+      "ESG"
+    ],
+    "styleCase": "能源/制造、新能源报告、双碳 ESG、电力转型",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "能源/制造、新能源报告、双碳 ESG、电力转型。",
+    "imageGuidance": "适合海上风电、光伏电站或北欧明朗蓝天自然实景",
+    "styleDonts": [
+      "严禁黄底白字导致无法辨认",
+      "严禁灰暗沉重工业旧风",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F4F9FD",
+      "coverBg2": "#E1F0FA",
+      "coverText": "#0D263B",
+      "coverSubText": "#546E82",
+      "pageBg": "#F8FBFE",
+      "cardBg": "#FFFFFF",
+      "border": "#D8E7F2",
+      "primary": "#0369A1",
+      "primarySoft": "#E6F4FC",
+      "accent": "#EAB308",
+      "accentSoft": "#FEF9C3",
+      "textMain": "#0F2436",
+      "textMuted": "#546E82"
+    },
+    "copy": {
+      "coverTitle": "风光储一体化零碳转型路径",
+      "coverSubtitle": "2026 清洁电力装机规划与区域碳中和路线图",
+      "tocItems": [
+        "能源结构转型趋势",
+        "风光储协同并网方案",
+        "绿电交易与收益测算",
+        "2030 净零排放承诺"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "源网荷储协同提升清洁消纳",
+      "slide4Title": "清洁能源装机占比五年内由 42% 跃升至 78%，碳排强度减半",
+      "slide5Title": "四大核心指标印证新能源转型兼顾绿色与盈利韧性"
+    }
+  },
+  "finance-mint-guide": {
+    "style": "finance-mint-guide",
+    "name": {
+      "zh": "金融科技 · 财富指南 · 杉绿薄荷",
+      "en": "Fintech Forest Mint"
+    },
+    "category": "金融/银行",
+    "description": "现代纯白底配杉林深绿与清爽薄荷绿，清晰透明的财富管理、跨境支付与金融科技风格",
+    "aliases": [
+      "金融/银行",
+      "金融科技",
+      "杉绿薄荷",
+      "财富指南",
+      "支付",
+      "普惠金融"
+    ],
+    "styleCase": "金融/银行、金融科技、财富规划、支付方案",
+    "recommendedFontSchemeId": "finance-premium",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "金融/银行、金融科技、财富规划、支付方案。",
+    "imageGuidance": "适合清爽现代金融科技界面、数据安全图标与清晰图表",
+    "styleDonts": [
+      "严禁暗淡陈旧金融灰褐色",
+      "严禁过多繁杂图例框",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F1FAF6",
+      "coverBg2": "#D5F3E6",
+      "coverText": "#092B21",
+      "coverSubText": "#516E65",
+      "pageBg": "#F8FCFA",
+      "cardBg": "#FFFFFF",
+      "border": "#D4E8DF",
+      "primary": "#065F46",
+      "primarySoft": "#E4F5EE",
+      "accent": "#10B981",
+      "accentSoft": "#E3FAEF",
+      "textMain": "#0F261F",
+      "textMuted": "#516E65"
+    },
+    "copy": {
+      "coverTitle": "全球跨境结算与\n实时风控引擎",
+      "coverSubtitle": "多币种秒级清算与合规反欺诈一体化方案",
+      "tocItems": [
+        "跨境商户核心痛点",
+        "实时清算网络架构",
+        "智能反欺诈拦截成效",
+        "费率透明与生态接入"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "秒级结算叠加毫秒级风控护航",
+      "slide4Title": "直连清算网络使跨境到账耗时缩短 92%，拒付率降至行业三分之一",
+      "slide5Title": "四大金融科技核心指标全面刷新跨境支付体验"
+    }
+  },
+  "finance-navy-champagne": {
+    "style": "finance-navy-champagne",
+    "name": {
+      "zh": "金融资管 · 项目汇报 · 藏蓝浅金",
+      "en": "Finance Navy Champagne"
+    },
+    "category": "金融/银行",
+    "description": "建筑玻璃雾化留白配深藏蓝与浅金细横线，克制权威，投行、资管与银行高阶汇报专用",
+    "aliases": [
+      "热门",
+      "金融/银行",
+      "藏蓝浅金",
+      "投行",
+      "基金",
+      "资管",
+      "银行汇报"
+    ],
+    "styleCase": "金融/银行、投行路演、资管汇报、财富管理",
+    "recommendedFontSchemeId": "finance-premium",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "金融/银行、投行路演、资管汇报、财富管理。",
+    "imageGuidance": "适合高光建筑幕墙、金融中心天际线（文字区白雾柔和羽化）",
+    "styleDonts": [
+      "严禁浮夸闪烁金效",
+      "严禁红绿杂乱花哨图表",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#092B66",
+      "coverBg2": "#164A9E",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F6F8FC",
+      "cardBg": "#FFFFFF",
+      "border": "#DAE2EF",
+      "primary": "#0B3B8C",
+      "primarySoft": "#E8EFFA",
+      "accent": "#C9A255",
+      "accentSoft": "#FBF5E8",
+      "textMain": "#0F1E3A",
+      "textMuted": "#586985"
+    },
+    "copy": {
+      "coverTitle": "稳健周期下的\n多元资产配置",
+      "coverSubtitle": "2026 机构资金策略复盘与绝对收益组合展望",
+      "tocItems": [
+        "宏观利率周期研判",
+        "核心组合归因分析",
+        "风控回撤管理框架",
+        "下阶段资产再平衡"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "低相关性配置\n平滑市场波动",
+      "slide4Title": "绝对收益组合近三年年化回报稳超业绩基准且最大回撤减半",
+      "slide5Title": "三道独立风控防线护航机构资金穿越宏观波动周期"
+    }
+  },
+  "gov-blue-gold": {
+    "style": "gov-blue-gold",
+    "name": {
+      "zh": "党政国企 · 成果汇报 · 蓝金大气",
+      "en": "State Enterprise Navy Gold"
+    },
+    "category": "政务/国央企",
+    "description": "庄重政务蓝配荣光金与浅云灰蓝内页，宏大稳健而不呆板，国央企规划与成果展板首选",
+    "aliases": [
+      "热门",
+      "政务/国央企",
+      "蓝金",
+      "成果汇报",
+      "国企",
+      "战略规划"
+    ],
+    "styleCase": "政务/国央企、成果汇报、国企规划、重大工程",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "政务/国央企、成果汇报、国企规划、重大工程。",
+    "imageGuidance": "适合基建工程、城市地标或现代化园区实景",
+    "styleDonts": [
+      "严禁 3D 浮雕艺术字",
+      "严禁密密麻麻红蓝混用",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0B2F6B",
+      "coverBg2": "#1550A6",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F3F6FB",
+      "cardBg": "#FFFFFF",
+      "border": "#D6E0EE",
+      "primary": "#0F3D85",
+      "primarySoft": "#E6EEF9",
+      "accent": "#D49424",
+      "accentSoft": "#FDF4E1",
+      "textMain": "#12223C",
+      "textMuted": "#556782"
+    },
+    "copy": {
+      "coverTitle": "重大基础设施建设成果汇报",
+      "coverSubtitle": "“十五五”开局之年重点工程投资与运营复盘",
+      "tocItems": [
+        "战略投资完成全景",
+        "重点标杆工程进度",
+        "科技创新与绿色施工",
+        "下年度建设计划"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "重点工程高质量按期推进",
+      "slide4Title": "四大板块年度有效投资均超额完成计划进度",
+      "slide5Title": "三大统筹抓手确保投资拉动、工程质量与效益同步提升"
+    }
+  },
+  "gov-cloud-data": {
+    "style": "gov-cloud-data",
+    "name": {
+      "zh": "公共数据 · 政策解读 · 云雾浅蓝",
+      "en": "Civic Cloud Data Blue"
+    },
+    "category": "政务/国央企",
+    "description": "天青云雾清透蓝白渐变，清晰呈现公共数据解读、智慧政务与政策宣贯逻辑",
+    "aliases": [
+      "热门",
+      "政务/国央企",
+      "公共数据",
+      "政策解读",
+      "云雾浅蓝",
+      "智慧城管",
+      "数字政府"
+    ],
+    "styleCase": "政务/国央企、政策解读、公共数据、智慧城市",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "政务/国央企、政策解读、公共数据、智慧城市。",
+    "imageGuidance": "适合清透蓝天城市、数字政务抽象波浪或数据图表",
+    "styleDonts": [
+      "严禁大段密密麻麻政策原文照搬",
+      "严禁暗沉灰暗底色",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#E6F1FF",
+      "coverBg2": "#C5DFFE",
+      "coverText": "#0B2B5C",
+      "coverSubText": "#546E8F",
+      "pageBg": "#F6FAFF",
+      "cardBg": "#FFFFFF",
+      "border": "#D5E4F7",
+      "primary": "#1D63DC",
+      "primarySoft": "#E8F1FF",
+      "accent": "#0891B2",
+      "accentSoft": "#E5F8FC",
+      "textMain": "#0F2547",
+      "textMuted": "#546E8F"
+    },
+    "copy": {
+      "coverTitle": "公共数据要素开放政策解读",
+      "coverSubtitle": "跨部门数据共享、授权运营与安全合规指引",
+      "tocItems": [
+        "政策出台背景与意义",
+        "跨部门共享申请机制",
+        "高频应用场景清单",
+        "安全合规底线要求"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "让高价值公共数据\n安全高效流动",
+      "slide4Title": "政务服务、交通物流与医疗健康位居开放调用前三领域",
+      "slide5Title": "四项制度创新保障公共数据“供得出、流得动、用得好”"
+    }
+  },
+  "gov-emerald-rural": {
+    "style": "gov-emerald-rural",
+    "name": {
+      "zh": "生态农业 · 乡村振兴 · 翡翠麦金",
+      "en": "Emerald Eco Revitalization"
+    },
+    "category": "政务/国央企",
+    "description": "生态浅玉底配翡翠深绿与丰收麦金，清新大气，绿色发展、双碳与乡村振兴汇报优选",
+    "aliases": [
+      "政务/国央企",
+      "乡村振兴",
+      "农业",
+      "翡翠绿",
+      "生态环保",
+      "绿色发展"
+    ],
+    "styleCase": "政务/国央企、乡村振兴、生态环保、绿色发展",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "政务/国央企、乡村振兴、生态环保、绿色发展。",
+    "imageGuidance": "适合青山绿水、生态田园或新能源绿色景观摄影",
+    "styleDonts": [
+      "严禁土味高饱和草绿配亮红",
+      "严禁繁复花边框",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0D4A3E",
+      "coverBg2": "#147A65",
+      "coverText": "#F4FBF8",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F4FAF7",
+      "cardBg": "#FFFFFF",
+      "border": "#D4E7E3",
+      "primary": "#0F766E",
+      "primarySoft": "#E4F5F2",
+      "accent": "#CA8A04",
+      "accentSoft": "#FEF6DF",
+      "textMain": "#132D2A",
+      "textMuted": "#526F6B"
+    },
+    "copy": {
+      "coverTitle": "绿色生态赋能\n乡村全面振兴",
+      "coverSubtitle": "智慧农业示范区建设\n与生态价值转化报告",
+      "tocItems": [
+        "生态本底与资源禀赋",
+        "特色农业产业升级",
+        "人居环境与数字治理",
+        "共富增收三年蓝图"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "特色产业链带动农户持续增收",
+      "slide4Title": "近四年示范区村集体经营性收入与绿色产出稳步攀升",
+      "slide5Title": "四大绿色引擎协同推进宜居宜业和美乡村建设"
+    }
+  },
+  "gov-red-gold": {
+    "style": "gov-red-gold",
+    "name": {
+      "zh": "党政汇报 · 工作总结 · 红金庄重",
+      "en": "Civic Crimson & Gold"
+    },
+    "category": "政务/国央企",
+    "description": "重封面红金丝绸庄重开篇，内页切回洁净暖白底配深红标题带与金标序号，久读不累",
+    "aliases": [
+      "热门",
+      "政务/国央企",
+      "党政",
+      "工作汇报",
+      "红金",
+      "党建",
+      "政府总结"
+    ],
+    "styleCase": "政务/国央企、工作汇报、党建宣讲、年度总结",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "政务/国央企、工作汇报、党建宣讲、年度总结。",
+    "imageGuidance": "封面适合庄重丝绸光影或地标建筑，内页以净白图文与数据为主",
+    "styleDonts": [
+      "严禁正文大段文字压在深红底图上",
+      "严禁过多繁杂金边花纹抢走主体",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#8B0F1A",
+      "coverBg2": "#C81D25",
+      "coverText": "#FFF9EC",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#FDFBF8",
+      "cardBg": "#FFFFFF",
+      "border": "#ECDADA",
+      "primary": "#B91C1C",
+      "primarySoft": "#FCEAEA",
+      "accent": "#C68B2C",
+      "accentSoft": "#FBF3E0",
+      "textMain": "#261414",
+      "textMuted": "#6B5858"
+    },
+    "copy": {
+      "coverTitle": "党建引领高质量发展成效汇报",
+      "coverSubtitle": "2026 年度重点民生工程与基层治理工作总结",
+      "tocItems": [
+        "政治引领筑牢根基",
+        "重点民生实事落地",
+        "基层治理效能跃升",
+        "下阶段重点工作部署"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "聚焦民生关切\n办好关键实事",
+      "slide4Title": "近四年重点民生资金投入与群众满意度实现同步双升",
+      "slide5Title": "四大重点领域协同发力，交出高质量发展扎实答卷"
+    }
+  },
+  "huawei-crimson-enterprise": {
+    "style": "huawei-crimson-enterprise",
+    "name": {
+      "zh": "华为风 · 架构推介 · 绛红灰白",
+      "en": "Enterprise Crimson Matrix"
+    },
+    "category": "科技/数字化",
+    "description": "冷浅灰底配高辨识度品牌绛红模块导航与精密线性图标矩阵，复杂企业架构图解神器",
+    "aliases": [
+      "品牌风格",
+      "热门",
+      "华为",
+      "科技/数字化",
+      "绛红灰白",
+      "企业架构",
+      "解决方案"
+    ],
+    "styleCase": "科技/数字化、解决方案、企业架构、产品推介",
+    "recommendedFontSchemeId": "harmony-enterprise",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "科技/数字化、解决方案、企业架构、产品推介。",
+    "imageGuidance": "优先清晰逻辑架构图、模块矩阵与极简硬件/云平台视觉",
+    "styleDonts": [
+      "严禁多种高饱和彩色打破红灰白体系",
+      "严禁无层级嵌套框",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F5F6F8",
+      "coverBg2": "#ECEEF2",
+      "coverText": "#1A1D24",
+      "coverSubText": "#5C6473",
+      "pageBg": "#F5F6F8",
+      "cardBg": "#FFFFFF",
+      "border": "#E2E6ED",
+      "primary": "#C62828",
+      "primarySoft": "#FDECEC",
+      "accent": "#2B3445",
+      "accentSoft": "#EBEEF3",
+      "textMain": "#1A1D24",
+      "textMuted": "#5C6473"
+    },
+    "copy": {
+      "coverTitle": "全栈云网融合\n数字化底座",
+      "coverSubtitle": "面向政企核心生产的统一架构与安全治理方案",
+      "tocItems": [
+        "数字化转型核心诉求",
+        "全栈云网融合总架构",
+        "关键子系统能力矩阵",
+        "标杆客户交付案例"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "模块化分层解耦与统一治理",
+      "slide4Title": "云网一体化升级后核心业务系统故障恢复耗时下降 84%",
+      "slide5Title": "六大核心子系统协同构建端到端生产级能力矩阵"
+    }
+  },
+  "industrial-deep-blue": {
+    "style": "industrial-deep-blue",
+    "name": {
+      "zh": "工业制造 · 教学培训 · 深蓝精工",
+      "en": "Precision Industrial Navy"
+    },
+    "category": "能源/制造",
+    "description": "精工深蓝配科技蓝与冷钢灰内页，规范严密、工艺步骤清晰，制造培训与安全作业爆款",
+    "aliases": [
+      "热门",
+      "能源/制造",
+      "工业制造",
+      "深蓝",
+      "教学培训",
+      "安全生产",
+      "工艺流程"
+    ],
+    "styleCase": "能源/制造、生产培训、安全作业、工程管理",
+    "recommendedFontSchemeId": "code-mono",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "能源/制造、生产培训、安全作业、工程管理。",
+    "imageGuidance": "适合自动化产线、工业机械臂或清晰工艺安全示意图",
+    "styleDonts": [
+      "严禁模糊低对比配色",
+      "严禁艺术装饰遮挡流程文字",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#09224E",
+      "coverBg2": "#13408C",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F3F6FA",
+      "cardBg": "#FFFFFF",
+      "border": "#D4DFEC",
+      "primary": "#0E3B82",
+      "primarySoft": "#E6EFFB",
+      "accent": "#2563EB",
+      "accentSoft": "#EAF1FF",
+      "textMain": "#102039",
+      "textMuted": "#526580"
+    },
+    "copy": {
+      "coverTitle": "生产车间安全责任\n与异常处置",
+      "coverSubtitle": "自动化产线标准化作业规程与岗位实训手册",
+      "tocItems": [
+        "车间安全红线与职责",
+        "设备启停标准化流程",
+        "异常告警分级处置",
+        "典型事故复盘与考核"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "分级响应与\n异常快速隔离",
+      "slide4Title": "推行标准化巡检与异常实训后车间隐患闭环率升至 99.6%",
+      "slide5Title": "四大核心保障体系筑牢智能化产线安全生产防线"
+    }
+  },
+  "industrial-schneider-green": {
+    "style": "industrial-schneider-green",
+    "name": {
+      "zh": "施耐德风 · 智慧制造 · 清新理性绿",
+      "en": "Schneider Rational Green"
+    },
+    "category": "能源/制造",
+    "description": "复刻施耐德电气经典美学：纯白画布 + 生命绿超大 KPI 数字 + 1px 极细竖线分割，轻盈通透",
+    "aliases": [
+      "品牌风格",
+      "热门",
+      "施耐德",
+      "能源/制造",
+      "智慧制造",
+      "清新理性",
+      "工业绿"
+    ],
+    "styleCase": "能源/制造、智慧工厂、绿色低碳、工业解决方案",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "能源/制造、智慧工厂、绿色低碳、工业解决方案。",
+    "imageGuidance": "适合阳光明亮的智慧工厂、工业 AR 或清洁能源实拍",
+    "styleDonts": [
+      "严禁厚重黑阴影卡片框",
+      "严禁杂色干扰白绿纯净对比",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFFFFF",
+      "coverBg2": "#EDFAF0",
+      "coverText": "#16241C",
+      "coverSubText": "#5A6B60",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#F7FCF8",
+      "border": "#DCE8DF",
+      "primary": "#16A34A",
+      "primarySoft": "#E7F8ED",
+      "accent": "#22C55E",
+      "accentSoft": "#DCFCE7",
+      "textMain": "#17231C",
+      "textMuted": "#5A6B60"
+    },
+    "copy": {
+      "coverTitle": "工业 AR 辅助装配\n与智慧工厂",
+      "coverSubtitle": "零碳制造全链路能效管理与一线数字赋能方案",
+      "tocItems": [
+        "智慧工厂总体架构",
+        "工业 AR 精准装配应用",
+        "全域能效实时优化",
+        "量化降本与减碳成效"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "视觉定位与虚实叠加\n一线提效",
+      "slide4Title": "智慧能效平台投运后单位产值综合能耗连续四季下降",
+      "slide5Title": "识别性能与一线应用成效双双达到灯塔工厂级标准"
+    }
+  },
+  "marketing-emerald-peach": {
+    "style": "marketing-emerald-peach",
+    "name": {
+      "zh": "消费零售 · 品牌营销 · 墨绿桃粉",
+      "en": "Retail Emerald & Peach"
+    },
+    "category": "营销活动",
+    "description": "暖白画布撞色复古墨绿与柔和桃粉，极具新消费与时尚零售的高级辨识度",
+    "aliases": [
+      "营销活动",
+      "消费零售",
+      "墨绿桃粉",
+      "时尚品牌",
+      "美妆消费",
+      "联名策划"
+    ],
+    "styleCase": "营销活动、新消费品牌、零售提案、时尚联名",
+    "recommendedFontSchemeId": "brand-launch",
+    "fontMood": "衬线人文 · Serif + Sans",
+    "scene": "营销活动、新消费品牌、零售提案、时尚联名。",
+    "imageGuidance": "适合柔和时尚单品摄影、新消费门店或温暖生活场景",
+    "styleDonts": [
+      "严禁高饱和荧光粉",
+      "严禁过多繁杂装饰元素",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FBF7F4",
+      "coverBg2": "#F6E8E3",
+      "coverText": "#13312E",
+      "coverSubText": "#5D6E6B",
+      "pageBg": "#FCF9F6",
+      "cardBg": "#FFFFFF",
+      "border": "#E8DDD7",
+      "primary": "#115E59",
+      "primarySoft": "#E6F4F2",
+      "accent": "#E07A8C",
+      "accentSoft": "#FCECF0",
+      "textMain": "#172E2B",
+      "textMuted": "#5D6E6B"
+    },
+    "copy": {
+      "coverTitle": "春季限定联名与\n门店体验焕新",
+      "coverSubtitle": "新消费零售情绪价值打造与高颜值爆品企划",
+      "tocItems": [
+        "审美趋势与联名洞察",
+        "视觉与包装升级方案",
+        "主题快闪店互动体验",
+        "全渠道上市排期"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "用情绪美学\n激活打卡自传播",
+      "slide4Title": "主题联名期间门店客流与高毛利礼盒连带率同步飙升",
+      "slide5Title": "三大美学营销支点推动品牌焕新与年轻客群破圈"
+    }
+  },
+  "marketing-red-white": {
+    "style": "marketing-red-white",
+    "name": {
+      "zh": "品牌种草 · 增长方案 · 活力红白",
+      "en": "Social Growth Crimson White"
+    },
+    "category": "营销活动",
+    "description": "高光纯白画布与高冲击焦点红，社媒爆款节奏感与转化漏斗极度清晰，种草与营销策划首选",
+    "aliases": [
+      "热门",
+      "营销活动",
+      "红白",
+      "小红书",
+      "品牌种草",
+      "增长方案",
+      "活动策划"
+    ],
+    "styleCase": "营销活动、品牌种草、活动策划、增长营销",
+    "recommendedFontSchemeId": "poster-impact",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "营销活动、品牌种草、活动策划、增长营销。",
+    "imageGuidance": "适合高质感消费品静物、热门内容封面或营销转化漏斗",
+    "styleDonts": [
+      "严禁爆炸贴纸或廉价大促传单感",
+      "严禁红黄绿撞色",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFFFFF",
+      "coverBg2": "#FFF0F3",
+      "coverText": "#1A1114",
+      "coverSubText": "#665E62",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#FFF8F9",
+      "border": "#F0DCE1",
+      "primary": "#E11D48",
+      "primarySoft": "#FFE8EE",
+      "accent": "#18181B",
+      "accentSoft": "#F4F4F5",
+      "textMain": "#18181B",
+      "textMuted": "#665E62"
+    },
+    "copy": {
+      "coverTitle": "全网爆款内容种草\n与转化闭环",
+      "coverSubtitle": "2026 大促全域声量破圈与精准人群收割方案",
+      "tocItems": [
+        "核心目标人群洞察",
+        "KFS 内容矩阵打法",
+        "大促节奏与转化漏斗",
+        "预算分配与 ROI 预估"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "优质内容撬动\n自然流量裂变",
+      "slide4Title": "垂类腰部达人与品牌自播组合贡献 74% 高效成交转化",
+      "slide5Title": "四大核心增长指标驱动大促声量与销量双爆发"
+    }
+  },
+  "mckinsey-consulting-noimg": {
+    "style": "mckinsey-consulting-noimg",
+    "name": {
+      "zh": "[默认无图] 麦肯锡商务咨询报告",
+      "en": "McKinsey Consulting No-Image"
+    },
+    "category": "无图咨询",
+    "description": "复刻顶级管理咨询无图规范：纯白画布 + 麦肯锡深蓝 + 行动式结论标题 + 精密图表矩阵",
+    "aliases": [
+      "默认无图",
+      "热门",
+      "无图咨询",
+      "麦肯锡",
+      "咨询报告",
+      "战略分析",
+      "行研"
+    ],
+    "styleCase": "无图咨询、战略咨询、行业研究、经营分析",
+    "recommendedFontSchemeId": "finance-premium",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "无图咨询、战略咨询、行业研究、经营分析。",
+    "imageGuidance": "默认不配摄影图，纯依靠行动式结论标题、高精度图表、矩阵与结构化表格呈现专业咨询力。",
+    "styleDonts": [
+      "默认严禁插入无关装饰摄影图",
+      "严禁超过深蓝/亮蓝/灰三阶色系",
+      "严禁大圆角娱乐化卡片",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#051C2C",
+      "coverBg2": "#0B366B",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#F1F5F9",
+      "border": "#CBD5E1",
+      "primary": "#051C2C",
+      "primarySoft": "#E8EEF5",
+      "accent": "#1D4ED8",
+      "accentSoft": "#EBF1FE",
+      "textMain": "#051C2C",
+      "textMuted": "#4B5E73"
+    },
+    "copy": {
+      "coverTitle": "中国制造业出海战略\n与降本路径",
+      "coverSubtitle": "行业竞争格局诊断、区域选址评估与三年落地蓝图",
+      "tocItems": [
+        "核心执行摘要",
+        "目标市场格局与盈利池",
+        "区域供应链选址矩阵",
+        "三年分阶段实施路线"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "聚焦高毛利细分市场\n建立区域支点",
+      "slide4Title": "东南亚与墨西哥双节点布局在成本与关税弹性维度综合得分最高",
+      "slide5Title": "三大战略杠杆助力企业三年内实现海外营收翻番并稳守毛利"
+    }
+  },
+  "medical-bright-blue": {
+    "style": "medical-bright-blue",
+    "name": {
+      "zh": "医疗医药 · 产品推介 · 亮蓝洁净",
+      "en": "Clinical Bright Blue"
+    },
+    "category": "医疗/医药",
+    "description": "临床级洁净冰白画布配专业医疗亮蓝与冰青点缀，传递严谨可信与现代生命科学感",
+    "aliases": [
+      "热门",
+      "医疗/医药",
+      "医疗",
+      "临床",
+      "医药推介",
+      "亮蓝",
+      "学术推广"
+    ],
+    "styleCase": "医疗/医药、临床汇报、医药推介、医疗器械",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "医疗/医药、临床汇报、医药推介、医疗器械。",
+    "imageGuidance": "适合洁净临床实验室、分子结构或医疗器械实拍",
+    "styleDonts": [
+      "严禁血腥写实或压抑暗黑底色",
+      "严禁花哨营销风配色",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#EDF7FF",
+      "coverBg2": "#D4ECFF",
+      "coverText": "#0B2A4A",
+      "coverSubText": "#536D87",
+      "pageBg": "#F7FBFF",
+      "cardBg": "#FFFFFF",
+      "border": "#D6E8F6",
+      "primary": "#0284C7",
+      "primarySoft": "#E6F4FD",
+      "accent": "#06B6D4",
+      "accentSoft": "#E5FAFD",
+      "textMain": "#0E243B",
+      "textMuted": "#536D87"
+    },
+    "copy": {
+      "coverTitle": "精准靶向治疗临床获益进展",
+      "coverSubtitle": "多中心 III 期临床研究中期数据与安全性分析",
+      "tocItems": [
+        "未满足临床治疗需求",
+        "研究设计与入组基线",
+        "主要终点疗效数据",
+        "安全性特征与临床路径"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "主要终点实现\n统计学显著突破",
+      "slide4Title": "试验组 24 个月无进展生存率较标准对照组提升 23.4 个百分点",
+      "slide5Title": "四大临床核心指标证实卓越疗效与可控安全性"
+    }
+  },
+  "medical-purple-gold": {
+    "style": "medical-purple-gold",
+    "name": {
+      "zh": "生物医药 · 学术论坛 · 靛紫浅金",
+      "en": "Biotech Royal Indigo"
+    },
+    "category": "医疗/医药",
+    "description": "高端珠光白底配深邃科研靛紫与柔和香槟金，自带国际生物医药峰会与创新药路演格调",
+    "aliases": [
+      "医疗/医药",
+      "生物医药",
+      "紫金",
+      "学术论坛",
+      "创新药",
+      "生命科学"
+    ],
+    "styleCase": "医疗/医药、创新药路演、学术论坛、生命科学",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "医疗/医药、创新药路演、学术论坛、生命科学。",
+    "imageGuidance": "适合细胞/分子微光抽象视觉或简洁研发管线图",
+    "styleDonts": [
+      "严禁廉价夜店亮紫渐变",
+      "严禁杂乱色块堆砌",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#231347",
+      "coverBg2": "#4C1D95",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#FAF9FC",
+      "cardBg": "#FFFFFF",
+      "border": "#E5DFF2",
+      "primary": "#5B21B6",
+      "primarySoft": "#F1EBFE",
+      "accent": "#C49A45",
+      "accentSoft": "#FBF5E6",
+      "textMain": "#1E1535",
+      "textMuted": "#625A78"
+    },
+    "copy": {
+      "coverTitle": "双抗与 ADC\n创新管线研发进展",
+      "coverSubtitle": "2026 国际生物医药峰会 · 研发管线与出海战略",
+      "tocItems": [
+        "技术平台核心壁垒",
+        "临床管线里程碑全景",
+        "全球化 BD 合作成果",
+        "未来三年注册展望"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "自主偶联平台赋能差异化管线",
+      "slide4Title": "进入临床 II/III 期核心管线数量三年实现翻倍跃升",
+      "slide5Title": "三大自主研发平台构筑全球竞争力创新药引擎"
+    }
+  },
+  "medical-teal-care": {
+    "style": "medical-teal-care",
+    "name": {
+      "zh": "医疗健康 · 临床护理 · 青蓝温润",
+      "en": "Clinical Care Teal"
+    },
+    "category": "医疗/医药",
+    "description": "温润青白底色配舒缓医学青绿，传递人文关怀与护理专业规范，医院质控与护理汇报优选",
+    "aliases": [
+      "医疗/医药",
+      "护理专用",
+      "医疗健康",
+      "青蓝",
+      "医院管理",
+      "临床质控"
+    ],
+    "styleCase": "医疗/医药、护理汇报、医院管理、健康科普",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "医疗/医药、护理汇报、医院管理、健康科普。",
+    "imageGuidance": "适合柔和明亮的护理服务、智慧病房或健康管理图解",
+    "styleDonts": [
+      "严禁刺眼警报红大面积使用",
+      "严禁低对比灰字",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#EBF8F6",
+      "coverBg2": "#D0F0EC",
+      "coverText": "#103533",
+      "coverSubText": "#53706E",
+      "pageBg": "#F5FBFA",
+      "cardBg": "#FFFFFF",
+      "border": "#D2EAE7",
+      "primary": "#0D9488",
+      "primarySoft": "#E3F6F4",
+      "accent": "#0284C7",
+      "accentSoft": "#E6F4FD",
+      "textMain": "#132D2C",
+      "textMuted": "#53706E"
+    },
+    "copy": {
+      "coverTitle": "智慧病房\n与优质护理质量提升",
+      "coverSubtitle": "基于循证路径的围术期全流程照护实践",
+      "tocItems": [
+        "护理质控核心痛点",
+        "围术期标准化路径",
+        "智慧监测闭环成效",
+        "患者体验与团队建设"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "闭环质控守护患者安全舒适",
+      "slide4Title": "四大重点专科优质护理质控达标率均稳定在 96% 以上",
+      "slide5Title": "四大护理质量敏感指标均取得持续正向改善"
+    }
+  },
+  "minimal-white": {
+    "style": "minimal-white",
+    "name": {
+      "zh": "通用商务 · 极简提案 · 留白灰蓝",
+      "en": "Minimal Architectural White"
+    },
+    "category": "商务汇报",
+    "description": "建筑级极致留白与高对比炭黑排版，单点克制冰蓝聚焦核心结论，久看不累",
+    "aliases": [
+      "推荐",
+      "极简白",
+      "商务汇报",
+      "留白",
+      "极简",
+      "方案提案",
+      "产品规划"
+    ],
+    "styleCase": "商务汇报、方案提案、战略规划、高管沟通",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、方案提案、战略规划、高管沟通。",
+    "imageGuidance": "优先极简几何留白或高质感低饱和摄影",
+    "styleDonts": [
+      "严禁超过 2 种彩色同时出现",
+      "严禁重阴影拟物卡片",
+      "严禁大段未分层文字墙",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F8FAFC",
+      "coverBg2": "#EEF2F6",
+      "coverText": "#0F172A",
+      "coverSubText": "#64748B",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#F8FAFC",
+      "border": "#E5E7EB",
+      "primary": "#1E293B",
+      "primarySoft": "#F1F5F9",
+      "accent": "#2563EB",
+      "accentSoft": "#EFF6FF",
+      "textMain": "#0F172A",
+      "textMuted": "#64748B"
+    },
+    "copy": {
+      "coverTitle": "回归本质的\n产品增长架构",
+      "coverSubtitle": "以高信噪比决策框架重构核心体验",
+      "tocItems": [
+        "现状诊断与核心瓶颈",
+        "体验重构三大原则",
+        "验证数据与用户反馈",
+        "季度落地路线图"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "少即是多：削减认知摩擦",
+      "slide4Title": "精简核心流程后新用户首周留存率提升 14.6 个百分点",
+      "slide5Title": "四大体验北极星指标全面跑赢年度基准线"
+    }
+  },
+  "muji-natural-daily": {
+    "style": "muji-natural-daily",
+    "name": {
+      "zh": "无印良品 · 本色日常 · 暖米朱红",
+      "en": "Muji Natural Editorial"
+    },
+    "category": "商务汇报",
+    "description": "复刻无印良品经典双色体系：暖米纸张底 + 莫兰迪深朱红同色阶矩阵，极度克制高级",
+    "aliases": [
+      "品牌风格",
+      "无印良品",
+      "商务汇报",
+      "暖米",
+      "朱红",
+      "日式极简",
+      "产品复盘"
+    ],
+    "styleCase": "商务汇报、消费品分析、用户体验、产品策略",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "商务汇报、消费品分析、用户体验、产品策略。",
+    "imageGuidance": "适合暖光自然木质、器皿、日常生活静物摄影",
+    "styleDonts": [
+      "严禁引入蓝/绿/黄等破坏双色纯粹感的杂色",
+      "严禁圆润浮夸阴影卡片",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F6F3EC",
+      "coverBg2": "#ECE6DA",
+      "coverText": "#2D2624",
+      "coverSubText": "#736A66",
+      "pageBg": "#F6F3EC",
+      "cardBg": "#FDFBF7",
+      "border": "#DDD6C9",
+      "primary": "#8C1D24",
+      "primarySoft": "#F3E3E4",
+      "accent": "#B86B6E",
+      "accentSoft": "#F7ECEC",
+      "textMain": "#2D2624",
+      "textMuted": "#736A66"
+    },
+    "copy": {
+      "coverTitle": "减法哲学与\n日常器物洞察",
+      "coverSubtitle": "2026 生活方式品类\n结构优化与商品企划",
+      "tocItems": [
+        "消费回归本质趋势",
+        "四象限商品优先级",
+        "供应链本色降本路径",
+        "门店陈列体验升级"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "品类四象限与资源聚焦",
+      "slide4Title": "核心常青款贡献 72% 稳定复购，长尾冗余 SKU 精简三成",
+      "slide5Title": "以“恰如其分”的设计原则重塑商品开发标准"
+    }
+  },
+  "stategrid-particle-noimg": {
+    "style": "stategrid-particle-noimg",
+    "name": {
+      "zh": "[默认无图] 立体矢量科技汇报",
+      "en": "Vector Tech Particle No-Image"
+    },
+    "category": "无图咨询",
+    "description": "默认免配图的硬核矢量科技风格：深翠绿与精密矢量架构图解，电网、通信与工程技术专享",
+    "aliases": [
+      "默认无图",
+      "无图咨询",
+      "国网风格",
+      "矢量科技",
+      "电网能源",
+      "技术方案"
+    ],
+    "styleCase": "无图咨询、电力能源、技术架构、科研评审",
+    "recommendedFontSchemeId": "code-mono",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "无图咨询、电力能源、技术架构、科研评审。",
+    "imageGuidance": "默认不配外部摄影图，以纯矢量几何架构、数据图表与模块化指标清晰表达复杂工程系统。",
+    "styleDonts": [
+      "默认严禁插入廉价网图",
+      "严禁杂乱多色打破青绿体系",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#042724",
+      "coverBg2": "#0B534B",
+      "coverText": "#F0FDFB",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#F4F9F8",
+      "cardBg": "#FFFFFF",
+      "border": "#CCE3DF",
+      "primary": "#006B5E",
+      "primarySoft": "#E3F4F1",
+      "accent": "#0EA5A0",
+      "accentSoft": "#E6FAF8",
+      "textMain": "#0F2A27",
+      "textMuted": "#4E6E6A"
+    },
+    "copy": {
+      "coverTitle": "新型电力系统\n智能调度架构",
+      "coverSubtitle": "高比例新能源接入下的多能互补与电网安全防御",
+      "tocItems": [
+        "源荷双侧波动挑战",
+        "分层分布式调度架构",
+        "宽频振荡实时防御",
+        "示范省网运行指标"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "全网态势感知与\n秒级协同控制",
+      "slide4Title": "智能调度系统投运后断面输送极限提升 18%，调峰响应缩短至秒级",
+      "slide5Title": "六大核心矢量技术模块构筑坚强智能电网安全防线"
+    }
+  },
+  "tech-apple-clean": {
+    "style": "tech-apple-clean",
+    "name": {
+      "zh": "极简科技 · 产品发布 · 银白电蓝",
+      "en": "Silicon Clean White"
+    },
+    "category": "科技/数字化",
+    "description": "纯白画布、银灰圆润胶囊与标志性电光蓝，巨幅留白配超大核心数据，极简科技发布首选",
+    "aliases": [
+      "品牌风格",
+      "科技/数字化",
+      "苹果风",
+      "银白电蓝",
+      "极简科技",
+      "产品发布"
+    ],
+    "styleCase": "科技/数字化、产品发布、软件推介、用户体验",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "科技/数字化、产品发布、软件推介、用户体验。",
+    "imageGuidance": "适合高洁净度产品渲染、纯白影棚质感或极简界面截图",
+    "styleDonts": [
+      "严禁密密麻麻的小字表格",
+      "严禁深重阴影和多余边框线",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFFFFF",
+      "coverBg2": "#F5F5F7",
+      "coverText": "#1D1D1F",
+      "coverSubText": "#6E6E73",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#F5F5F7",
+      "border": "#E5E5EA",
+      "primary": "#0071E3",
+      "primarySoft": "#E8F2FC",
+      "accent": "#1D1D1F",
+      "accentSoft": "#EBEBED",
+      "textMain": "#1D1D1F",
+      "textMuted": "#6E6E73"
+    },
+    "copy": {
+      "coverTitle": "轻盈如羽，强悍如初",
+      "coverSubtitle": "全新一代空间协同工作台与原生跨端体验",
+      "tocItems": [
+        "化繁为简的设计哲学",
+        "原生性能实测对比",
+        "无缝跨端接力生态",
+        "安全隐私本地优先"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "每一毫秒\n都为流畅而生",
+      "slide4Title": "全新渲染内核在多端大型文档加载测试中全面领先",
+      "slide5Title": "四大核心体验跃迁，一眼即见的流畅优雅"
+    }
+  },
+  "tech-deep-blue-glow": {
+    "style": "tech-deep-blue-glow",
+    "name": {
+      "zh": "科技发布 · 产品推介 · 深蓝光效",
+      "en": "Midnight Horizon Tech"
+    },
+    "category": "科技/数字化",
+    "description": "深邃午夜蓝配地平线激光微光与透明深蓝玻璃卡，AI 架构与科技产品发布会爆款",
+    "aliases": [
+      "热门",
+      "科技/数字化",
+      "深蓝光效",
+      "科技发布",
+      "AI",
+      "产品推介",
+      "深色科技"
+    ],
+    "styleCase": "科技/数字化、产品发布、AI 方案、技术架构",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "科技/数字化、产品发布、AI 方案、技术架构。",
+    "imageGuidance": "适合暗调科技光效、服务器/算力或透明架构拓扑视觉",
+    "styleDonts": [
+      "严禁在深色页面插入刺眼纯白图表框",
+      "严禁高饱和霓虹红绿紫堆砌",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#040B1C",
+      "coverBg2": "#0B2358",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#050E24",
+      "cardBg": "rgba(15,35,78,0.52)",
+      "border": "rgba(96,165,250,0.28)",
+      "primary": "#3B82F6",
+      "primarySoft": "rgba(59,130,246,0.16)",
+      "accent": "#38BDF8",
+      "accentSoft": "rgba(56,189,248,0.16)",
+      "textMain": "#F8FAFC",
+      "textMuted": "#94B3D8"
+    },
+    "copy": {
+      "coverTitle": "下一代企业级智能引擎",
+      "coverSubtitle": "多模态检索增强与全栈推理加速架构发布",
+      "tocItems": [
+        "技术演进与算力瓶颈",
+        "新一代核心推理架构",
+        "实测性能与延迟突破",
+        "行业规模化落地实践"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "毫秒级响应的全栈推理革新",
+      "slide4Title": "新引擎在千并发场景下吞吐提升 4.8 倍且延迟稳定低于 120ms",
+      "slide5Title": "四大核心底座能力构筑企业 AI 生产级防线"
+    }
+  },
+  "tech-indigo-nebula": {
+    "style": "tech-indigo-nebula",
+    "name": {
+      "zh": "半透微光 · 数据汇报 · 墨紫靛蓝",
+      "en": "Indigo Nebula Glass"
+    },
+    "category": "科技/数字化",
+    "description": "深墨紫靛蓝星环微光画布，暗调透明玻璃堆叠柱图与细线表格浑然一体",
+    "aliases": [
+      "推荐",
+      "科技/数字化",
+      "半透微光",
+      "墨紫靛蓝",
+      "数据汇报",
+      "暗色玻璃"
+    ],
+    "styleCase": "科技/数字化、数据汇报、AI 产品、年度技术复盘",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "科技/数字化、数据汇报、AI 产品、年度技术复盘。",
+    "imageGuidance": "适合暗调都市夜景、微光星环或深色产品界面",
+    "styleDonts": [
+      "严禁白底图表破坏暗色沉浸感",
+      "严禁粗重亮紫边框",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0B0D24",
+      "coverBg2": "#1D2258",
+      "coverText": "#FFFFFF",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#0B0D24",
+      "cardBg": "rgba(30,36,84,0.46)",
+      "border": "rgba(129,140,248,0.26)",
+      "primary": "#6366F1",
+      "primarySoft": "rgba(99,102,241,0.2)",
+      "accent": "#818CF8",
+      "accentSoft": "rgba(129,140,248,0.16)",
+      "textMain": "#F1F5FF",
+      "textMuted": "#9BA5CE"
+    },
+    "copy": {
+      "coverTitle": "智能研发效能\n与算力洞察",
+      "coverSubtitle": "月度研发交付节奏与云资源支出全景分析",
+      "tocItems": [
+        "资源支出周度分布",
+        "核心集群负载趋势",
+        "重点项目排程复核",
+        "下月降本优化动作"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "算力峰谷调度与成本精算",
+      "slide4Title": "算力与活动支出高峰集中于第二周，优先前置复核审批",
+      "slide5Title": "四大效能维度协同推动研发资源利用率跃升"
+    }
+  },
+  "tech-obsidian-gold": {
+    "style": "tech-obsidian-gold",
+    "name": {
+      "zh": "高端发布 · 旗舰新品 · 黑金质感",
+      "en": "Obsidian Keynote Gold"
+    },
+    "category": "科技/数字化",
+    "description": "曜石深黑聚光舞台配拉丝香槟金，极致聚焦核心卖点与大数字，旗舰发布会专用",
+    "aliases": [
+      "科技/数字化",
+      "黑金",
+      "旗舰新品",
+      "发布会",
+      "Keynote",
+      "高端发布"
+    ],
+    "styleCase": "科技/数字化、产品发布、汽车硬件、年度峰会",
+    "recommendedFontSchemeId": "brand-launch",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "科技/数字化、产品发布、汽车硬件、年度峰会。",
+    "imageGuidance": "适合暗场聚光硬件特写、芯片或汽车轮廓光影",
+    "styleDonts": [
+      "严禁大段说明文塞满黑屏",
+      "严禁刺眼土豪黄替代哑光香槟金",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#09090B",
+      "coverBg2": "#1C1917",
+      "coverText": "#FAF8F5",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#0A0A0D",
+      "cardBg": "rgba(28,25,23,0.72)",
+      "border": "rgba(212,175,55,0.28)",
+      "primary": "#D4AF37",
+      "primarySoft": "rgba(212,175,55,0.16)",
+      "accent": "#F3D27A",
+      "accentSoft": "rgba(243,210,122,0.14)",
+      "textMain": "#FAF8F5",
+      "textMuted": "#A8A29E"
+    },
+    "copy": {
+      "coverTitle": "重新定义旗舰移动算力",
+      "coverSubtitle": "全新 3nm 旗舰芯片架构与能效巅峰之作",
+      "tocItems": [
+        "制程与微架构跃迁",
+        "端侧大模型实测表现",
+        "全链路影像与散热",
+        "生态伙伴与上市节奏"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "能效比跨越代际的架构飞跃",
+      "slide4Title": "旗舰芯片持续高负载帧率曲线稳定如直线，功耗降低 35%",
+      "slide5Title": "四大突破性硬件指标刷新行业旗舰天花板"
+    }
+  },
+  "tech-siemens-precision": {
+    "style": "tech-siemens-precision",
+    "name": {
+      "zh": "精密数智 · 工业软件 · 深青电蓝",
+      "en": "Siemens Precision Digital"
+    },
+    "category": "科技/数字化",
+    "description": "对标 Siemens iX 设计系统：深海蓝灰底与精密青光高对比数据面板，工业数智与系统架构首选",
+    "aliases": [
+      "品牌风格",
+      "科技/数字化",
+      "西门子",
+      "精密数智",
+      "工业软件",
+      "物联网",
+      "数字孪生"
+    ],
+    "styleCase": "科技/数字化、工业软件、数字孪生、系统架构",
+    "recommendedFontSchemeId": "code-mono",
+    "fontMood": "精密数智 · Geometric + Mono",
+    "scene": "科技/数字化、工业软件、数字孪生、系统架构。",
+    "imageGuidance": "适合精密设备、数字孪生拓扑与自动化产线视觉",
+    "styleDonts": [
+      "严禁柔和糖果色或圆润卡通风格",
+      "严禁白底 Excel 图表直接贴入",
+      "严禁引入超出本风格色系的彩虹多色卡片",
+      "严禁在内容页插入刺眼的白底 Excel 截图框或杂乱网格线"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#000818",
+      "coverBg2": "#00263B",
+      "coverText": "#F0FDFA",
+      "coverSubText": "rgba(241,245,249,0.84)",
+      "pageBg": "#061524",
+      "cardBg": "rgba(12,35,56,0.72)",
+      "border": "rgba(0,209,193,0.28)",
+      "primary": "#00D1C1",
+      "primarySoft": "rgba(0,209,193,0.16)",
+      "accent": "#38BDF8",
+      "accentSoft": "rgba(56,189,248,0.16)",
+      "textMain": "#ECFEFF",
+      "textMuted": "#8EB2C2"
+    },
+    "copy": {
+      "coverTitle": "数字孪生驱动\n全厂精密闭环",
+      "coverSubtitle": "工业级实时仿真、预测性维护与能源协同平台",
+      "tocItems": [
+        "产线数字化全景诊断",
+        "实时孪生控制架构",
+        "预测维护与良品跃升",
+        "标杆工厂量化收益"
+      ],
+      "dividerNum": "01",
+      "dividerTitle": "毫秒级传感与数字孪生联动",
+      "slide4Title": "预测性维护上线后产线非计划停机时长同比下降 68%",
+      "slide5Title": "四大工业数智模块打通 OT 与 IT 实时数据闭环"
+    }
+  }
+}

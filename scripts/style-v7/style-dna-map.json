@@ -1,0 +1,402 @@
+{
+  "creative-gala-gold": {
+    "cover": "arch-bleed-band",
+    "toc": "ring-dotted-rail",
+    "divider": "double-frame-card",
+    "slide4": "sine-timeline",
+    "slide5": "radial-core",
+    "header": "bottom-gradient-rule",
+    "surface": "champagne",
+    "motif": "rays"
+  },
+  "creative-handdrawn-note": {
+    "cover": "magazine-giant-type",
+    "toc": "ring-dotted-rail",
+    "divider": "vertical-seal-plaque",
+    "slide4": "sine-timeline",
+    "slide5": "chamfer-bento",
+    "header": "num-pill-inline",
+    "surface": "paper",
+    "motif": "sketch"
+  },
+  "creative-swiss-red": {
+    "cover": "swiss-overlapping-rings",
+    "toc": "editorial-offset-list",
+    "divider": "bare-giant-gradient-num",
+    "slide4": "sine-timeline",
+    "slide5": "arc-3v3",
+    "header": "hairline-full-underline",
+    "surface": "flat",
+    "motif": "rings"
+  },
+  "medical-bright-blue": {
+    "cover": "horizon-glow",
+    "toc": "academic-grid-cards",
+    "divider": "overlapping-circle-anchor",
+    "slide4": "unit-area",
+    "slide5": "ortho-tree",
+    "header": "accent-bar",
+    "surface": "glass",
+    "motif": "pulse"
+  },
+  "medical-purple-gold": {
+    "cover": "arch-bleed-band",
+    "toc": "academic-grid-cards",
+    "divider": "dark-ring-spotlight",
+    "slide4": "stacked-table",
+    "slide5": "compass-2x2",
+    "header": "double-vertical-bars",
+    "surface": "champagne",
+    "motif": "orbit"
+  },
+  "medical-teal-care": {
+    "cover": "editorial-split-stripe",
+    "toc": "ring-dotted-rail",
+    "divider": "ceremonial-double-rule",
+    "slide4": "unit-area",
+    "slide5": "time-spine",
+    "header": "bottom-gradient-rule",
+    "surface": "gradient",
+    "motif": "leaf"
+  },
+  "aesop-editorial-craft": {
+    "cover": "editorial-split-stripe",
+    "toc": "vertical-rl-scroll",
+    "divider": "vertical-seal-plaque",
+    "slide4": "editorial-4col",
+    "slide5": "sine-timeline",
+    "header": "hairline-full-underline",
+    "surface": "paper",
+    "motif": "contour"
+  },
+  "business-blue-glass": {
+    "cover": "arch-bleed-band",
+    "toc": "hex-medallion-4col",
+    "divider": "diagonal-chevron-band",
+    "slide4": "dual-line-vs",
+    "slide5": "gantt-12",
+    "header": "bottom-gradient-rule",
+    "surface": "glass",
+    "motif": "skyline"
+  },
+  "business-blue-gradient": {
+    "cover": "horizon-glow",
+    "toc": "slanted-parallelogram",
+    "divider": "diagonal-chevron-band",
+    "slide4": "dual-line-vs",
+    "slide5": "time-spine",
+    "header": "accent-bar",
+    "surface": "gradient",
+    "motif": "ribbon"
+  },
+  "business-burgundy-gold": {
+    "cover": "arch-bleed-band",
+    "toc": "vertical-rl-scroll",
+    "divider": "bare-giant-gradient-num",
+    "slide4": "time-spine",
+    "slide5": "editorial-4col",
+    "header": "double-vertical-bars",
+    "surface": "champagne",
+    "motif": "double-rule"
+  },
+  "business-navy-gold": {
+    "cover": "academic-double-frame",
+    "toc": "capsule-hairline-4col",
+    "divider": "overlapping-circle-anchor",
+    "slide4": "dual-line-vs",
+    "slide5": "compass-2x2",
+    "header": "hairline-full-underline",
+    "surface": "champagne",
+    "motif": "bars"
+  },
+  "business-orange-white": {
+    "cover": "editorial-split-stripe",
+    "toc": "slanted-parallelogram",
+    "divider": "bare-giant-gradient-num",
+    "slide4": "dual-line-vs",
+    "slide5": "chamfer-bento",
+    "header": "num-pill-inline",
+    "surface": "flat",
+    "motif": "prism"
+  },
+  "corporate-clean": {
+    "cover": "editorial-split-stripe",
+    "toc": "chamfer-hud-2x2",
+    "divider": "double-frame-card",
+    "slide4": "stacked-table",
+    "slide5": "ortho-tree",
+    "header": "accent-bar",
+    "surface": "flat",
+    "motif": "grid"
+  },
+  "minimal-white": {
+    "cover": "magazine-giant-type",
+    "toc": "capsule-hairline-4col",
+    "divider": "ceremonial-double-rule",
+    "slide4": "unit-area",
+    "slide5": "editorial-4col",
+    "header": "hairline-full-underline",
+    "surface": "flat",
+    "motif": "double-rule"
+  },
+  "muji-natural-daily": {
+    "cover": "oriental-scroll-seal",
+    "toc": "editorial-offset-list",
+    "divider": "double-frame-card",
+    "slide4": "editorial-4col",
+    "slide5": "ortho-tree",
+    "header": "hairline-full-underline",
+    "surface": "paper",
+    "motif": "leaf"
+  },
+  "academic-blue-white": {
+    "cover": "academic-double-frame",
+    "toc": "academic-grid-cards",
+    "divider": "diagonal-chevron-band",
+    "slide4": "ortho-tree",
+    "slide5": "arc-3v3",
+    "header": "double-vertical-bars",
+    "surface": "flat",
+    "motif": "grid"
+  },
+  "academic-sage-paper": {
+    "cover": "oriental-scroll-seal",
+    "toc": "academic-grid-cards",
+    "divider": "bare-giant-gradient-num",
+    "slide4": "stacked-table",
+    "slide5": "time-spine",
+    "header": "hairline-full-underline",
+    "surface": "paper",
+    "motif": "contour"
+  },
+  "edu-fresh-mint": {
+    "cover": "swiss-overlapping-rings",
+    "toc": "slanted-parallelogram",
+    "divider": "vertical-seal-plaque",
+    "slide4": "compass-2x2",
+    "slide5": "time-spine",
+    "header": "num-pill-inline",
+    "surface": "gradient",
+    "motif": "waves"
+  },
+  "edu-warm-clay": {
+    "cover": "magazine-giant-type",
+    "toc": "vertical-rl-scroll",
+    "divider": "double-frame-card",
+    "slide4": "ortho-tree",
+    "slide5": "chamfer-bento",
+    "header": "num-pill-inline",
+    "surface": "paper",
+    "motif": "sketch"
+  },
+  "gov-blue-gold": {
+    "cover": "academic-double-frame",
+    "toc": "hex-medallion-4col",
+    "divider": "ceremonial-double-rule",
+    "slide4": "stacked-table",
+    "slide5": "chamfer-bento",
+    "header": "double-vertical-bars",
+    "surface": "champagne",
+    "motif": "skyline"
+  },
+  "gov-cloud-data": {
+    "cover": "horizon-glow",
+    "toc": "chamfer-hud-2x2",
+    "divider": "left-bleed-monolith",
+    "slide4": "stacked-table",
+    "slide5": "radial-core",
+    "header": "hud-bracket-tag",
+    "surface": "gradient",
+    "motif": "network"
+  },
+  "gov-emerald-rural": {
+    "cover": "oriental-scroll-seal",
+    "toc": "chamfer-hud-2x2",
+    "divider": "ceremonial-double-rule",
+    "slide4": "unit-area",
+    "slide5": "radial-core",
+    "header": "bottom-gradient-rule",
+    "surface": "silk",
+    "motif": "mountain"
+  },
+  "gov-red-gold": {
+    "cover": "academic-double-frame",
+    "toc": "vertical-rl-scroll",
+    "divider": "left-bleed-monolith",
+    "slide4": "time-spine",
+    "slide5": "chamfer-bento",
+    "header": "double-vertical-bars",
+    "surface": "champagne",
+    "motif": "ribbon"
+  },
+  "culture-celadon-mist": {
+    "cover": "oriental-scroll-seal",
+    "toc": "vertical-rl-scroll",
+    "divider": "overlapping-circle-anchor",
+    "slide4": "sine-timeline",
+    "slide5": "compass-2x2",
+    "header": "hairline-full-underline",
+    "surface": "silk",
+    "motif": "mountain"
+  },
+  "culture-dunhuang-mineral": {
+    "cover": "oriental-scroll-seal",
+    "toc": "hex-medallion-4col",
+    "divider": "vertical-seal-plaque",
+    "slide4": "radial-core",
+    "slide5": "time-spine",
+    "header": "double-vertical-bars",
+    "surface": "silk",
+    "motif": "lotus"
+  },
+  "mckinsey-consulting-noimg": {
+    "cover": "editorial-split-stripe",
+    "toc": "editorial-offset-list",
+    "divider": "left-bleed-monolith",
+    "slide4": "stacked-table",
+    "slide5": "arc-3v3",
+    "header": "hairline-full-underline",
+    "surface": "flat",
+    "motif": "double-rule"
+  },
+  "stategrid-particle-noimg": {
+    "cover": "hud-corner-monolith",
+    "toc": "chamfer-hud-2x2",
+    "divider": "diagonal-chevron-band",
+    "slide4": "gantt-12",
+    "slide5": "radial-core",
+    "header": "hud-bracket-tag",
+    "surface": "hud",
+    "motif": "network"
+  },
+  "huawei-crimson-enterprise": {
+    "cover": "magazine-giant-type",
+    "toc": "chamfer-hud-2x2",
+    "divider": "dark-ring-spotlight",
+    "slide4": "gantt-12",
+    "slide5": "arc-3v3",
+    "header": "accent-bar",
+    "surface": "flat",
+    "motif": "rays"
+  },
+  "tech-apple-clean": {
+    "cover": "swiss-overlapping-rings",
+    "toc": "capsule-hairline-4col",
+    "divider": "left-bleed-monolith",
+    "slide4": "dual-line-vs",
+    "slide5": "radial-core",
+    "header": "hairline-full-underline",
+    "surface": "flat",
+    "motif": "orbit"
+  },
+  "tech-deep-blue-glow": {
+    "cover": "horizon-glow",
+    "toc": "hex-medallion-4col",
+    "divider": "dark-ring-spotlight",
+    "slide4": "dual-line-vs",
+    "slide5": "ortho-tree",
+    "header": "bottom-gradient-rule",
+    "surface": "night",
+    "motif": "circuit"
+  },
+  "tech-indigo-nebula": {
+    "cover": "hud-corner-monolith",
+    "toc": "ring-dotted-rail",
+    "divider": "dark-ring-spotlight",
+    "slide4": "ortho-tree",
+    "slide5": "sine-timeline",
+    "header": "hud-bracket-tag",
+    "surface": "night",
+    "motif": "orbit"
+  },
+  "tech-obsidian-gold": {
+    "cover": "academic-double-frame",
+    "toc": "editorial-offset-list",
+    "divider": "dark-ring-spotlight",
+    "slide4": "radial-core",
+    "slide5": "arc-3v3",
+    "header": "bottom-gradient-rule",
+    "surface": "night",
+    "motif": "prism"
+  },
+  "tech-siemens-precision": {
+    "cover": "hud-corner-monolith",
+    "toc": "capsule-hairline-4col",
+    "divider": "double-frame-card",
+    "slide4": "stacked-table",
+    "slide5": "gantt-12",
+    "header": "hud-bracket-tag",
+    "surface": "flat",
+    "motif": "circuit"
+  },
+  "energy-nordic-clean": {
+    "cover": "horizon-glow",
+    "toc": "capsule-hairline-4col",
+    "divider": "bare-giant-gradient-num",
+    "slide4": "unit-area",
+    "slide5": "gantt-12",
+    "header": "hairline-full-underline",
+    "surface": "gradient",
+    "motif": "waves"
+  },
+  "industrial-deep-blue": {
+    "cover": "hud-corner-monolith",
+    "toc": "slanted-parallelogram",
+    "divider": "left-bleed-monolith",
+    "slide4": "dual-line-vs",
+    "slide5": "arc-3v3",
+    "header": "hud-bracket-tag",
+    "surface": "hud",
+    "motif": "grid"
+  },
+  "industrial-schneider-green": {
+    "cover": "hud-corner-monolith",
+    "toc": "hex-medallion-4col",
+    "divider": "overlapping-circle-anchor",
+    "slide4": "unit-area",
+    "slide5": "compass-2x2",
+    "header": "hud-bracket-tag",
+    "surface": "hud",
+    "motif": "circuit"
+  },
+  "marketing-emerald-peach": {
+    "cover": "swiss-overlapping-rings",
+    "toc": "ring-dotted-rail",
+    "divider": "diagonal-chevron-band",
+    "slide4": "unit-area",
+    "slide5": "chamfer-bento",
+    "header": "num-pill-inline",
+    "surface": "gradient",
+    "motif": "leaf"
+  },
+  "marketing-red-white": {
+    "cover": "magazine-giant-type",
+    "toc": "slanted-parallelogram",
+    "divider": "overlapping-circle-anchor",
+    "slide4": "dual-line-vs",
+    "slide5": "editorial-4col",
+    "header": "num-pill-inline",
+    "surface": "flat",
+    "motif": "ribbon"
+  },
+  "finance-mint-guide": {
+    "cover": "swiss-overlapping-rings",
+    "toc": "academic-grid-cards",
+    "divider": "ceremonial-double-rule",
+    "slide4": "stacked-table",
+    "slide5": "sine-timeline",
+    "header": "accent-bar",
+    "surface": "glass",
+    "motif": "bars"
+  },
+  "finance-navy-champagne": {
+    "cover": "arch-bleed-band",
+    "toc": "editorial-offset-list",
+    "divider": "vertical-seal-plaque",
+    "slide4": "unit-area",
+    "slide5": "arc-3v3",
+    "header": "hairline-full-underline",
+    "surface": "champagne",
+    "motif": "bars"
+  }
+}
