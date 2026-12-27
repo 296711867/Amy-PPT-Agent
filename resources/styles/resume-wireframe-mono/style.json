@@ -1,0 +1,22 @@
+{
+  "style": "resume-wireframe-mono",
+  "name": {
+    "zh": "个人简历 · 竞聘述职 · 黑白线框",
+    "en": "Monochrome Wireframe Resume"
+  },
+  "description": "极简黑白 UI 线框与选框锚点构图，点阵网格配高反差等宽数字，竞聘述职与产品经理个人履历首选",
+  "category": "个人简历",
+  "aliases": [
+    "个人简历",
+    "竞聘述职",
+    "黑白线框",
+    "自我介绍",
+    "产品经理",
+    "极简黑白",
+    "热门"
+  ],
+  "styleCase": "个人简历、竞聘述职、求职答辩、个人作品集",
+  "recommendedFontSchemeId": "code-mono",
+  "source": "builtin",
+  "version": "8.0.0"
+}

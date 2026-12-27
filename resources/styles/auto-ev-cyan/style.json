@@ -1,0 +1,22 @@
+{
+  "style": "auto-ev-cyan",
+  "name": {
+    "zh": "汽车智驾 · 科技路演 · 玄青电绿",
+    "en": "EV Mobility Cyan HUD"
+  },
+  "description": "玄青深海暗底配电光薄荷青 HUD 仪表速度弧，精准表达智能座舱、端到端智驾与新能源三电发布",
+  "category": "能源/制造",
+  "aliases": [
+    "能源/制造",
+    "汽车",
+    "新能源车",
+    "智能驾驶",
+    "玄青电绿",
+    "车企发布",
+    "热门"
+  ],
+  "styleCase": "能源/制造、汽车发布、智能驾驶、电池科技",
+  "recommendedFontSchemeId": "international-tech",
+  "source": "builtin",
+  "version": "8.0.0"
+}

@@ -1,0 +1,22 @@
+{
+  "style": "esg-botanical-green",
+  "name": {
+    "zh": "双碳 ESG · 生态公益 · 清新森绿",
+    "en": "ESG Botanical Sustainability"
+  },
+  "description": "清透薄荷白底配生机森绿与大地暖绿，波浪彩带目录叠加环保比例条，ESG 年报与双碳公益专享",
+  "category": "能源/制造",
+  "aliases": [
+    "能源/制造",
+    "ESG",
+    "双碳",
+    "环保公益",
+    "可持续发展",
+    "森绿",
+    "清新"
+  ],
+  "styleCase": "能源/制造、ESG报告、双碳战略、公益环保",
+  "recommendedFontSchemeId": "modern-chinese",
+  "source": "builtin",
+  "version": "8.0.0"
+}

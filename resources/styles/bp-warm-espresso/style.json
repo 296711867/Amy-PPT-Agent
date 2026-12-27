@@ -1,0 +1,21 @@
+{
+  "style": "bp-warm-espresso",
+  "name": {
+    "zh": "品牌路演 · 商业提案 · 燕麦焦糖",
+    "en": "Warm Espresso Brand Deck"
+  },
+  "description": "温润燕麦米白配焦糖胡桃棕与双线报头，自带高定消费品牌商业计划书与招商提案的高级亲和力",
+  "category": "商业计划",
+  "aliases": [
+    "商业计划",
+    "品牌路演",
+    "招商加盟",
+    "燕麦棕",
+    "消费品BP",
+    "时尚商务"
+  ],
+  "styleCase": "商业计划、品牌招商、消费品路演、买手提案",
+  "recommendedFontSchemeId": "editorial-publishing",
+  "source": "builtin",
+  "version": "8.0.0"
+}

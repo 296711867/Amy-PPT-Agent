@@ -1,0 +1,23 @@
+{
+  "style": "edu-chalkboard-classic",
+  "name": {
+    "zh": "教学公开课 · 黑板粉笔 · 墨绿手绘",
+    "en": "Classic Chalkboard Classroom"
+  },
+  "description": "经典哑光墨绿黑板配纯白粉笔虚线框与暖黄重点圈注，极强课堂代入感，公开课与通识讲座专享",
+  "category": "学术/科研",
+  "aliases": [
+    "学术/科研",
+    "黑板风",
+    "粉笔",
+    "教学课件",
+    "公开课",
+    "历史语文",
+    "校园",
+    "热门"
+  ],
+  "styleCase": "学术/科研、教学公开课、通识讲座、校园答辩",
+  "recommendedFontSchemeId": "creative-handcraft",
+  "source": "builtin",
+  "version": "8.0.0"
+}

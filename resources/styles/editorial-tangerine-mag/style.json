@@ -1,0 +1,21 @@
+{
+  "style": "editorial-tangerine-mag",
+  "name": {
+    "zh": "设计作品 · 几何杂志 · 留白锐橙",
+    "en": "Editorial Tangerine Magazine"
+  },
+  "description": "美术馆纯白大留白、极黑杂志报头配单点高饱和活力锐橙圆环，设计作品集与品牌策划的高阶画册范式",
+  "category": "创意视觉",
+  "aliases": [
+    "创意视觉",
+    "杂志风",
+    "设计作品集",
+    "白橙",
+    "极简画册",
+    "品牌策划"
+  ],
+  "styleCase": "创意视觉、设计作品集、品牌策划、潮流画册",
+  "recommendedFontSchemeId": "international-tech",
+  "source": "builtin",
+  "version": "8.0.0"
+}

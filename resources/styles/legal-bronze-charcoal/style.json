@@ -1,0 +1,21 @@
+{
+  "style": "legal-bronze-charcoal",
+  "name": {
+    "zh": "法律合规 · 律所审计 · 曜灰古铜",
+    "en": "Legal Charcoal & Bronze"
+  },
+  "description": "沉稳曜石炭灰配哑光古铜金与典雅双栏线，传递律所、合规风控与法务内审的庄严权威感",
+  "category": "商务汇报",
+  "aliases": [
+    "商务汇报",
+    "法律合规",
+    "律所",
+    "法务汇报",
+    "内审风控",
+    "古铜黑灰"
+  ],
+  "styleCase": "商务汇报、律所推介、合规审查、法务培训",
+  "recommendedFontSchemeId": "finance-premium",
+  "source": "builtin",
+  "version": "8.0.0"
+}

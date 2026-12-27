@@ -1,0 +1,22 @@
+{
+  "style": "creative-memphis-pop",
+  "name": {
+    "zh": "创意提案 · 孟菲斯波普 · 紫黄撞色",
+    "en": "Memphis Pop Geometry"
+  },
+  "description": "明快几何波普撞色：纯净暖白底叠加皇家紫、品红与金黄孟菲斯几何图形，年轻活力创意爆款",
+  "category": "创意视觉",
+  "aliases": [
+    "创意视觉",
+    "孟菲斯",
+    "波普风",
+    "撞色",
+    "校园活动",
+    "品牌年轻化",
+    "热门"
+  ],
+  "styleCase": "创意视觉、品牌年轻化、校园活动、创意比稿",
+  "recommendedFontSchemeId": "brand-launch",
+  "source": "builtin",
+  "version": "8.0.0"
+}

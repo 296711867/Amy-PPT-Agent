@@ -1,0 +1,23 @@
+{
+  "style": "creative-acid-cyber",
+  "name": {
+    "zh": "极客潮玩 · 酸性赛博 · 曜黑荧绿",
+    "en": "Acid Cyber Neon Grid"
+  },
+  "description": "纯黑超细工程微网格配酸性荧光绿与像素刻度标尺，电竞赛事、AI 极客与潮酷科技发布会的吸睛利器",
+  "category": "创意视觉",
+  "aliases": [
+    "创意视觉",
+    "酸性风",
+    "赛博朋克",
+    "电竞",
+    "黑绿",
+    "极客科技",
+    "潮流",
+    "热门"
+  ],
+  "styleCase": "创意视觉、电竞赛事、极客技术、潮酷发布",
+  "recommendedFontSchemeId": "code-mono",
+  "source": "builtin",
+  "version": "8.0.0"
+}

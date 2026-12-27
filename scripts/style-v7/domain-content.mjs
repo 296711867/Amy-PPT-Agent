@@ -1,9 +1,11 @@
 import { STYLE_STORIES_A } from './style-stories-a.mjs'
 import { STYLE_STORIES_B } from './style-stories-b.mjs'
+import { STYLE_STORIES_V8 } from './style-stories-v8.mjs'
 
 const STYLE_STORIES = {
   ...STYLE_STORIES_A,
-  ...STYLE_STORIES_B
+  ...STYLE_STORIES_B,
+  ...STYLE_STORIES_V8
 }
 
 /**

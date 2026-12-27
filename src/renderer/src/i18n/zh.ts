@@ -1679,7 +1679,7 @@ export const zh = {
     schemeSelectPlaceholder: '选择{role}',
     schemeManage: '管理字体与组合',
     schemeCardTitle: '字体组合',
-    schemeCardDesc: '12 套开源与本机精选排版搭配（含思源、站酷、马善政、鸿蒙黑体与国际拉丁），已匹配全部 40 套模板',
+    schemeCardDesc: '12 套开源与本机精选排版搭配（含思源、站酷、马善政、鸿蒙黑体与国际拉丁），已匹配全部 56 套模板',
     schemeCreate: '新建组合',
     schemeCreateTitle: '新建字体组合',
     schemeEditTitle: '编辑字体组合',

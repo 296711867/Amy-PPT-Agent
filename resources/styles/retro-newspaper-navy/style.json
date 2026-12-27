@@ -1,0 +1,21 @@
+{
+  "style": "retro-newspaper-navy",
+  "name": {
+    "zh": "复古汇报 · 报刊双框 · 藏青朱红",
+    "en": "Heritage Print Frame"
+  },
+  "description": "经典复古羊皮米纸配藏青双线报刊外框与朱砂印章点缀，自带厚重书卷与年鉴特刊气质",
+  "category": "文化/文旅",
+  "aliases": [
+    "文化/文旅",
+    "复古风",
+    "报刊风",
+    "双线框",
+    "年度特刊",
+    "历史人文"
+  ],
+  "styleCase": "文化/文旅、年度特刊、读书分享、校庆院史",
+  "recommendedFontSchemeId": "scholar-serif",
+  "source": "builtin",
+  "version": "8.0.0"
+}

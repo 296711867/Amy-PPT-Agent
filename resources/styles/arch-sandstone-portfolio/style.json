@@ -1,0 +1,22 @@
+{
+  "style": "arch-sandstone-portfolio",
+  "name": {
+    "zh": "建筑空间 · 作品集展 · 砂岩陶灰",
+    "en": "Sandstone Architecture Portfolio"
+  },
+  "description": "高级建筑砂岩米灰与深陶土褐搭配建筑轴线比例尺，极度克制耐看，建筑设计、室内空间与地产作品集首选",
+  "category": "商务汇报",
+  "aliases": [
+    "商务汇报",
+    "建筑设计",
+    "室内设计",
+    "地产美学",
+    "作品集",
+    "砂岩灰",
+    "极简"
+  ],
+  "styleCase": "商务汇报、建筑作品集、室内方案、高端地产",
+  "recommendedFontSchemeId": "editorial-publishing",
+  "source": "builtin",
+  "version": "8.0.0"
+}

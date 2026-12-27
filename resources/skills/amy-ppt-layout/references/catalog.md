@@ -300,6 +300,41 @@ The visual center may sit slightly above the geometric center for comfortable pr
 - **Budget rule**: Left and right columns maintain identical row count and vertical cadence; center circle stays clear of all text blocks.
 - **Failure signs**: Unequal row counts on left vs. right, arcs cutting through copy, or heavy boxed cards on both sides → align row heights strictly and keep connectors delicate behind text.
 
+### `conversion-funnel`
+
+- **Input shape**: Sequential 4–5 stage recruitment, sales, marketing, or activation conversion funnel with exact counts and stage pass rates. Medium density.
+- **Structure recipe**: Left half renders 4–5 centered symmetric tapering SVG trapezoids separated by crisp `4px` gaps with stage name and count inside; right half aligns horizontal dashed leader lines to stage pass-rate badges and one-line explanations.
+- **Budget rule**: All 4–5 stages share equal vertical bands spanning the middle canvas; keep stage explanations to 1 crisp line (`>=18px`) so nothing crowds.
+- **Failure signs**: Using fake 3D cone shading, placing numbers outside unreadable slivers, or crowding 7+ stages → stick to flat clean SVG trapezoids capped at 5 stages.
+
+### `donut-gauge-2x2`
+
+- **Input shape**: Four parallel KPI completion rates, attainment ratios, or health scores (`0–100%`) each needing a crisp 1–2 line rationale. Medium density.
+- **Structure recipe**: Balanced `2×2` grid; each cell pairs a crisp dual-track SVG circular progress ring (bold centered percentage) on the left with a concise title and 2-line insight on the right.
+- **Budget rule**: All 4 cells share identical geometry across the middle canvas; keep ring stroke clean without glossy gradients or heavy card shadows.
+- **Failure signs**: Mixing incompatible units inside percentage rings or cramming 6+ tiny rings → cap at 4 gauges with clear `>=18px` labels.
+
+### `stepped-staircase`
+
+- **Input shape**: 4–5 ascending growth phases, revenue milestones, or maturity stages emphasizing upward momentum. Low-medium density.
+- **Structure recipe**: 4–5 equal-width columns ascending linearly left-to-right from a flat bottom baseline; each column floats one bold headline metric directly above its top edge and holds step number, short title, and 1–2 crisp lines inside.
+- **Budget rule**: Ensure even the shortest first column retains `>=260px` vertical height so text never clips or overflows.
+- **Failure signs**: Starting the first step too low to hold readable copy, or using uneven widths → enforce minimum step height and uniform column cadence.
+
+### `progress-ranking`
+
+- **Input shape**: One headline north-star metric paired with 4–6 ranked percentage or completion bars. Medium density.
+- **Structure recipe**: Asymmetric `1:2` split: left anchor card highlights one oversized hero KPI + short context; right zone stacks 4–6 clean horizontal proportional progress bars with left labels and right-aligned tabular figures.
+- **Budget rule**: Left hero card and right bar stack span full middle height cleanly; keep bar track height `16–20px` with ample row breathing room.
+- **Failure signs**: Omitting numeric labels beside bars or squeezing 8+ thin rows → cap at 5–6 bars with `>=18px` typography.
+
+### `cycle-5node`
+
+- **Input shape**: A self-reinforcing 4–5 stage operational flywheel or closed-loop methodology. Medium density.
+- **Structure recipe**: Centered theme medallion encircled by 5 evenly spaced stage blocks arranged in polar balance, connected clockwise by delicate curved SVG directional arrows behind the cards.
+- **Budget rule**: Reserve strict radial clearance between center medallion and outer blocks so arrows and labels never collide.
+- **Failure signs**: Squeezing 7+ nodes around the circle or letting curved arrows cross over text → cap at 5 compact nodes with verified clearance.
+
 ---
 
 ## `image-focus` — products, scenes, visual material
@@ -352,9 +387,9 @@ These are **not** layout patterns. They are composition mechanics you can layer 
 | `cover` | `hero-title-center` · `hero-title-asymmetric` · `hero-big-number` · `section-divider` |
 | `quote` | `hero-quote` |
 | `summary` | `summary-takeaways` · `executive-brief` · `conclusion-with-proof` |
-| `data-focus` | `kpi-hero` · `metric-band` · `trend-exhibit` · `chart-annotated` · `big-number-evidence` · `pictorial-unit-trend` |
+| `data-focus` | `kpi-hero` · `metric-band` · `trend-exhibit` · `chart-annotated` · `big-number-evidence` · `pictorial-unit-trend` · `conversion-funnel` · `donut-gauge-2x2` · `progress-ranking` |
 | `comparison` | `compare-two-zone` · `compare-options` · `decision-matrix` · `comparison-axis` · `dashed-arc-comparison` |
 | `concept` | `concept-center-satellites` · `framework-2x2` · `framework-pyramid` · `central-radiation` · `ortho-branch-tree` |
-| `process` | `process-linear` · `process-loop` · `staircase-strips` · `diagonal-progression` |
+| `process` | `process-linear` · `process-loop` · `staircase-strips` · `diagonal-progression` · `stepped-staircase` · `cycle-5node` |
 | `timeline` | `timeline-strip` · `gantt-roadmap` · `wave-timeline` |
 | `image-focus` | `asset-image-hero` · `asset-text-visual-split` · `image-led-story` |

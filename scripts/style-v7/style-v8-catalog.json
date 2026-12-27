@@ -1,0 +1,913 @@
+{
+  "resume-wireframe-mono": {
+    "style": "resume-wireframe-mono",
+    "name": {
+      "zh": "个人简历 · 竞聘述职 · 黑白线框",
+      "en": "Monochrome Wireframe Resume"
+    },
+    "category": "个人简历",
+    "description": "极简黑白 UI 线框与选框锚点构图，点阵网格配高反差等宽数字，竞聘述职与产品经理个人履历首选",
+    "aliases": ["个人简历", "竞聘述职", "黑白线框", "自我介绍", "产品经理", "极简黑白", "热门"],
+    "styleCase": "个人简历、竞聘述职、求职答辩、个人作品集",
+    "recommendedFontSchemeId": "code-mono",
+    "fontMood": "极客等宽 · Mono + Sans",
+    "scene": "个人简历、竞聘述职、求职答辩、岗位晋升。",
+    "imageGuidance": "适合黑白极简职业照或干净界面截图，无需多余彩色装饰",
+    "styleDonts": [
+      "严禁使用花哨彩色渐变破坏纯粹黑白秩序",
+      "严禁密密麻麻罗列简历长段落",
+      "严禁引入超出本风格色系的彩虹多色卡片"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F5F5F5",
+      "coverBg2": "#EAEAEA",
+      "coverText": "#141414",
+      "coverSubText": "#595959",
+      "pageBg": "#F7F7F7",
+      "cardBg": "#FFFFFF",
+      "border": "#1A1A1A",
+      "primary": "#171717",
+      "primarySoft": "#EAEAEA",
+      "accent": "#525252",
+      "accentSoft": "#F0F0F0",
+      "textMain": "#141414",
+      "textMuted": "#595959"
+    },
+    "dna": {
+      "cover": "brutalist-poster",
+      "toc": "brutalist-stacked-blocks",
+      "divider": "selection-box-focus",
+      "slide4": "progress-ranking",
+      "slide5": "cycle-5node",
+      "header": "brutalist-tag-rule",
+      "surface": "brutalist",
+      "motif": "grid"
+    },
+    "copy": {
+      "coverTitle": "产品负责人竞聘\n与核心履历述职",
+      "coverSubtitle": "八年 B 端与 AI 产品增长实战 · 岗位胜任力全景展示",
+      "tocItems": ["个人履历与核心优势", "代表项目量化战绩", "产品方法论与管理", "履新百日规划蓝图"],
+      "dividerNum": "01",
+      "dividerTitle": "代表项目实战与\n核心量化战绩",
+      "slide4Title": "核心能力雷达与代表项目量化指标全景",
+      "slide5Title": "从用户洞察到商业变现的五步产品闭环"
+    }
+  },
+
+  "bp-venture-obsidian": {
+    "style": "bp-venture-obsidian",
+    "name": {
+      "zh": "商业计划 · 融资路演 · 曜黑燃橙",
+      "en": "Venture Obsidian Pitch"
+    },
+    "category": "商业计划",
+    "description": "曜石深黑画布撞击高能燃橙增速轨线与阶梯数据，天生为硬科技创业融资路演与 BP 打造",
+    "aliases": ["商业计划", "BP", "融资路演", "创业路演", "黑橙", "投资人", "推荐"],
+    "styleCase": "商业计划、融资路演、创业大赛、项目推介",
+    "recommendedFontSchemeId": "poster-impact",
+    "fontMood": "冲击无衬线 · Display + DIN",
+    "scene": "商业计划、融资路演、创业大赛、投资人沟通。",
+    "imageGuidance": "适合高对比产品特写、深色数据看板与关键里程碑增长曲线",
+    "styleDonts": [
+      "严禁在深黑页面贴入白底截图",
+      "严禁冗长文字掩盖核心商业数字",
+      "严禁引入超出黑橙体系的杂色装饰"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#0D0E12",
+      "coverBg2": "#1A1614",
+      "coverText": "#FFFFFF",
+      "coverSubText": "#CBD5E1",
+      "pageBg": "#0F1117",
+      "cardBg": "#1A1E29",
+      "border": "#333A4D",
+      "primary": "#F97316",
+      "primarySoft": "rgba(249,115,22,0.18)",
+      "accent": "#FBBF24",
+      "accentSoft": "rgba(251,191,36,0.16)",
+      "textMain": "#F8FAFC",
+      "textMuted": "#A3AEC2"
+    },
+    "dna": {
+      "cover": "speed-arc-hud",
+      "toc": "brutalist-stacked-blocks",
+      "divider": "ruler-chevron-band",
+      "slide4": "stepped-staircase",
+      "slide5": "conversion-funnel",
+      "header": "brutalist-tag-rule",
+      "surface": "cybergrid",
+      "motif": "bars"
+    },
+    "copy": {
+      "coverTitle": "下一代空间计算\n工业仿真引擎 BP",
+      "coverSubtitle": "A 轮融资商业计划书 · 市场规模、产品壁垒与财务预测",
+      "tocItems": ["千亿赛道痛点与机会", "核心引擎技术护城河", "商业化增速与漏斗", "团队背景与融资规划"],
+      "dividerNum": "01",
+      "dividerTitle": "五年商业化阶梯增长路径",
+      "slide4Title": "核心订阅营收五年实现阶梯式跨越增长",
+      "slide5Title": "高效企业销售漏斗印证产品强劲PMF"
+    }
+  },
+
+  "bp-warm-espresso": {
+    "style": "bp-warm-espresso",
+    "name": {
+      "zh": "品牌路演 · 商业提案 · 燕麦焦糖",
+      "en": "Warm Espresso Brand Deck"
+    },
+    "category": "商业计划",
+    "description": "温润燕麦米白配焦糖胡桃棕与双线报头，自带高定消费品牌商业计划书与招商提案的高级亲和力",
+    "aliases": ["商业计划", "品牌路演", "招商加盟", "燕麦棕", "消费品BP", "时尚商务"],
+    "styleCase": "商业计划、品牌招商、消费品路演、买手提案",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "人文宋黑 · Serif + Sans",
+    "scene": "商业计划、品牌招商、新消费路演、生活方式提案。",
+    "imageGuidance": "适合暖调自然光产品静物、门店空间与质感面料摄影",
+    "styleDonts": [
+      "严禁使用冷荧光蓝绿破坏暖棕优雅氛围",
+      "严禁厚重黑阴影与粗糙促销贴纸",
+      "严禁引入超出米棕体系的杂色"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F2EBE1",
+      "coverBg2": "#E5D8C6",
+      "coverText": "#2F241B",
+      "coverSubText": "#6F5D4E",
+      "pageBg": "#F7F2EB",
+      "cardBg": "#FFFFFF",
+      "border": "#DDD0BF",
+      "primary": "#7C583B",
+      "primarySoft": "#EFE4D8",
+      "accent": "#B68250",
+      "accentSoft": "#F7ECDF",
+      "textMain": "#2C221A",
+      "textMuted": "#6B5B4E"
+    },
+    "dna": {
+      "cover": "editorial-masthead",
+      "toc": "masthead-index-rows",
+      "divider": "concentric-seal-ring",
+      "slide4": "stepped-staircase",
+      "slide5": "donut-gauge-2x2",
+      "header": "double-editorial-rule",
+      "surface": "newspaper",
+      "motif": "double-rule"
+    },
+    "copy": {
+      "coverTitle": "东方轻奢香氛品牌\n商业扩张与招商提案",
+      "coverSubtitle": "直营标杆门店盈利模型与三年百城拓展规划",
+      "tocItems": ["品牌定位与人群画像", "核心产品矩阵与毛利", "单店盈利模型验证", "百城合伙人赋能体系"],
+      "dividerNum": "01",
+      "dividerTitle": "直营门店模型与核心盈利指标",
+      "slide4Title": "单店盈利模型经过五阶打磨实现高效复制",
+      "slide5Title": "四大核心经营健康度指标均跑赢行业标杆"
+    }
+  },
+
+  "hr-talent-coral": {
+    "style": "hr-talent-coral",
+    "name": {
+      "zh": "人力 HR · 组织复盘 · 靛蓝珊瑚",
+      "en": "HR Talent Indigo Coral"
+    },
+    "category": "商务汇报",
+    "description": "明快清透的浅蓝白底配沉稳靛蓝与温暖珊瑚橙，专攻招聘转化漏斗、人效盘点与组织发展汇报",
+    "aliases": ["商务汇报", "人力HR", "招聘分析", "人效复盘", "组织发展", "人才盘点", "热门"],
+    "styleCase": "商务汇报、HR复盘、招聘数据分析、人才盘点",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "HR 季度总结、招聘漏斗分析、组织效能与人才发展汇报。",
+    "imageGuidance": "适合清晰招聘漏斗、人效进度条、团队协作纪实照片",
+    "styleDonts": [
+      "严禁堆砌密密麻麻的原始 Excel 考勤表",
+      "严禁低对比灰字导致转化率数据模糊",
+      "严禁引入过多杂色干扰指标重点"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F2F6FF",
+      "coverBg2": "#E4ECFF",
+      "coverText": "#18254D",
+      "coverSubText": "#55648A",
+      "pageBg": "#F8FAFF",
+      "cardBg": "#FFFFFF",
+      "border": "#D6E0F5",
+      "primary": "#2B4ACB",
+      "primarySoft": "#E9EEFF",
+      "accent": "#E85D4A",
+      "accentSoft": "#FDECE9",
+      "textMain": "#162040",
+      "textMuted": "#55648A"
+    },
+    "dna": {
+      "cover": "brutalist-poster",
+      "toc": "wavy-ribbon-4col",
+      "divider": "selection-box-focus",
+      "slide4": "conversion-funnel",
+      "slide5": "progress-ranking",
+      "header": "brutalist-tag-rule",
+      "surface": "flat",
+      "motif": "bars"
+    },
+    "copy": {
+      "coverTitle": "人才梯队建设与\n招聘效能复盘报告",
+      "coverSubtitle": "年度校招社招全链路转化率分析与组织人效提升方案",
+      "tocItems": ["年度人力盘点全景", "招聘渠道转化漏斗", "核心岗位保留诊断", "下年人才激励升级"],
+      "dividerNum": "01",
+      "dividerTitle": "招聘全链路转化与\n关键效能指标",
+      "slide4Title": "研发与核心业务岗招聘全链路转化漏斗分析",
+      "slide5Title": "组织人效与核心骨干保留率实现全面跃升"
+    }
+  },
+
+  "esg-botanical-green": {
+    "style": "esg-botanical-green",
+    "name": {
+      "zh": "双碳 ESG · 生态公益 · 清新森绿",
+      "en": "ESG Botanical Sustainability"
+    },
+    "category": "能源/制造",
+    "description": "清透薄荷白底配生机森绿与大地暖绿，波浪彩带目录叠加环保比例条，ESG 年报与双碳公益专享",
+    "aliases": ["能源/制造", "ESG", "双碳", "环保公益", "可持续发展", "森绿", "清新"],
+    "styleCase": "能源/制造、ESG报告、双碳战略、公益环保",
+    "recommendedFontSchemeId": "modern-chinese",
+    "fontMood": "现代无衬线 · Sans + DIN",
+    "scene": "ESG 年度报告、企业社会责任、双碳披露、生态公益。",
+    "imageGuidance": "适合清透自然植被、风电光伏、绿色循环经济矢量图解",
+    "styleDonts": [
+      "严禁沉闷暗黑底色削弱绿色生机感",
+      "严禁荧光亮绿配大红的廉价撞色",
+      "严禁数据图缺标单位与百分比"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F1FBF5",
+      "coverBg2": "#DCF7E6",
+      "coverText": "#0D3322",
+      "coverSubText": "#476B59",
+      "pageBg": "#F7FCF9",
+      "cardBg": "#FFFFFF",
+      "border": "#CCE8D8",
+      "primary": "#059669",
+      "primarySoft": "#E4F8EE",
+      "accent": "#0F766E",
+      "accentSoft": "#E3F6F4",
+      "textMain": "#102C20",
+      "textMuted": "#4B6B5C"
+    },
+    "dna": {
+      "cover": "editorial-masthead",
+      "toc": "wavy-ribbon-4col",
+      "divider": "concentric-seal-ring",
+      "slide4": "progress-ranking",
+      "slide5": "pyramid-4tier",
+      "header": "double-editorial-rule",
+      "surface": "gradient",
+      "motif": "leaf"
+    },
+    "copy": {
+      "coverTitle": "2026 企业 ESG 与\n净零排放行动报告",
+      "coverSubtitle": "环境减碳、社会共益与稳健治理三维可持续发展披露",
+      "tocItems": ["气候行动与净零路径", "绿色循环供应链建设", "员工关怀与社区共益", "透明合规治理框架"],
+      "dividerNum": "01",
+      "dividerTitle": "碳中和目标分解与绿色实践进展",
+      "slide4Title": "五大核心减碳指标年度达成率全面超越基准",
+      "slide5Title": "四层立体 ESG 治理金字塔夯实长期公信力"
+    }
+  },
+
+  "legal-bronze-charcoal": {
+    "style": "legal-bronze-charcoal",
+    "name": {
+      "zh": "法律合规 · 律所审计 · 曜灰古铜",
+      "en": "Legal Charcoal & Bronze"
+    },
+    "category": "商务汇报",
+    "description": "沉稳曜石炭灰配哑光古铜金与典雅双栏线，传递律所、合规风控与法务内审的庄严权威感",
+    "aliases": ["商务汇报", "法律合规", "律所", "法务汇报", "内审风控", "古铜黑灰"],
+    "styleCase": "商务汇报、律所推介、合规审查、法务培训",
+    "recommendedFontSchemeId": "finance-premium",
+    "fontMood": "雅正衬线 · Serif + Sans",
+    "scene": "律所方案推介、企业合规审计、知识产权与法务内控汇报。",
+    "imageGuidance": "适合极简对称建筑、法典细线架构与清晰风险金字塔图解",
+    "styleDonts": [
+      "严禁使用卡通图标或跳脱荧光色",
+      "严禁堆砌整页未经提炼的法条原文",
+      "严禁低对比灰字影响条款可读性"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#19171C",
+      "coverBg2": "#28242C",
+      "coverText": "#FBF7F0",
+      "coverSubText": "#C9BFA8",
+      "pageBg": "#1B191F",
+      "cardBg": "#27242D",
+      "border": "#4A4136",
+      "primary": "#C28B4E",
+      "primarySoft": "rgba(194,139,78,0.18)",
+      "accent": "#E3B878",
+      "accentSoft": "rgba(227,184,120,0.16)",
+      "textMain": "#F8F4EC",
+      "textMuted": "#B8AFA2"
+    },
+    "dna": {
+      "cover": "editorial-masthead",
+      "toc": "masthead-index-rows",
+      "divider": "concentric-seal-ring",
+      "slide4": "pyramid-4tier",
+      "slide5": "donut-gauge-2x2",
+      "header": "double-editorial-rule",
+      "surface": "champagne",
+      "motif": "double-rule"
+    },
+    "copy": {
+      "coverTitle": "跨境数据合规与\n企业内控审计框架",
+      "coverSubtitle": "多法域监管穿透解读、风险分级评估与整改闭环方案",
+      "tocItems": ["全球数据立法趋势", "四级合规风险金字塔", "核心业务内审排查", "长效合规防线建设"],
+      "dividerNum": "01",
+      "dividerTitle": "穿透式风险分级与合规治理矩阵",
+      "slide4Title": "四层企业合规内控金字塔清晰界定监管红线",
+      "slide5Title": "四大重点法域专项内审达标率显著提升"
+    }
+  },
+
+  "edu-chalkboard-classic": {
+    "style": "edu-chalkboard-classic",
+    "name": {
+      "zh": "教学公开课 · 黑板粉笔 · 墨绿手绘",
+      "en": "Classic Chalkboard Classroom"
+    },
+    "category": "学术/科研",
+    "description": "经典哑光墨绿黑板配纯白粉笔虚线框与暖黄重点圈注，极强课堂代入感，公开课与通识讲座专享",
+    "aliases": ["学术/科研", "黑板风", "粉笔", "教学课件", "公开课", "历史语文", "校园", "热门"],
+    "styleCase": "学术/科研、教学公开课、通识讲座、校园答辩",
+    "recommendedFontSchemeId": "creative-handcraft",
+    "fontMood": "手账亲和 · Handcraft + Sans",
+    "scene": "公开课课件、人文历史通识讲座、高校专题课堂、校园社团。",
+    "imageGuidance": "适合手绘感简洁几何图示、流程闭环与粉笔线框板书",
+    "styleDonts": [
+      "严禁插入刺眼纯白背景贴图破坏黑板沉浸感",
+      "严禁文字过细过暗导致教室后排看不清",
+      "严禁使用俗气高饱和霓虹彩字"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#1E2D24",
+      "coverBg2": "#283A2F",
+      "coverText": "#F4F6F0",
+      "coverSubText": "#CBD6CB",
+      "pageBg": "#1F2E25",
+      "cardBg": "#2A3C31",
+      "border": "#6F8A77",
+      "primary": "#F2C94C",
+      "primarySoft": "rgba(242,201,76,0.18)",
+      "accent": "#F2994A",
+      "accentSoft": "rgba(242,153,74,0.16)",
+      "textMain": "#F4F6F0",
+      "textMuted": "#C3D1C6"
+    },
+    "dna": {
+      "cover": "chalkboard-frame",
+      "toc": "chalkboard-dashed-grid",
+      "divider": "selection-box-focus",
+      "slide4": "cycle-5node",
+      "slide5": "stepped-staircase",
+      "header": "double-editorial-rule",
+      "surface": "chalkboard",
+      "motif": "sketch"
+    },
+    "copy": {
+      "coverTitle": "丝路考古与文明\n互鉴通识精讲课",
+      "coverSubtitle": "历史文献互证、田野发掘方法与多学科科技考古入门",
+      "tocItems": ["考古学基本研究法", "丝路重要遗址实证", "多学科科技测年", "课堂思辨与拓展"],
+      "dividerNum": "01",
+      "dividerTitle": "田野考古五步\n科学实证闭环",
+      "slide4Title": "现代田野考古从勘探到保护的五步科学闭环",
+      "slide5Title": "五阶断代实证法串联丝路千年文明演进"
+    }
+  },
+
+  "creative-memphis-pop": {
+    "style": "creative-memphis-pop",
+    "name": {
+      "zh": "创意提案 · 孟菲斯波普 · 紫黄撞色",
+      "en": "Memphis Pop Geometry"
+    },
+    "category": "创意视觉",
+    "description": "明快几何波普撞色：纯净暖白底叠加皇家紫、品红与金黄孟菲斯几何图形，年轻活力创意爆款",
+    "aliases": ["创意视觉", "孟菲斯", "波普风", "撞色", "校园活动", "品牌年轻化", "热门"],
+    "styleCase": "创意视觉、品牌年轻化、校园活动、创意比稿",
+    "recommendedFontSchemeId": "brand-launch",
+    "fontMood": "品牌复古 · Display + Sans",
+    "scene": "Z 世代营销提案、潮玩联名、校园文化节、创意比稿。",
+    "imageGuidance": "适合高对比扁平几何图形、环形图表与年轻化活力摄影",
+    "styleDonts": [
+      "严禁散乱几何贴纸盖住正文文字",
+      "严禁超过紫/黄/品红三主色导致视觉失控",
+      "严禁灰暗沉闷配色"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFF9EB",
+      "coverBg2": "#FFEFC2",
+      "coverText": "#231247",
+      "coverSubText": "#5E4E7A",
+      "pageBg": "#FFFDF7",
+      "cardBg": "#FFFFFF",
+      "border": "#2D1659",
+      "primary": "#6D28D9",
+      "primarySoft": "#F1E8FF",
+      "accent": "#E11D74",
+      "accentSoft": "#FDE7F1",
+      "textMain": "#231247",
+      "textMuted": "#5E4E7A"
+    },
+    "dna": {
+      "cover": "brutalist-poster",
+      "toc": "wavy-ribbon-4col",
+      "divider": "brutalist-split-slab",
+      "slide4": "cycle-5node",
+      "slide5": "donut-gauge-2x2",
+      "header": "brutalist-tag-rule",
+      "surface": "brutalist",
+      "motif": "prism"
+    },
+    "copy": {
+      "coverTitle": "Z 世代潮玩联名\n与破圈营销企划",
+      "coverSubtitle": "社交裂变玩法、跨界视觉符号与年轻社群共创全案",
+      "tocItems": ["年轻圈层兴趣洞察", "超级符号视觉联名", "五步社媒裂变闭环", "全渠道声量量化"],
+      "dividerNum": "01",
+      "dividerTitle": "年轻圈层共创\n与破圈传播引擎",
+      "slide4Title": "潮玩限定企划从悬念预热到二创裂变五步闭环",
+      "slide5Title": "四大年轻化破圈核心指标全线刷新历史峰值"
+    }
+  },
+
+  "creative-brutalist-yellow": {
+    "style": "creative-brutalist-yellow",
+    "name": {
+      "zh": "潮酷总结 · 新粗野主义 · 明黄锐黑",
+      "en": "Neo-Brutalist Yellow Ink"
+    },
+    "category": "创意视觉",
+    "description": "2.5px 锐黑实线描边 + 硬边偏移阴影 + 高能明黄与钴蓝撞色，极具波普杂志感的新粗野年终总结风格",
+    "aliases": ["创意视觉", "新粗野主义", "波普明黄", "硬边阴影", "潮酷总结", "年终复盘", "推荐"],
+    "styleCase": "创意视觉、互联网复盘、潮酷总结、设计分享",
+    "recommendedFontSchemeId": "poster-impact",
+    "fontMood": "冲击海报 · Bold + Sans",
+    "scene": "互联网团队复盘、设计部年终总结、产品发布会、创意分享。",
+    "imageGuidance": "适合强对比矢量图形、硬边阴影数据卡与高饱和主色点缀",
+    "styleDonts": [
+      "严禁添加柔和模糊投影削弱新粗野硬边张力",
+      "严禁满屏大面积刺眼亮黄铺满正文区",
+      "严禁圆角过大变得绵软无力"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FBE672",
+      "coverBg2": "#F6D43B",
+      "coverText": "#111111",
+      "coverSubText": "#3A3624",
+      "pageBg": "#FFFDF2",
+      "cardBg": "#FFFFFF",
+      "border": "#111111",
+      "primary": "#1D4ED8",
+      "primarySoft": "#E7EEFF",
+      "accent": "#DC2626",
+      "accentSoft": "#FEE8E8",
+      "textMain": "#111111",
+      "textMuted": "#4B4B4B"
+    },
+    "dna": {
+      "cover": "brutalist-poster",
+      "toc": "brutalist-stacked-blocks",
+      "divider": "brutalist-split-slab",
+      "slide4": "stepped-staircase",
+      "slide5": "progress-ranking",
+      "header": "brutalist-tag-rule",
+      "surface": "brutalist",
+      "motif": "prism"
+    },
+    "copy": {
+      "coverTitle": "打破常规：增长\n团队年度狂飙复盘",
+      "coverSubtitle": "五次关键跃迁、爆款项目战绩与下一年度攻坚宣言",
+      "tocItems": ["年度五次增长跃迁", "王牌项目战绩榜单", "踩坑教训与反脆弱", "明年全力冲刺目标"],
+      "dividerNum": "01",
+      "dividerTitle": "用硬核数据见证\n全年五阶狂飙",
+      "slide4Title": "团队核心业务指标全年完成五阶爆发式攀升",
+      "slide5Title": "五大王牌项目目标达成率全员突破预期红线"
+    }
+  },
+
+  "creative-acid-cyber": {
+    "style": "creative-acid-cyber",
+    "name": {
+      "zh": "极客潮玩 · 酸性赛博 · 曜黑荧绿",
+      "en": "Acid Cyber Neon Grid"
+    },
+    "category": "创意视觉",
+    "description": "纯黑超细工程微网格配酸性荧光绿与像素刻度标尺，电竞赛事、AI 极客与潮酷科技发布会的吸睛利器",
+    "aliases": ["创意视觉", "酸性风", "赛博朋克", "电竞", "黑绿", "极客科技", "潮流", "热门"],
+    "styleCase": "创意视觉、电竞赛事、极客技术、潮酷发布",
+    "recommendedFontSchemeId": "code-mono",
+    "fontMood": "极客等宽 · Mono + Sans",
+    "scene": "电竞发布会、AI 黑客松、潮流硬件发布、极客技术分享。",
+    "imageGuidance": "适合纯黑底发光矢量曲线、像素刻度标尺与环形高对比仪表",
+    "styleDonts": [
+      "严禁在亮荧光绿底上放置白字导致无法辨认",
+      "严禁混入过多糖果粉紫破坏黑绿酸性纯度",
+      "严禁贴入未抠底的白底图片"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#080A09",
+      "coverBg2": "#0E1711",
+      "coverText": "#F5FFF7",
+      "coverSubText": "#A3C4AC",
+      "pageBg": "#0A0D0B",
+      "cardBg": "#141B16",
+      "border": "#265934",
+      "primary": "#22E55A",
+      "primarySoft": "rgba(34,229,90,0.16)",
+      "accent": "#A3FF12",
+      "accentSoft": "rgba(163,255,18,0.14)",
+      "textMain": "#F2FFF5",
+      "textMuted": "#9AB8A2"
+    },
+    "dna": {
+      "cover": "speed-arc-hud",
+      "toc": "brutalist-stacked-blocks",
+      "divider": "ruler-chevron-band",
+      "slide4": "donut-gauge-2x2",
+      "slide5": "conversion-funnel",
+      "header": "brutalist-tag-rule",
+      "surface": "cybergrid",
+      "motif": "circuit"
+    },
+    "copy": {
+      "coverTitle": "次世代电竞生态\n与玩家增长引擎",
+      "coverSubtitle": "全域赛事运营、硬核硬件联名与千万级活跃社区复盘",
+      "tocItems": ["核心玩家群像雷达", "赛事声量破圈战绩", "玩家留存转化漏斗", "年度硬件联名企划"],
+      "dividerNum": "01",
+      "dividerTitle": "千万级电竞社区活跃转化引擎",
+      "slide4Title": "四大核心赛事与社区健康度指标全面领跑",
+      "slide5Title": "观赛观众到付费会员五级转化漏斗复盘"
+    }
+  },
+
+  "editorial-tangerine-mag": {
+    "style": "editorial-tangerine-mag",
+    "name": {
+      "zh": "设计作品 · 几何杂志 · 留白锐橙",
+      "en": "Editorial Tangerine Magazine"
+    },
+    "category": "创意视觉",
+    "description": "美术馆纯白大留白、极黑杂志报头配单点高饱和活力锐橙圆环，设计作品集与品牌策划的高阶画册范式",
+    "aliases": ["创意视觉", "杂志风", "设计作品集", "白橙", "极简画册", "品牌策划"],
+    "styleCase": "创意视觉、设计作品集、品牌策划、潮流画册",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "国际几何 · Geometric + Sans",
+    "scene": "设计作品集汇报、品牌创意提案、视觉识别发布、潮流画册。",
+    "imageGuidance": "适合极致留白构图、方正建筑/单品摄影与单点锐橙几何锚标",
+    "styleDonts": [
+      "严禁使用笨重卡片阴影破坏杂志轻盈呼吸感",
+      "严禁引入第三种高饱和色彩破坏黑白橙铁律",
+      "严禁密排正文挤占大面积负空间"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFFFFF",
+      "coverBg2": "#F6F6F6",
+      "coverText": "#141414",
+      "coverSubText": "#666666",
+      "pageBg": "#FFFFFF",
+      "cardBg": "#F8F8F8",
+      "border": "#E2E2E2",
+      "primary": "#FF6A1A",
+      "primarySoft": "#FFF0E6",
+      "accent": "#141414",
+      "accentSoft": "#EFEFEF",
+      "textMain": "#141414",
+      "textMuted": "#626262"
+    },
+    "dna": {
+      "cover": "editorial-masthead",
+      "toc": "masthead-index-rows",
+      "divider": "selection-box-focus",
+      "slide4": "conversion-funnel",
+      "slide5": "pyramid-4tier",
+      "header": "double-editorial-rule",
+      "surface": "flat",
+      "motif": "rings"
+    },
+    "copy": {
+      "coverTitle": "设计驱动品牌\n视觉识别重塑案",
+      "coverSubtitle": "从心智定位到全媒介触点的一致性美学升级方案",
+      "tocItems": ["品牌诊断与重塑原点", "视觉符号层级金字塔", "用户心智转化路径", "跨媒介规范落地"],
+      "dividerNum": "01",
+      "dividerTitle": "以极简几何符号\n建立持久品牌识别",
+      "slide4Title": "新视觉系统上线后品牌认知到转化五步漏斗",
+      "slide5Title": "四层品牌资产金字塔夯实长期美学护城河"
+    }
+  },
+
+  "retro-newspaper-navy": {
+    "style": "retro-newspaper-navy",
+    "name": {
+      "zh": "复古汇报 · 报刊双框 · 藏青朱红",
+      "en": "Heritage Print Frame"
+    },
+    "category": "文化/文旅",
+    "description": "经典复古羊皮米纸配藏青双线报刊外框与朱砂印章点缀，自带厚重书卷与年鉴特刊气质",
+    "aliases": ["文化/文旅", "复古风", "报刊风", "双线框", "年度特刊", "历史人文"],
+    "styleCase": "文化/文旅、年度特刊、读书分享、校庆院史",
+    "recommendedFontSchemeId": "scholar-serif",
+    "fontMood": "书卷衬线 · Serif + Sans",
+    "scene": "年度特刊复盘、人文读书会、校庆院史回顾、国潮品牌年鉴。",
+    "imageGuidance": "适合古典双框排版、单色线稿图示与克制复古统计图表",
+    "styleDonts": [
+      "严禁现代霓虹光效或毛玻璃模糊",
+      "严禁超过藏青/朱红/暖纸三色",
+      "严禁大圆角现代气泡卡片"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F4EFE6",
+      "coverBg2": "#EAE2D3",
+      "coverText": "#1F2E5A",
+      "coverSubText": "#5E6478",
+      "pageBg": "#F7F3EB",
+      "cardBg": "#FFFDF8",
+      "border": "#243466",
+      "primary": "#233366",
+      "primarySoft": "#E7EBF5",
+      "accent": "#B82025",
+      "accentSoft": "#F9E7E8",
+      "textMain": "#1D2645",
+      "textMuted": "#596075"
+    },
+    "dna": {
+      "cover": "chalkboard-frame",
+      "toc": "masthead-index-rows",
+      "divider": "concentric-seal-ring",
+      "slide4": "pyramid-4tier",
+      "slide5": "stepped-staircase",
+      "header": "double-editorial-rule",
+      "surface": "newspaper",
+      "motif": "double-rule"
+    },
+    "copy": {
+      "coverTitle": "百年书院文脉与\n当代人文年鉴",
+      "coverSubtitle": "典籍整理、名师讲坛与城市公共阅读空间年度纪事",
+      "tocItems": ["百年文脉历史溯源", "四层典籍整理体系", "五年阅读影响跃升", "下岁文化传承规划"],
+      "dividerNum": "01",
+      "dividerTitle": "古籍活化与公共阅读影响纪实",
+      "slide4Title": "四层典籍校注与数字出版工程架构体系",
+      "slide5Title": "近五年公共讲坛与青年读者规模五阶跃升"
+    }
+  },
+
+  "culture-solar-autumn": {
+    "style": "culture-solar-autumn",
+    "name": {
+      "zh": "二十四节气 · 东方节令 · 暖金陶褐",
+      "en": "Solar Terms Autumn Gold"
+    },
+    "category": "文化/文旅",
+    "description": "温润米杏宣纸配秋分麦浪暖金与陶土赭红，圆形月窗节气构图，传统文化、农耕风物与节气策划专享",
+    "aliases": ["文化/文旅", "二十四节气", "秋分", "暖金", "节令营销", "传统文化", "国风"],
+    "styleCase": "文化/文旅、节气科普、节令营销、农文旅推介",
+    "recommendedFontSchemeId": "ink-heritage",
+    "fontMood": "东方书画 · Ink + Serif",
+    "scene": "二十四节气科普、茶酒节令礼盒发布、传统农耕文化展陈。",
+    "imageGuidance": "适合圆形月窗、简洁麦穗/植物几何线稿与温润大地色图表",
+    "styleDonts": [
+      "严禁冷色调科技蓝破坏节气温暖韵味",
+      "严禁俗气廉价大红花边贴纸",
+      "严禁繁密底纹盖住文字"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#FFF7E6",
+      "coverBg2": "#F8E5BC",
+      "coverText": "#42220F",
+      "coverSubText": "#7C5B42",
+      "pageBg": "#FFFBF2",
+      "cardBg": "#FFFFFF",
+      "border": "#E6D2B2",
+      "primary": "#A1461C",
+      "primarySoft": "#F9EAE2",
+      "accent": "#D99126",
+      "accentSoft": "#FDF3DD",
+      "textMain": "#3B2010",
+      "textMuted": "#775943"
+    },
+    "dna": {
+      "cover": "chalkboard-frame",
+      "toc": "wavy-ribbon-4col",
+      "divider": "concentric-seal-ring",
+      "slide4": "cycle-5node",
+      "slide5": "pyramid-4tier",
+      "header": "double-editorial-rule",
+      "surface": "silk",
+      "motif": "leaf"
+    },
+    "copy": {
+      "coverTitle": "二十四节气之秋分\n物候美学与节令风物",
+      "coverSubtitle": "昼夜均分之道、三候农耕智慧与东方应季生活指南",
+      "tocItems": ["秋分天文与三候特征", "五步应季风物农事", "节令食养层级体系", "当代节气文创延展"],
+      "dividerNum": "01",
+      "dividerTitle": "顺应天时的秋分物候与生活智慧",
+      "slide4Title": "秋分时节从收成归仓到酿酒祭月的五步农事循环",
+      "slide5Title": "四层东方节令食养与风物体验价值金字塔"
+    }
+  },
+
+  "auto-ev-cyan": {
+    "style": "auto-ev-cyan",
+    "name": {
+      "zh": "汽车智驾 · 科技路演 · 玄青电绿",
+      "en": "EV Mobility Cyan HUD"
+    },
+    "category": "能源/制造",
+    "description": "玄青深海暗底配电光薄荷青 HUD 仪表速度弧，精准表达智能座舱、端到端智驾与新能源三电发布",
+    "aliases": ["能源/制造", "汽车", "新能源车", "智能驾驶", "玄青电绿", "车企发布", "热门"],
+    "styleCase": "能源/制造、汽车发布、智能驾驶、电池科技",
+    "recommendedFontSchemeId": "international-tech",
+    "fontMood": "科技几何 · Geometric + DIN",
+    "scene": "新能源汽车发布会、智能驾驶技术日、三电系统架构路演。",
+    "imageGuidance": "适合玄青暗场仪表弧、低噪数据雷达与高对比电绿 KPI 仪表盘",
+    "styleDonts": [
+      "严禁插入白底图表破坏暗场座舱沉浸感",
+      "严禁使用暖黄暖红混淆告警与正常指标",
+      "严禁小字堆砌影响大屏观感"
+    ],
+    "isDark": true,
+    "coverIsDark": true,
+    "colors": {
+      "coverBg1": "#07151A",
+      "coverBg2": "#0F2931",
+      "coverText": "#ECFEFF",
+      "coverSubText": "#9AC5CC",
+      "pageBg": "#08171C",
+      "cardBg": "#11272E",
+      "border": "#245763",
+      "primary": "#2DD4BF",
+      "primarySoft": "rgba(45,212,191,0.16)",
+      "accent": "#38BDF8",
+      "accentSoft": "rgba(56,189,248,0.16)",
+      "textMain": "#F0FDFA",
+      "textMuted": "#94BFC7"
+    },
+    "dna": {
+      "cover": "speed-arc-hud",
+      "toc": "chalkboard-dashed-grid",
+      "divider": "ruler-chevron-band",
+      "slide4": "donut-gauge-2x2",
+      "slide5": "progress-ranking",
+      "header": "brutalist-tag-rule",
+      "surface": "cybergrid",
+      "motif": "orbit"
+    },
+    "copy": {
+      "coverTitle": "全域端到端智驾\n与 800V 超充架构",
+      "coverSubtitle": "下一代智能纯电平台实测续航、算力冗余与安全验证",
+      "tocItems": ["端到端智驾感知突破", "800V 碳化硅三电平台", "四大实测安全达成率", "百城无图智驾交付"],
+      "dividerNum": "01",
+      "dividerTitle": "全域实测安全与补能效率跃升",
+      "slide4Title": "四大核心智驾与三电实测达成率全线领先",
+      "slide5Title": "高压超充与整车能效五项关键指标排名第一"
+    }
+  },
+
+  "arch-sandstone-portfolio": {
+    "style": "arch-sandstone-portfolio",
+    "name": {
+      "zh": "建筑空间 · 作品集展 · 砂岩陶灰",
+      "en": "Sandstone Architecture Portfolio"
+    },
+    "category": "商务汇报",
+    "description": "高级建筑砂岩米灰与深陶土褐搭配建筑轴线比例尺，极度克制耐看，建筑设计、室内空间与地产作品集首选",
+    "aliases": ["商务汇报", "建筑设计", "室内设计", "地产美学", "作品集", "砂岩灰", "极简"],
+    "styleCase": "商务汇报、建筑作品集、室内方案、高端地产",
+    "recommendedFontSchemeId": "editorial-publishing",
+    "fontMood": "建筑人文 · Serif + Sans",
+    "scene": "建筑方案汇报、室内设计作品集、高端地产项目推介、空间策展。",
+    "imageGuidance": "适合方正比例建筑摄影、平面轴线图与极简无框版面",
+    "styleDonts": [
+      "严禁高饱和彩色图标破坏砂岩空间高级感",
+      "严禁花哨渐变或圆润电商按钮风格",
+      "严禁挤满文字丧失建筑呼吸留白"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#EBE4D9",
+      "coverBg2": "#DDD2C2",
+      "coverText": "#2E2925",
+      "coverSubText": "#6F665D",
+      "pageBg": "#F5F1EB",
+      "cardBg": "#FFFFFF",
+      "border": "#D4C9B9",
+      "primary": "#6E5B4B",
+      "primarySoft": "#EAE2D7",
+      "accent": "#9C7B5C",
+      "accentSoft": "#F3ECE3",
+      "textMain": "#2A2521",
+      "textMuted": "#6B625A"
+    },
+    "dna": {
+      "cover": "editorial-masthead",
+      "toc": "chalkboard-dashed-grid",
+      "divider": "brutalist-split-slab",
+      "slide4": "stepped-staircase",
+      "slide5": "editorial-4col",
+      "header": "double-editorial-rule",
+      "surface": "paper",
+      "motif": "grid"
+    },
+    "copy": {
+      "coverTitle": "光影与尺度：城市\n美术馆空间设计案",
+      "coverSubtitle": "自然采光中庭、在地砂岩立面与零碳被动式建筑实践",
+      "tocItems": ["场地文脉与退台策略", "自然光影与声学营造", "五阶段建造精度管控", "空间材料与细节哲学"],
+      "dividerNum": "01",
+      "dividerTitle": "以自然光影雕琢\n公共空间秩序",
+      "slide4Title": "从概念深化到竣工落地的五阶段建筑精工管控",
+      "slide5Title": "贯通全馆建筑与室内的四项空间营造原则"
+    }
+  },
+
+  "lifestyle-cafe-latte": {
+    "style": "lifestyle-cafe-latte",
+    "name": {
+      "zh": "餐饮美学 · 品牌画册 · 拿铁棕白",
+      "en": "Artisan Cafe Latte Lookbook"
+    },
+    "category": "营销活动",
+    "description": "醇厚拿铁奶白配意式浓缩深棕与烘培暖焦糖，温和香气氛围与清晰客群转化模型兼得，餐饮茶饮品牌专享",
+    "aliases": ["营销活动", "餐饮美食", "咖啡茶饮", "烘焙品牌", "拿铁棕", "品牌画册", "门店运营"],
+    "styleCase": "营销活动、咖啡茶饮、餐饮招商、烘焙品牌",
+    "recommendedFontSchemeId": "brand-launch",
+    "fontMood": "精致画册 · Display + Sans",
+    "scene": "精品咖啡茶饮发布、餐饮品牌全案、烘焙门店拓展与私域复购复盘。",
+    "imageGuidance": "适合暖光咖啡静物、手冲仪式与圆润温雅的品牌转化图表",
+    "styleDonts": [
+      "严禁生硬冷蓝工业感破坏温暖食饮体验",
+      "严禁廉价大促红黄爆炸贴纸",
+      "严禁多色杂乱降低品牌格调"
+    ],
+    "isDark": false,
+    "coverIsDark": false,
+    "colors": {
+      "coverBg1": "#F6EFE9",
+      "coverBg2": "#EADCCF",
+      "coverText": "#382418",
+      "coverSubText": "#755C4C",
+      "pageBg": "#FAF6F2",
+      "cardBg": "#FFFFFF",
+      "border": "#E3D3C4",
+      "primary": "#6F4329",
+      "primarySoft": "#F1E5DC",
+      "accent": "#C07A46",
+      "accentSoft": "#F9ECE1",
+      "textMain": "#332116",
+      "textMuted": "#725B4C"
+    },
+    "dna": {
+      "cover": "chalkboard-frame",
+      "toc": "wavy-ribbon-4col",
+      "divider": "brutalist-split-slab",
+      "slide4": "conversion-funnel",
+      "slide5": "cycle-5node",
+      "header": "double-editorial-rule",
+      "surface": "paper",
+      "motif": "contour"
+    },
+    "copy": {
+      "coverTitle": "精品手冲咖啡品牌\n季度门店增长画册",
+      "coverSubtitle": "产地庄园豆供应链、社区第三空间与高粘性会员复购",
+      "tocItems": ["精品咖啡消费趋势", "产地直采风味矩阵", "到店会员转化漏斗", "五步社群复购飞轮"],
+      "dividerNum": "01",
+      "dividerTitle": "以一杯好咖啡\n串联社区高粘性复购",
+      "slide4Title": "社区门店从路过尝鲜到周卡会员五级转化漏斗",
+      "slide5Title": "精品咖啡门店五步体验闭环拉动月均复购 5.4 次"
+    }
+  }
+}

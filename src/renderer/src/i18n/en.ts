@@ -1754,7 +1754,7 @@ export const en = {
     schemeSelectPlaceholder: 'Select {role}',
     schemeManage: 'Manage fonts & schemes',
     schemeCardTitle: 'Font schemes',
-    schemeCardDesc: '12 curated open-source & local font pairings matched to all 40 templates, plus custom three-level schemes',
+    schemeCardDesc: '12 curated open-source & local font pairings matched to all 56 templates, plus custom three-level schemes',
     schemeCreate: 'New scheme',
     schemeCreateTitle: 'Create font scheme',
     schemeEditTitle: 'Edit font scheme',

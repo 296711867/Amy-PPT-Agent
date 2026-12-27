@@ -10,8 +10,16 @@ import {
   TOC_RENDERERS,
   DIVIDER_RENDERERS
 } from './render-shells.mjs'
+import {
+  SURFACE_RENDERERS_V8,
+  HEADER_RENDERERS_V8,
+  COVER_RENDERERS_V8,
+  TOC_RENDERERS_V8,
+  DIVIDER_RENDERERS_V8
+} from './render-shells-v8.mjs'
 import { CONTENT_RENDERERS_A } from './render-contents-a.mjs'
 import { CONTENT_RENDERERS_B } from './render-contents-b.mjs'
+import { CONTENT_RENDERERS_V8 } from './render-contents-v8.mjs'
 import { getContentPayload } from './domain-content.mjs'
 import { buildV7SkillMarkdown } from './skill-v7-builder.mjs'
 
@@ -19,9 +27,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..', '..')
 const STYLES_ROOT = path.join(REPO_ROOT, 'resources', 'styles')
 
+const ALL_SURFACES = { ...SURFACE_RENDERERS, ...SURFACE_RENDERERS_V8 }
+const ALL_HEADERS = { ...HEADER_RENDERERS, ...HEADER_RENDERERS_V8 }
+const ALL_COVERS = { ...COVER_RENDERERS, ...COVER_RENDERERS_V8 }
+const ALL_TOCS = { ...TOC_RENDERERS, ...TOC_RENDERERS_V8 }
+const ALL_DIVIDERS = { ...DIVIDER_RENDERERS, ...DIVIDER_RENDERERS_V8 }
 const CONTENT_RENDERERS = {
   ...CONTENT_RENDERERS_A,
-  ...CONTENT_RENDERERS_B
+  ...CONTENT_RENDERERS_B,
+  ...CONTENT_RENDERERS_V8
 }
 
 const FONT_STACKS_BY_SCHEME = {
@@ -115,13 +129,27 @@ const ARCHETYPE_SHORT_ZH = {
   'chamfer-bento': '三列切角头',
   'editorial-4col': '无框四栏',
   'stacked-table': '堆叠柱+表',
-  'radial-core': '同心环辐射'
+  'radial-core': '同心环辐射',
+  'brutalist-poster': '粗野海报',
+  'chalkboard-frame': '经典框式',
+  'editorial-masthead': '报头画册',
+  'speed-arc-hud': '仪表弧HUD',
+  'brutalist-stacked-blocks': '粗野阶梯',
+  'wavy-ribbon-4col': '波浪四列',
+  'masthead-index-rows': '报刊索引',
+  'chalkboard-dashed-grid': '虚线方格',
+  'conversion-funnel': '转化漏斗',
+  'pyramid-4tier': '四层金字塔',
+  'donut-gauge-2x2': '环形仪表',
+  'stepped-staircase': '五阶递增',
+  'progress-ranking': '进度占比',
+  'cycle-5node': '五步闭环'
 }
 
 function renderContentSlide(ctx, archetype, titleText, modNum, payload) {
-  const surfaceFn = SURFACE_RENDERERS[ctx.dna.surface] || SURFACE_RENDERERS.flat
+  const surfaceFn = ALL_SURFACES[ctx.dna.surface] || ALL_SURFACES.flat
   const motifFn = MOTIF_RENDERERS[ctx.dna.motif]
-  const headerFn = HEADER_RENDERERS[ctx.dna.header] || HEADER_RENDERERS['accent-bar']
+  const headerFn = ALL_HEADERS[ctx.dna.header] || ALL_HEADERS['accent-bar']
   const contentFn = CONTENT_RENDERERS[archetype]
   if (!contentFn) {
     throw new Error(`Missing content renderer for archetype "${archetype}"`)
@@ -160,9 +188,9 @@ function buildPreviewHtml(base, dna) {
     }
   })
 
-  const coverFn = COVER_RENDERERS[dna.cover]
-  const tocFn = TOC_RENDERERS[dna.toc]
-  const dividerFn = DIVIDER_RENDERERS[dna.divider]
+  const coverFn = ALL_COVERS[dna.cover]
+  const tocFn = ALL_TOCS[dna.toc]
+  const dividerFn = ALL_DIVIDERS[dna.divider]
   if (!coverFn || !tocFn || !dividerFn) {
     throw new Error(`Missing shell renderer for ${base.style}: ${JSON.stringify(dna)}`)
   }
@@ -245,7 +273,7 @@ html,body{margin:0;padding:0;width:1600px;height:900px;overflow:hidden;backgroun
     </div>
     <div class="dna-foot">
       <span>${escapeHtml(dnaTags)}</span>
-      <span>v7.0 专属骨相</span>
+      <span>${escapeHtml(base._editionTag || 'v7.0 专属骨相')}</span>
     </div>
   </aside>
 </main>
@@ -273,26 +301,54 @@ function assertCleanPreviewHtml(html, styleKey) {
 function main() {
   const baseCatalog = JSON.parse(fs.readFileSync(path.join(__dirname, 'style-base-catalog.json'), 'utf8'))
   const dnaMap = JSON.parse(fs.readFileSync(path.join(__dirname, 'style-dna-map.json'), 'utf8'))
+  const v8Path = path.join(__dirname, 'style-v8-catalog.json')
+  const v8Catalog = fs.existsSync(v8Path) ? JSON.parse(fs.readFileSync(v8Path, 'utf8')) : {}
 
-  const keys = Object.keys(baseCatalog).sort()
-  if (keys.length !== 40) throw new Error(`Expected 40 styles, found ${keys.length}`)
+  const mergedCatalog = { ...baseCatalog }
+  const mergedDna = { ...dnaMap }
+  for (const [k, entry] of Object.entries(v8Catalog)) {
+    mergedCatalog[k] = { ...entry, _editionTag: 'v8.0 全新骨相' }
+    mergedDna[k] = entry.dna
+  }
+
+  const keys = Object.keys(mergedCatalog).sort()
+  if (keys.length !== 56) throw new Error(`Expected 56 styles (40 v7 + 16 v8), found ${keys.length}`)
 
   let maxBytes = 0
   let totalBytes = 0
   for (const key of keys) {
-    const base = baseCatalog[key]
-    const dna = dnaMap[key]
+    const base = mergedCatalog[key]
+    const dna = mergedDna[key]
     if (!dna) throw new Error(`Missing DNA mapping for style "${key}"`)
 
     const styleDir = path.join(STYLES_ROOT, key)
+    fs.mkdirSync(styleDir, { recursive: true })
     const styleJsonPath = path.join(styleDir, 'style.json')
     const skillPath = path.join(styleDir, 'SKILL.md')
     const previewPath = path.join(styleDir, 'preview.html')
 
-    const existingJson = JSON.parse(fs.readFileSync(styleJsonPath, 'utf8'))
+    const existingJson = fs.existsSync(styleJsonPath)
+      ? JSON.parse(fs.readFileSync(styleJsonPath, 'utf8'))
+      : {
+          style: base.style,
+          name: base.name,
+          description: base.description,
+          category: base.category,
+          aliases: base.aliases || [base.category],
+          styleCase: base.styleCase || base.category,
+          recommendedFontSchemeId: base.recommendedFontSchemeId || 'modern-chinese',
+          source: 'builtin'
+        }
     const updatedJson = {
       ...existingJson,
-      version: '7.0.0'
+      name: base.name || existingJson.name,
+      description: base.description || existingJson.description,
+      category: base.category || existingJson.category,
+      aliases: base.aliases || existingJson.aliases,
+      styleCase: base.styleCase || existingJson.styleCase,
+      recommendedFontSchemeId: base.recommendedFontSchemeId || existingJson.recommendedFontSchemeId,
+      version: '8.0.0',
+      source: 'builtin'
     }
 
     const previewHtml = buildPreviewHtml(base, dna)
@@ -312,9 +368,9 @@ function main() {
     manifestPath,
     JSON.stringify(
       {
-        version: '7.0.0',
+        version: '8.0.0',
         time: new Date().toISOString(),
-        author: 'amy-ppt-v7-astra-edition'
+        author: 'amy-ppt-v8-astra-edition'
       },
       null,
       2
@@ -323,7 +379,7 @@ function main() {
   )
 
   console.log(
-    `SUCCESS: Upgraded all ${keys.length} styles to v7.0.0! avgPreview=${Math.round(totalBytes / keys.length / 1024)}KB maxPreview=${Math.round(maxBytes / 1024)}KB`
+    `SUCCESS: Upgraded all ${keys.length} styles to v8.0.0! avgPreview=${Math.round(totalBytes / keys.length / 1024)}KB maxPreview=${Math.round(maxBytes / 1024)}KB`
   )
 }
 

@@ -1,0 +1,22 @@
+{
+  "style": "hr-talent-coral",
+  "name": {
+    "zh": "人力 HR · 组织复盘 · 靛蓝珊瑚",
+    "en": "HR Talent Indigo Coral"
+  },
+  "description": "明快清透的浅蓝白底配沉稳靛蓝与温暖珊瑚橙，专攻招聘转化漏斗、人效盘点与组织发展汇报",
+  "category": "商务汇报",
+  "aliases": [
+    "商务汇报",
+    "人力HR",
+    "招聘分析",
+    "人效复盘",
+    "组织发展",
+    "人才盘点",
+    "热门"
+  ],
+  "styleCase": "商务汇报、HR复盘、招聘数据分析、人才盘点",
+  "recommendedFontSchemeId": "modern-chinese",
+  "source": "builtin",
+  "version": "8.0.0"
+}

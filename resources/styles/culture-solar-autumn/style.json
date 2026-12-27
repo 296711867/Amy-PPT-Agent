@@ -1,0 +1,22 @@
+{
+  "style": "culture-solar-autumn",
+  "name": {
+    "zh": "二十四节气 · 东方节令 · 暖金陶褐",
+    "en": "Solar Terms Autumn Gold"
+  },
+  "description": "温润米杏宣纸配秋分麦浪暖金与陶土赭红，圆形月窗节气构图，传统文化、农耕风物与节气策划专享",
+  "category": "文化/文旅",
+  "aliases": [
+    "文化/文旅",
+    "二十四节气",
+    "秋分",
+    "暖金",
+    "节令营销",
+    "传统文化",
+    "国风"
+  ],
+  "styleCase": "文化/文旅、节气科普、节令营销、农文旅推介",
+  "recommendedFontSchemeId": "ink-heritage",
+  "source": "builtin",
+  "version": "8.0.0"
+}

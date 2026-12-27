@@ -1,0 +1,22 @@
+{
+  "style": "creative-brutalist-yellow",
+  "name": {
+    "zh": "潮酷总结 · 新粗野主义 · 明黄锐黑",
+    "en": "Neo-Brutalist Yellow Ink"
+  },
+  "description": "2.5px 锐黑实线描边 + 硬边偏移阴影 + 高能明黄与钴蓝撞色，极具波普杂志感的新粗野年终总结风格",
+  "category": "创意视觉",
+  "aliases": [
+    "创意视觉",
+    "新粗野主义",
+    "波普明黄",
+    "硬边阴影",
+    "潮酷总结",
+    "年终复盘",
+    "推荐"
+  ],
+  "styleCase": "创意视觉、互联网复盘、潮酷总结、设计分享",
+  "recommendedFontSchemeId": "poster-impact",
+  "source": "builtin",
+  "version": "8.0.0"
+}

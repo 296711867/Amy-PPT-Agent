@@ -1,0 +1,22 @@
+{
+  "style": "bp-venture-obsidian",
+  "name": {
+    "zh": "商业计划 · 融资路演 · 曜黑燃橙",
+    "en": "Venture Obsidian Pitch"
+  },
+  "description": "曜石深黑画布撞击高能燃橙增速轨线与阶梯数据，天生为硬科技创业融资路演与 BP 打造",
+  "category": "商业计划",
+  "aliases": [
+    "商业计划",
+    "BP",
+    "融资路演",
+    "创业路演",
+    "黑橙",
+    "投资人",
+    "推荐"
+  ],
+  "styleCase": "商业计划、融资路演、创业大赛、项目推介",
+  "recommendedFontSchemeId": "poster-impact",
+  "source": "builtin",
+  "version": "8.0.0"
+}

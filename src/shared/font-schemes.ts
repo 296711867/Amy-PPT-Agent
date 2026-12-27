@@ -198,38 +198,57 @@ export const BUILT_IN_FONT_SCHEMES: FontScheme[] = [
 ]
 
 /**
- * Single source of truth mapping all 40 bundled designer styles to their optimal default font scheme.
+ * Single source of truth mapping all 56 bundled designer styles to their optimal default font scheme.
  * Every target scheme ID is guaranteed to exist in BUILT_IN_FONT_SCHEMES.
  */
 export const STYLE_RECOMMENDED_FONT_SCHEMES: Record<string, string> = {
-  // 学术/科研 (4)
+  // 个人简历 (1)
+  'resume-wireframe-mono': 'code-mono',
+
+  // 商业计划 (2)
+  'bp-venture-obsidian': 'poster-impact',
+  'bp-warm-espresso': 'editorial-publishing',
+
+  // 学术/科研 (5)
   'academic-blue-white': 'scholar-serif',
   'academic-sage-paper': 'scholar-serif',
+  'edu-chalkboard-classic': 'creative-handcraft',
   'edu-fresh-mint': 'modern-chinese',
   'edu-warm-clay': 'creative-handcraft',
 
-  // 商务汇报 (9)
+  // 商务汇报 (12)
   'aesop-editorial-craft': 'editorial-publishing',
+  'arch-sandstone-portfolio': 'editorial-publishing',
   'business-blue-glass': 'international-tech',
   'business-blue-gradient': 'modern-chinese',
   'business-burgundy-gold': 'finance-premium',
   'business-navy-gold': 'editorial-publishing',
   'business-orange-white': 'brand-launch',
   'corporate-clean': 'modern-chinese',
+  'hr-talent-coral': 'modern-chinese',
+  'legal-bronze-charcoal': 'finance-premium',
   'minimal-white': 'modern-chinese',
   'muji-natural-daily': 'editorial-publishing',
 
-  // 创意视觉 (3)
+  // 创意视觉 (7)
+  'creative-acid-cyber': 'code-mono',
+  'creative-brutalist-yellow': 'poster-impact',
   'creative-gala-gold': 'poster-impact',
   'creative-handdrawn-note': 'creative-handcraft',
+  'creative-memphis-pop': 'brand-launch',
   'creative-swiss-red': 'poster-impact',
+  'editorial-tangerine-mag': 'international-tech',
 
-  // 文化/文旅 (2)
+  // 文化/文旅 (4)
   'culture-celadon-mist': 'editorial-publishing',
   'culture-dunhuang-mineral': 'ink-heritage',
+  'culture-solar-autumn': 'ink-heritage',
+  'retro-newspaper-navy': 'scholar-serif',
 
-  // 能源/制造 (3)
+  // 能源/制造 (5)
+  'auto-ev-cyan': 'international-tech',
   'energy-nordic-clean': 'international-tech',
+  'esg-botanical-green': 'modern-chinese',
   'industrial-deep-blue': 'code-mono',
   'industrial-schneider-green': 'international-tech',
 
@@ -251,7 +270,8 @@ export const STYLE_RECOMMENDED_FONT_SCHEMES: Record<string, string> = {
   'tech-obsidian-gold': 'brand-launch',
   'tech-siemens-precision': 'code-mono',
 
-  // 营销活动 (2)
+  // 营销活动 (3)
+  'lifestyle-cafe-latte': 'brand-launch',
   'marketing-emerald-peach': 'brand-launch',
   'marketing-red-white': 'poster-impact',
 

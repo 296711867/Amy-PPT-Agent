@@ -1,0 +1,22 @@
+{
+  "style": "lifestyle-cafe-latte",
+  "name": {
+    "zh": "餐饮美学 · 品牌画册 · 拿铁棕白",
+    "en": "Artisan Cafe Latte Lookbook"
+  },
+  "description": "醇厚拿铁奶白配意式浓缩深棕与烘培暖焦糖，温和香气氛围与清晰客群转化模型兼得，餐饮茶饮品牌专享",
+  "category": "营销活动",
+  "aliases": [
+    "营销活动",
+    "餐饮美食",
+    "咖啡茶饮",
+    "烘焙品牌",
+    "拿铁棕",
+    "品牌画册",
+    "门店运营"
+  ],
+  "styleCase": "营销活动、咖啡茶饮、餐饮招商、烘焙品牌",
+  "recommendedFontSchemeId": "brand-launch",
+  "source": "builtin",
+  "version": "8.0.0"
+}
