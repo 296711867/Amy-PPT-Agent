@@ -1,3 +1,5 @@
+- 本开源项目链接并认可 [LINUX DO](https://linux.do/) 社区，感谢社区朋友的反馈与讨论。
+
 <div align="center">
   <img src="docs/assets/amy-ppt-brand.svg" alt="Amy-PPT" width="720" />
 
