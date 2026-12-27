@@ -16,6 +16,7 @@
     "解决方案"
   ],
   "styleCase": "科技/数字化、解决方案、企业架构、产品推介",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "harmony-enterprise",
+  "version": "2.1.0",
   "source": "builtin"
 }

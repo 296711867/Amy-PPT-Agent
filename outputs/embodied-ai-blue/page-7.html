@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>工位回本周期取决于可兑现的净收益</title>
+  <script src="./assets/anime.v4.js"></script>
+  <script src="./assets/tailwindcss.v3.js"></script>
+  <script src="./assets/chart.v4.js"></script>
+  <script src="./assets/ppt-runtime.js"></script>
+  <style id="ppt-page-guard-style">
+    :root {
+      --ppt-page-bg: #040B1A;
+      --ppt-slide-width: 1600px;
+      --ppt-slide-height: 900px;
+      --ppt-system-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      background: #040B1A;
+      font-family: var(--ppt-system-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .ppt-page-root[data-ppt-guard-root="1"] {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      isolation: isolate;
+      background: #040B1A;
+    }
+    .ppt-page-fit-scope, .ppt-page-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ppt-page-content > [data-page-scaffold="1"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #040B1A;
+    }
+    .ppt-page-content [data-page-scaffold="1"] > main[data-role="content"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+  </style>
+  <style>
+  :root {
+    --bg-deep: #040B1A;
+    --bg-panel: #071329;
+    --bg-panel-2: #0B1B38;
+    --blue-core: #2563EB;
+    --blue-bright: #3B82F6;
+    --cyan-glow: #38BDF8;
+    --cyan-soft: #BAE6FD;
+    --text-main: #F8FAFC;
+    --text-muted: #CBD5E1;
+    --text-dim: #94A3B8;
+    --line-subtle: rgba(56, 189, 248, 0.20);
+    --font-stack: "Space Grotesk", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .ea-slide {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.20), transparent 46%),
+                radial-gradient(circle at 14% 88%, rgba(14, 165, 233, 0.12), transparent 44%),
+                #040B1A;
+    color: var(--text-main);
+    font-family: var(--font-stack);
+    padding: 58px 80px 52px 80px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ea-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+  .ea-title .hl {
+    color: var(--cyan-glow);
+  }
+  .ea-title-rule {
+    width: 72px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #38BDF8, #2563EB);
+    margin-top: 16px;
+    margin-bottom: 28px;
+  }
+  .hud-box {
+    position: relative;
+    background: rgba(7, 19, 41, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 6px;
+  }
+  .hud-corners-only {
+    position: relative;
+    background: rgba(7, 19, 41, 0.52);
+    border-radius: 4px;
+  }
+  .hud-c {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-color: #38BDF8;
+    border-style: solid;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .hud-c.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-c.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .hud-c.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .hud-c.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+  .chapter-num {
+    font-size: 148px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #E0F2FE 0%, #38BDF8 58%, #2563EB 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nowrap { white-space: nowrap; }
+</style>
+  <style>
+  .s7-grid {
+    display: grid;
+    grid-template-columns: 790px 1fr;
+    gap: 36px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .s7-table-box {
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+  }
+  .s7-premise {
+    font-size: 19px;
+    color: #BAE6FD;
+    margin-bottom: 18px;
+  }
+  .s7-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 20px;
+    table-layout: fixed;
+  }
+  .s7-table col.c-item { width: auto; }
+  .s7-table col.c-val { width: 165px; }
+  .s7-table thead th {
+    padding: 15px 18px;
+    text-align: left;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: linear-gradient(90deg, #1D4ED8 0%, #2563EB 60%, #0EA5E9 100%);
+  }
+  .s7-table thead th:first-child { border-radius: 6px 0 0 6px; }
+  .s7-table thead th:last-child { border-radius: 0 6px 6px 0; }
+  .s7-table thead th.num, .s7-table tbody td.num, .s7-table tfoot td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .s7-table tbody td {
+    padding: 17px 18px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+    color: #E2E8F0;
+  }
+  .s7-table tbody td.neg {
+    color: #94A3B8;
+  }
+  .s7-table tbody tr.sum-row td {
+    font-weight: 800;
+    color: #FFFFFF;
+    border-bottom: none;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+  .s7-table tfoot td {
+    padding: 18px 18px;
+    background: rgba(37, 99, 235, 0.18);
+    border-top: 1px solid rgba(56, 189, 248, 0.42);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.42);
+    font-weight: 900;
+    font-size: 22px;
+    color: #FFFFFF;
+  }
+  .s7-table tfoot td.payback-base {
+    font-size: 28px;
+    color: #38BDF8;
+  }
+  .s7-table tfoot td.payback-cons {
+    font-size: 28px;
+    color: #93C5FD;
+  }
+  .s7-right {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .s7-chart-box {
+    padding: 24px 28px 20px 28px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .s7-chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .s7-chart-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .s7-legend {
+    display: flex;
+    gap: 20px;
+    font-size: 18px;
+    color: #E2E8F0;
+    white-space: nowrap;
+  }
+  .s7-leg-line {
+    display: inline-block;
+    width: 24px;
+    height: 0;
+    vertical-align: 5px;
+    margin-right: 8px;
+  }
+  .s7-canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+  }
+  .s7-note-box {
+    padding: 20px 26px;
+    border-left: 3px solid #38BDF8;
+    background: rgba(7, 19, 41, 0.72);
+    border-radius: 4px;
+  }
+  .s7-note-t {
+    font-size: 21px;
+    font-weight: 700;
+    color: #38BDF8;
+    margin-bottom: 8px;
+  }
+  .s7-note-d {
+    font-size: 19px;
+    line-height: 1.5;
+    color: #CBD5E1;
+  }
+</style>
+</head>
+<body data-page-id="page-7" data-ppt-page-number="7">
+  <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="wide-16-9" data-ppt-width="1600" data-ppt-height="900" data-ppt-page-number="7" data-ppt-layout-intent="data-focus">
+    <div class="ppt-page-fit-scope">
+      <div class="ppt-page-content">
+        <section data-page-scaffold="1">
+          <main data-block-id="content" data-role="content">
+            
+
+
+
+
+<div class="ea-slide">
+  <h1 class="ea-title">工位回本周期取决于<span class="hl">可兑现的净收益</span></h1>
+  <div class="ea-title-rule"></div>
+  <div class="s7-grid">
+    <div class="hud-box s7-table-box">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s7-premise">情景测算假设：单工位整机、夹具与集成总投入 90 万元（双班制）</div>
+      <table class="s7-table">
+        <colgroup>
+          <col class="c-item">
+          <col class="c-val">
+          <col class="c-val">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>年度现金流项目（万元）</th>
+            <th class="num">基准情景</th>
+            <th class="num">保守情景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>替代双班人工与排班管理成本</td>
+            <td class="num">+38</td>
+            <td class="num">+32</td>
+          </tr>
+          <tr>
+            <td>良率提升与减少返工报废收益</td>
+            <td class="num">+14</td>
+            <td class="num">+8</td>
+          </tr>
+          <tr>
+            <td>柔性换型与加班增产贡献毛利</td>
+            <td class="num">+12</td>
+            <td class="num">0</td>
+          </tr>
+          <tr>
+            <td>年度维保、关节耗材与能耗支出</td>
+            <td class="num neg">-10</td>
+            <td class="num neg">-12</td>
+          </tr>
+          <tr class="sum-row">
+            <td>年度净现金收益</td>
+            <td class="num" style="color:#38BDF8;">+54</td>
+            <td class="num" style="color:#93C5FD;">+28</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>静态投资回收期</td>
+            <td class="num payback-base">1.67 年</td>
+            <td class="num payback-cons">3.21 年</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="s7-right">
+      <div class="hud-box s7-chart-box">
+        <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+        <div class="s7-chart-head">
+          <div class="s7-chart-title">累计净现金流回本曲线（万元）</div>
+          <div class="s7-legend">
+            <span><i class="s7-leg-line" style="border-top:3.5px solid #38BDF8;"></i>基准情景</span>
+            <span><i class="s7-leg-line" style="border-top:3px dashed #93C5FD;"></i>保守情景</span>
+          </div>
+        </div>
+        <div class="s7-canvas-wrap">
+          <canvas id="roiChart"></canvas>
+        </div>
+      </div>
+      <div class="s7-note-box">
+        <div class="s7-note-t">三年回本需要满足什么条件？</div>
+        <div class="s7-note-d">初始投入 90 万元，年净收益至少需达 30 万元；保守情景未计入增产收益，年净收益 28 万元，距三年回本门槛仍差 2 万元。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+          </main>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script>
+  (function () {
+    var ctx = document.getElementById('roiChart').getContext('2d');
+    var breakevenPlugin = {
+      id: 'breakevenPlugin',
+      afterDatasetsDraw: function (chart) {
+        var c = chart.ctx;
+        var xScale = chart.scales.x;
+        var yScale = chart.scales.y;
+        var yZero = yScale.getPixelForValue(0);
+
+        // Label zero axis on open left side above y=0 (zero curve overlap!)
+        c.save();
+        c.font = '700 18px "Space Grotesk", "Microsoft YaHei", sans-serif';
+        c.fillStyle = '#7DD3FC';
+        c.textAlign = 'left';
+        c.fillText('盈亏平衡线', chart.chartArea.left + 8, yZero - 10);
+
+        // Draw glowing breakeven markers at exact (1.67, 0) and (3.21, 0)
+        var points = [
+          { xVal: 1.67, label: '1.67年', color: '#38BDF8', dx: -22, dy: -18 },
+          { xVal: 3.21, label: '3.21年', color: '#93C5FD', dx: 14, dy: 28 }
+        ];
+        points.forEach(function (pt) {
+          var px = xScale.getPixelForValue(pt.xVal);
+          c.beginPath();
+          c.arc(px, yZero, 10, 0, Math.PI * 2);
+          c.fillStyle = pt.color === '#38BDF8' ? 'rgba(56,189,248,0.28)' : 'rgba(147,197,253,0.24)';
+          c.fill();
+
+          c.beginPath();
+          c.arc(px, yZero, 5.5, 0, Math.PI * 2);
+          c.fillStyle = pt.color;
+          c.fill();
+
+          c.fillStyle = pt.color;
+          c.textAlign = 'center';
+          c.fillText(pt.label, px + pt.dx, yZero + pt.dy);
+        });
+        c.restore();
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: '基准情景',
+            data: [
+              { x: 0, y: -90 },
+              { x: 1, y: -36 },
+              { x: 2, y: 18 },
+              { x: 3, y: 72 },
+              { x: 4, y: 126 }
+            ],
+            borderColor: '#38BDF8',
+            borderWidth: 3.5,
+            pointRadius: 5,
+            pointBackgroundColor: '#38BDF8',
+            tension: 0,
+            fill: false
+          },
+          {
+            label: '保守情景',
+            data: [
+              { x: 0, y: -90 },
+              { x: 1, y: -62 },
+              { x: 2, y: -34 },
+              { x: 3, y: -6 },
+              { x: 4, y: 22 }
+            ],
+            borderColor: '#93C5FD',
+            borderWidth: 3,
+            borderDash: [8, 6],
+            pointRadius: 5,
+            pointBackgroundColor: '#93C5FD',
+            tension: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 10, right: 16, left: 4, bottom: 0 } },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: {
+            type: 'linear',
+            min: 0,
+            max: 4,
+            grid: { color: 'rgba(56, 189, 248, 0.08)' },
+            ticks: {
+              stepSize: 1,
+              autoSkip: false,
+              color: '#CBD5E1',
+              font: { size: 18 },
+              callback: function (v) {
+                return v === 0 ? '投产' : '第' + v + '年';
+              }
+            }
+          },
+          y: {
+            min: -100,
+            max: 150,
+            grid: {
+              color: function (ctx) {
+                return ctx.tick && ctx.tick.value === 0 ? 'rgba(56, 189, 248, 0.72)' : 'rgba(56, 189, 248, 0.12)';
+              },
+              lineWidth: function (ctx) {
+                return ctx.tick && ctx.tick.value === 0 ? 2 : 1;
+              }
+            },
+            ticks: {
+              stepSize: 50,
+              autoSkip: false,
+              color: '#94A3B8',
+              font: { size: 18 }
+            }
+          }
+        }
+      },
+      plugins: [breakevenPlugin]
+    });
+  })();
+</script>
+</body>
+</html>

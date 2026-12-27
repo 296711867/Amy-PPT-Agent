@@ -15,6 +15,7 @@
     "典雅"
   ],
   "styleCase": "商务汇报、高管汇报、企业年报、品牌战略",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "finance-premium",
+  "version": "2.1.0",
   "source": "builtin"
 }

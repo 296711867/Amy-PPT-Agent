@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>中国厂商领跑，人形机器人迈向万台级交付</title>
+  <script src="./assets/anime.v4.js"></script>
+  <script src="./assets/tailwindcss.v3.js"></script>
+  <script src="./assets/chart.v4.js"></script>
+  <script src="./assets/ppt-runtime.js"></script>
+  <style id="ppt-page-guard-style">
+    :root {
+      --ppt-page-bg: #040B1A;
+      --ppt-slide-width: 1600px;
+      --ppt-slide-height: 900px;
+      --ppt-system-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      background: #040B1A;
+      font-family: var(--ppt-system-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .ppt-page-root[data-ppt-guard-root="1"] {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      isolation: isolate;
+      background: #040B1A;
+    }
+    .ppt-page-fit-scope, .ppt-page-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ppt-page-content > [data-page-scaffold="1"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #040B1A;
+    }
+    .ppt-page-content [data-page-scaffold="1"] > main[data-role="content"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+  </style>
+  <style>
+  :root {
+    --bg-deep: #040B1A;
+    --bg-panel: #071329;
+    --bg-panel-2: #0B1B38;
+    --blue-core: #2563EB;
+    --blue-bright: #3B82F6;
+    --cyan-glow: #38BDF8;
+    --cyan-soft: #BAE6FD;
+    --text-main: #F8FAFC;
+    --text-muted: #CBD5E1;
+    --text-dim: #94A3B8;
+    --line-subtle: rgba(56, 189, 248, 0.20);
+    --font-stack: "Space Grotesk", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .ea-slide {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.20), transparent 46%),
+                radial-gradient(circle at 14% 88%, rgba(14, 165, 233, 0.12), transparent 44%),
+                #040B1A;
+    color: var(--text-main);
+    font-family: var(--font-stack);
+    padding: 58px 80px 52px 80px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ea-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+  .ea-title .hl {
+    color: var(--cyan-glow);
+  }
+  .ea-title-rule {
+    width: 72px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #38BDF8, #2563EB);
+    margin-top: 16px;
+    margin-bottom: 28px;
+  }
+  .hud-box {
+    position: relative;
+    background: rgba(7, 19, 41, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 6px;
+  }
+  .hud-corners-only {
+    position: relative;
+    background: rgba(7, 19, 41, 0.52);
+    border-radius: 4px;
+  }
+  .hud-c {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-color: #38BDF8;
+    border-style: solid;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .hud-c.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-c.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .hud-c.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .hud-c.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+  .chapter-num {
+    font-size: 148px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #E0F2FE 0%, #38BDF8 58%, #2563EB 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nowrap { white-space: nowrap; }
+</style>
+  <style>
+  .s2-grid {
+    display: grid;
+    grid-template-columns: 470px 1fr;
+    gap: 44px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .s2-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+  .s2-kpi {
+    padding: 24px 0 26px 26px;
+    border-left: 3px solid #38BDF8;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .s2-kpi:last-child {
+    border-bottom: none;
+  }
+  .s2-num {
+    font-size: 62px;
+    font-weight: 800;
+    line-height: 1.05;
+    color: #38BDF8;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .s2-num span {
+    font-size: 28px;
+    font-weight: 700;
+    color: #E0F2FE;
+    margin-left: 6px;
+  }
+  .s2-kpi-label {
+    font-size: 22px;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-top: 10px;
+  }
+  .s2-kpi-desc {
+    font-size: 19px;
+    color: #CBD5E1;
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+  .s2-chart-box {
+    padding: 32px 36px 28px 36px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .s2-chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .s2-chart-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .s2-chart-note {
+    font-size: 19px;
+    color: #93C5FD;
+    margin-top: 6px;
+  }
+  .s2-legend {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    font-size: 18px;
+    color: #E2E8F0;
+    white-space: nowrap;
+    margin-top: 4px;
+  }
+  .s2-dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    margin-right: 8px;
+    vertical-align: -2px;
+  }
+  .s2-canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+  }
+</style>
+</head>
+<body data-page-id="page-2" data-ppt-page-number="2">
+  <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="wide-16-9" data-ppt-width="1600" data-ppt-height="900" data-ppt-page-number="2" data-ppt-layout-intent="data-focus">
+    <div class="ppt-page-fit-scope">
+      <div class="ppt-page-content">
+        <section data-page-scaffold="1">
+          <main data-block-id="content" data-role="content">
+            
+
+
+
+
+<div class="ea-slide">
+  <h1 class="ea-title">中国厂商领跑，人形机器人迈向<span class="hl">万台级交付</span></h1>
+  <div class="ea-title-rule"></div>
+  <div class="s2-grid">
+    <div class="s2-left">
+      <div class="s2-kpi">
+        <div class="s2-num">1.8–2.5<span>万台</span></div>
+        <div class="s2-kpi-label">2025 全球人形机器人出货量</div>
+        <div class="s2-kpi-desc">头部厂商率先完成千台级规模交付</div>
+      </div>
+      <div class="s2-kpi">
+        <div class="s2-num">2.2<span>万台+</span></div>
+        <div class="s2-kpi-label">2026 上半年全球出货突破</div>
+        <div class="s2-kpi-desc">中国头部厂商占据全球主要出货份额</div>
+      </div>
+      <div class="s2-kpi">
+        <div class="s2-num">10<span>万台</span></div>
+        <div class="s2-kpi-label">2026 中国整机产能规划目标</div>
+        <div class="s2-kpi-desc">产能规划与真实交付双轨推进优胜劣汰</div>
+      </div>
+    </div>
+    <div class="hud-box s2-chart-box">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s2-chart-head">
+        <div>
+          <div class="s2-chart-title">全球具身智能产业规模演进</div>
+          <div class="s2-chart-note">行业竞争正从技术展示转向稳定交付与良率验证</div>
+        </div>
+        <div class="s2-legend">
+          <span><i class="s2-dot" style="background:#2563EB;border:1px solid #60A5FA;"></i>历史估算</span>
+          <span><i class="s2-dot" style="background:rgba(56,189,248,0.28);border:1.5px dashed #38BDF8;"></i>机构预测中值</span>
+        </div>
+      </div>
+      <div class="s2-canvas-wrap">
+        <canvas id="marketChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+          </main>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script>
+  (function () {
+    var ctx = document.getElementById('marketChart').getContext('2d');
+    var actualGrad = ctx.createLinearGradient(0, 0, 0, 480);
+    actualGrad.addColorStop(0, '#3B82F6');
+    actualGrad.addColorStop(1, '#1D4ED8');
+
+    var forecastGrad = ctx.createLinearGradient(0, 0, 0, 480);
+    forecastGrad.addColorStop(0, 'rgba(56, 189, 248, 0.56)');
+    forecastGrad.addColorStop(1, 'rgba(37, 99, 235, 0.16)');
+
+    var dividerAndLabelsPlugin = {
+      id: 'dividerAndLabels',
+      afterDatasetsDraw: function (chart) {
+        var c = chart.ctx;
+        var area = chart.chartArea;
+        var meta = chart.getDatasetMeta(0);
+        // Vertical dashed divider between 2025 (idx 1) and 2026E (idx 2)
+        if (meta.data.length >= 3) {
+          var divX = (meta.data[1].x + meta.data[2].x) / 2;
+          c.save();
+          c.setLineDash([6, 6]);
+          c.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.moveTo(divX, area.top + 8);
+          c.lineTo(divX, area.bottom);
+          c.stroke();
+          c.restore();
+        }
+        // Crisp value labels on bar tops
+        c.save();
+        c.font = '700 18px "Space Grotesk", "Microsoft YaHei", sans-serif';
+        c.textAlign = 'center';
+        meta.data.forEach(function (bar, i) {
+          var val = chart.data.datasets[0].data[i];
+          c.fillStyle = i < 2 ? '#FFFFFF' : '#BAE6FD';
+          c.fillText('$' + val.toFixed(1) + 'B', bar.x, bar.y - 12);
+        });
+        c.restore();
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['2024', '2025', '2026E', '2027E', '2028E', '2029E', '2030E'],
+        datasets: [{
+          data: [2.4, 3.9, 6.2, 9.5, 13.8, 18.2, 23.0],
+          backgroundColor: [actualGrad, actualGrad, forecastGrad, forecastGrad, forecastGrad, forecastGrad, forecastGrad],
+          borderColor: ['#60A5FA', '#60A5FA', '#38BDF8', '#38BDF8', '#38BDF8', '#38BDF8', '#38BDF8'],
+          borderWidth: [1.5, 1.5, 2, 2, 2, 2, 2],
+          borderDash: [0, 0],
+          borderRadius: { topLeft: 6, topRight: 6 },
+          barPercentage: 0.56
+        }]
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 34, right: 12, left: 4, bottom: 0 } },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#E2E8F0', font: { size: 18, weight: '600' } }
+          },
+          y: {
+            min: 0,
+            max: 25,
+            grid: { color: 'rgba(56, 189, 248, 0.12)' },
+            border: { display: false },
+            ticks: {
+              stepSize: 5,
+              autoSkip: false,
+              color: '#94A3B8',
+              font: { size: 18 },
+              callback: function (v) { return '$' + v + 'B'; }
+            }
+          }
+        }
+      },
+      plugins: [dividerAndLabelsPlugin]
+    });
+  })();
+</script>
+</body>
+</html>

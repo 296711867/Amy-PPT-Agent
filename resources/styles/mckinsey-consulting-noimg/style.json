@@ -16,6 +16,7 @@
     "行研"
   ],
   "styleCase": "无图咨询、战略咨询、行业研究、经营分析",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "finance-premium",
+  "version": "2.1.0",
   "source": "builtin"
 }

@@ -13,6 +13,7 @@ interface FontSchemeSelectorProps {
   value: FontSelection
   onChange: (value: FontSelection) => void
   compact?: boolean
+  recommendedSchemeId?: string
 }
 
 const selectId = (font: FontListItem): string => `${font.source}:${font.id}`
@@ -20,10 +21,14 @@ const selectId = (font: FontListItem): string => `${font.source}:${font.id}`
 const selectionId = (font: Extract<FontSelection, { mode: 'pair' }>['title']): string =>
   `${font.source}:${font.id || font.family}`
 
+const escapeInlineFontFamily = (family: string): string =>
+  family.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+
 export function FontSchemeSelector({
   value,
   onChange,
-  compact = false
+  compact = false,
+  recommendedSchemeId
 }: FontSchemeSelectorProps): ReactElement {
   const navigate = useNavigate()
   const { lang, t } = useLang()
@@ -34,11 +39,13 @@ export function FontSchemeSelector({
 
   useEffect(() => {
     let active = true
-    void Promise.all([ipc.listFonts(), ipc.listFontSchemes()]).then(([fontResult, schemeResult]) => {
-      if (!active) return
-      setFonts([...fontResult.userFonts, ...fontResult.systemFonts, ...fontResult.googleFonts])
-      setSchemes(schemeResult.items)
-    })
+    void Promise.all([ipc.listFonts(), ipc.listFontSchemes()])
+      .then(([fontResult, schemeResult]) => {
+        if (!active) return
+        setFonts([...fontResult.userFonts, ...fontResult.systemFonts, ...fontResult.googleFonts])
+        setSchemes(schemeResult.items)
+      })
+      .catch(() => undefined)
     return () => {
       active = false
     }
@@ -73,9 +80,22 @@ export function FontSchemeSelector({
     return `${value.title.family} / ${(value.subtitle || value.body).family} / ${value.body.family}`
   }, [schemes, t, value])
 
+  const effectiveRecommendedSchemeId = useMemo(() => {
+    if (!recommendedSchemeId) return undefined
+    const primary = schemes.find((s) => s.id === recommendedSchemeId)
+    if (!primary) return recommendedSchemeId
+    if (primary.available) return primary.id
+    if (primary.fallbackSchemeId) {
+      const fb = schemes.find((s) => s.id === primary.fallbackSchemeId && s.available)
+      if (fb) return fb.id
+    }
+    return undefined
+  }, [recommendedSchemeId, schemes])
+
   const updateCustom = (role: 'title' | 'subtitle' | 'body', id: string): void => {
     const selected = resolveFont(id)
     if (!selected) return
+    const selectedRef = { source: selected.source, family: selected.family, id: selected.id }
     const fallback = value.mode === 'pair' ? value : null
     const firstBody = roleFonts('body')[0] || selected
     const firstTitle = roleFonts('title')[0] || selected
@@ -84,11 +104,11 @@ export function FontSchemeSelector({
       mode: 'pair',
       title:
         role === 'title'
-          ? selected
+          ? selectedRef
           : fallback?.title || { source: firstTitle.source, family: firstTitle.family, id: firstTitle.id },
       subtitle:
         role === 'subtitle'
-          ? selected
+          ? selectedRef
           : fallback?.subtitle || {
               source: firstSubtitle.source,
               family: firstSubtitle.family,
@@ -96,7 +116,7 @@ export function FontSchemeSelector({
             },
       body:
         role === 'body'
-          ? selected
+          ? selectedRef
           : fallback?.body || { source: firstBody.source, family: firstBody.family, id: firstBody.id }
     })
   }
@@ -116,7 +136,9 @@ export function FontSchemeSelector({
           <SelectContent>
             {roleFonts(role).map((font) => (
               <SelectItem key={selectId(font)} value={selectId(font)} textValue={font.family}>
-                <span style={{ fontFamily: `"${font.family}", sans-serif` }}>{font.family}</span>
+                <span style={{ fontFamily: `"${escapeInlineFontFamily(font.family)}", sans-serif` }}>
+                  {font.family}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -127,9 +149,15 @@ export function FontSchemeSelector({
 
   return (
     <div className="min-w-0 space-y-2">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div
+        role="listbox"
+        aria-label={t('fonts.schemeCardTitle')}
+        className="grid max-h-[328px] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2"
+      >
         <button
           type="button"
+          role="option"
+          aria-selected={currentSchemeId === 'auto'}
           onClick={() => {
             setExpanded(false)
             onChange({ mode: 'auto' })
@@ -140,50 +168,66 @@ export function FontSchemeSelector({
               : 'border-border bg-card hover:bg-accent'
           }`}
         >
-          <Type className="h-4 w-4 shrink-0" />
+          <Type className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0">
             <span className="block text-sm font-medium">{t('fonts.schemeAutoName')}</span>
             <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
               {t('fonts.schemeAutoHint')}
             </span>
           </span>
-          {currentSchemeId === 'auto' ? <Check className="ml-auto h-4 w-4" /> : null}
+          {currentSchemeId === 'auto' ? <Check className="ml-auto h-4 w-4" aria-hidden="true" /> : null}
         </button>
-        {schemes.map((scheme) => (
-          <button
-            type="button"
-            key={scheme.id}
-            disabled={!scheme.available}
-            onClick={() => {
-              setExpanded(false)
-              onChange(fontSchemeToSelection(scheme))
-            }}
-            className={`min-h-16 rounded-md border p-3 text-left transition-colors ${
-              currentSchemeId === scheme.id
-                ? 'border-primary bg-primary/10'
-                : 'border-border bg-card hover:bg-accent'
-            } disabled:cursor-not-allowed disabled:opacity-45`}
-            title={
-              scheme.available
-                ? scheme.description
-                : t('fonts.schemeMissingTitle', {
-                    families: scheme.missingFamilies.join(familiesSeparator)
-                  })
-            }
-          >
-            <span className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">{scheme.name}</span>
-              {currentSchemeId === scheme.id ? <Check className="ml-auto h-4 w-4" /> : null}
-            </span>
-            <span className="mt-1 block truncate text-[11px] text-muted-foreground">
-              {scheme.available
-                ? `${scheme.title.family} / ${scheme.subtitle.family} / ${scheme.body.family}`
-                : t('fonts.schemeMissing', {
-                    families: scheme.missingFamilies.join(familiesSeparator)
-                  })}
-            </span>
-          </button>
-        ))}
+        {schemes.map((scheme) => {
+          const isRecommended = Boolean(
+            effectiveRecommendedSchemeId && scheme.id === effectiveRecommendedSchemeId
+          )
+          return (
+            <button
+              type="button"
+              key={scheme.id}
+              role="option"
+              disabled={!scheme.available}
+              aria-selected={currentSchemeId === scheme.id}
+              onClick={() => {
+                setExpanded(false)
+                onChange(fontSchemeToSelection(scheme))
+              }}
+              className={`min-h-16 rounded-md border p-3 text-left transition-colors ${
+                currentSchemeId === scheme.id
+                  ? 'border-primary bg-primary/10'
+                  : isRecommended
+                    ? 'border-primary/45 bg-primary/[0.04] hover:bg-accent'
+                    : 'border-border bg-card hover:bg-accent'
+              } disabled:cursor-not-allowed disabled:opacity-45`}
+              title={
+                scheme.available
+                  ? scheme.description
+                  : t('fonts.schemeMissingTitle', {
+                      families: scheme.missingFamilies.join(familiesSeparator)
+                    })
+              }
+            >
+              <span className="flex items-center gap-1.5">
+                <span className="truncate text-sm font-medium">{scheme.name}</span>
+                {isRecommended ? (
+                  <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                    {t('fonts.schemeRecommendedTag')}
+                  </span>
+                ) : null}
+                {currentSchemeId === scheme.id ? (
+                  <Check className="ml-auto h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : null}
+              </span>
+              <span className="mt-1 block truncate text-[11px] text-muted-foreground">
+                {scheme.available
+                  ? `${scheme.title.family} / ${scheme.subtitle.family} / ${scheme.body.family}`
+                  : t('fonts.schemeMissing', {
+                      families: scheme.missingFamilies.join(familiesSeparator)
+                    })}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       <button

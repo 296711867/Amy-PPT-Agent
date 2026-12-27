@@ -15,6 +15,7 @@
     "趣味科普"
   ],
   "styleCase": "学术/科研、课程课件、趣味科普、互动课堂",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "creative-handcraft",
+  "version": "2.1.0",
   "source": "builtin"
 }

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>场景数据飞轮决定具身智能的进化上限</title>
+  <script src="./assets/anime.v4.js"></script>
+  <script src="./assets/tailwindcss.v3.js"></script>
+  <script src="./assets/chart.v4.js"></script>
+  <script src="./assets/ppt-runtime.js"></script>
+  <style id="ppt-page-guard-style">
+    :root {
+      --ppt-page-bg: #040B1A;
+      --ppt-slide-width: 1600px;
+      --ppt-slide-height: 900px;
+      --ppt-system-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      background: #040B1A;
+      font-family: var(--ppt-system-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .ppt-page-root[data-ppt-guard-root="1"] {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      isolation: isolate;
+      background: #040B1A;
+    }
+    .ppt-page-fit-scope, .ppt-page-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ppt-page-content > [data-page-scaffold="1"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #040B1A;
+    }
+    .ppt-page-content [data-page-scaffold="1"] > main[data-role="content"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+  </style>
+  <style>
+  :root {
+    --bg-deep: #040B1A;
+    --bg-panel: #071329;
+    --bg-panel-2: #0B1B38;
+    --blue-core: #2563EB;
+    --blue-bright: #3B82F6;
+    --cyan-glow: #38BDF8;
+    --cyan-soft: #BAE6FD;
+    --text-main: #F8FAFC;
+    --text-muted: #CBD5E1;
+    --text-dim: #94A3B8;
+    --line-subtle: rgba(56, 189, 248, 0.20);
+    --font-stack: "Space Grotesk", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .ea-slide {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.20), transparent 46%),
+                radial-gradient(circle at 14% 88%, rgba(14, 165, 233, 0.12), transparent 44%),
+                #040B1A;
+    color: var(--text-main);
+    font-family: var(--font-stack);
+    padding: 58px 80px 52px 80px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ea-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+  .ea-title .hl {
+    color: var(--cyan-glow);
+  }
+  .ea-title-rule {
+    width: 72px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #38BDF8, #2563EB);
+    margin-top: 16px;
+    margin-bottom: 28px;
+  }
+  .hud-box {
+    position: relative;
+    background: rgba(7, 19, 41, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 6px;
+  }
+  .hud-corners-only {
+    position: relative;
+    background: rgba(7, 19, 41, 0.52);
+    border-radius: 4px;
+  }
+  .hud-c {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-color: #38BDF8;
+    border-style: solid;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .hud-c.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-c.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .hud-c.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .hud-c.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+  .chapter-num {
+    font-size: 148px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #E0F2FE 0%, #38BDF8 58%, #2563EB 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nowrap { white-space: nowrap; }
+</style>
+  <style>
+  .s8-grid {
+    display: grid;
+    grid-template-columns: 680px 1fr;
+    gap: 64px;
+    flex: 1;
+    align-items: center;
+  }
+  .s8-flywheel-box {
+    height: 640px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .s8-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 610px;
+    padding: 8px 0;
+  }
+  .s8-points {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .s8-point {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  }
+  .s8-point:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .s8-idx {
+    font-size: 28px;
+    font-weight: 900;
+    color: #38BDF8;
+    line-height: 1.1;
+    flex: 0 0 42px;
+  }
+  .s8-pt-t {
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 6px;
+  }
+  .s8-pt-d {
+    font-size: 20px;
+    line-height: 1.5;
+    color: #CBD5E1;
+  }
+  .s8-finale {
+    padding-top: 26px;
+    border-top: 2px solid #2563EB;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.38;
+    color: #FFFFFF;
+  }
+  .s8-finale span {
+    color: #38BDF8;
+  }
+</style>
+</head>
+<body data-page-id="page-8" data-ppt-page-number="8">
+  <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="wide-16-9" data-ppt-width="1600" data-ppt-height="900" data-ppt-page-number="8" data-ppt-layout-intent="ending">
+    <div class="ppt-page-fit-scope">
+      <div class="ppt-page-content">
+        <section data-page-scaffold="1">
+          <main data-block-id="content" data-role="content">
+            
+
+
+
+
+<div class="ea-slide">
+  <h1 class="ea-title">场景数据飞轮决定具身智能的<span class="hl">进化上限</span></h1>
+  <div class="ea-title-rule"></div>
+  <div class="s8-grid">
+    <div class="hud-corners-only s8-flywheel-box">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <!--
+        Mathematically exact 4-quadrant clockwise flywheel:
+        Center=(330, 300), Ring Radius R=210.
+        Node boxes (212x76):
+          N1 Top    : center(330,  82), x=[224..436], y=[44..120]
+          N2 Right  : center(548, 300), x=[442..654], y=[262..338]
+          N3 Bottom : center(330, 518), x=[224..436], y=[480..556]
+          N4 Left   : center(112, 300), x=[  6..218], y=[262..338]
+        Each arc lies cleanly on R=210 between angles (36..54 deg in each quadrant) with explicit
+        tangent polygon arrowheads drawn ON TOP so ZERO occlusion can occur!
+      -->
+      <svg width="660" height="600" viewBox="0 0 660 600" fill="none">
+        <defs>
+          <radialGradient id="coreGlow8" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"></stop>
+            <stop offset="100%" stop-color="#2563EB" stop-opacity="0.02"></stop>
+          </radialGradient>
+        </defs>
+        <!-- Subtle outer orbital guide & center glow -->
+        <circle cx="330" cy="300" r="210" stroke="rgba(56,189,248,0.16)" stroke-width="1.5" stroke-dasharray="6 6"></circle>
+        <circle cx="330" cy="300" r="96" fill="url(#coreGlow8)"></circle>
+        <circle cx="330" cy="300" r="88" fill="#0B1E42" stroke="#38BDF8" stroke-width="2.5"></circle>
+        <text x="330" y="294" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="800">数据飞轮</text>
+        <text x="330" y="326" text-anchor="middle" fill="#38BDF8" font-size="19" font-weight="600">Real-to-Sim</text>
+
+        <!-- 4 Symmetrical Clockwise Arcs (all clear of box edges by 14px!) -->
+        <!-- Arc 1 (Top -> Right): from -58 deg (441,122) to -24 deg (522,215) -->
+        <path d="M 446 125 A 210 210 0 0 1 524 220" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"></path>
+        <!-- Arc 2 (Right -> Bottom): from +24 deg (522,385) to +58 deg (441,478) -->
+        <path d="M 526 376 A 210 210 0 0 1 452 471" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"></path>
+        <!-- Arc 3 (Bottom -> Left): from +122 deg (219,478) to +156 deg (138,385) -->
+        <path d="M 214 475 A 210 210 0 0 1 136 380" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"></path>
+        <!-- Arc 4 (Left -> Top): from -156 deg (138,215) to -122 deg (219,122) -->
+        <path d="M 134 224 A 210 210 0 0 1 208 129" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"></path>
+
+        <!-- 4 Explicit Tangent Arrowheads (drawn ON TOP, 100% PPTX-safe!) -->
+        <!-- Arrow 1 (pointing clockwise down-right into N2) -->
+        <polygon points="530,234 512,221 530,211" fill="#38BDF8"></polygon>
+        <!-- Arrow 2 (pointing clockwise down-left into N3) -->
+        <polygon points="442,482 448,461 462,476" fill="#38BDF8"></polygon>
+        <!-- Arrow 3 (pointing clockwise up-left into N4) -->
+        <polygon points="130,366 148,379 130,389" fill="#38BDF8"></polygon>
+        <!-- Arrow 4 (pointing clockwise up-right into N1) -->
+        <polygon points="218,118 212,139 198,124" fill="#38BDF8"></polygon>
+
+        <!-- 4 Uniform Nodes (212x76) -->
+        <g>
+          <rect x="224" y="44" width="212" height="76" rx="8" fill="#0F2552" stroke="#38BDF8" stroke-width="2"></rect>
+          <text x="330" y="75" text-anchor="middle" fill="#38BDF8" font-size="20" font-weight="800">1. 真实产线采集</text>
+          <text x="330" y="103" text-anchor="middle" fill="#E2E8F0" font-size="18">视觉、力矩与遥操作</text>
+        </g>
+        <g>
+          <rect x="442" y="262" width="212" height="76" rx="8" fill="#0F2552" stroke="#38BDF8" stroke-width="2"></rect>
+          <text x="548" y="293" text-anchor="middle" fill="#38BDF8" font-size="20" font-weight="800">2. 仿真批量扩增</text>
+          <text x="548" y="321" text-anchor="middle" fill="#E2E8F0" font-size="18">世界模型拓展边界</text>
+        </g>
+        <g>
+          <rect x="224" y="480" width="212" height="76" rx="8" fill="#0F2552" stroke="#38BDF8" stroke-width="2"></rect>
+          <text x="330" y="511" text-anchor="middle" fill="#38BDF8" font-size="20" font-weight="800">3. VLA 策略蒸馏</text>
+          <text x="330" y="539" text-anchor="middle" fill="#E2E8F0" font-size="18">端侧泛化与稳态控制</text>
+        </g>
+        <g>
+          <rect x="6" y="262" width="212" height="76" rx="8" fill="#0F2552" stroke="#38BDF8" stroke-width="2"></rect>
+          <text x="112" y="293" text-anchor="middle" fill="#38BDF8" font-size="20" font-weight="800">4. 集群部署回流</text>
+          <text x="112" y="321" text-anchor="middle" fill="#E2E8F0" font-size="18">长尾异常持续反哺</text>
+        </g>
+      </svg>
+    </div>
+    <div class="s8-right">
+      <div class="s8-points">
+        <div class="s8-point">
+          <div class="s8-idx">01</div>
+          <div>
+            <div class="s8-pt-t">高质量交互数据成为关键能力</div>
+            <div class="s8-pt-d">单机硬件逐步趋同后，持续沉淀真实物理交互数据决定策略泛化上限。</div>
+          </div>
+        </div>
+        <div class="s8-point">
+          <div class="s8-idx">02</div>
+          <div>
+            <div class="s8-pt-t">仿真扩增降低真实采集成本</div>
+            <div class="s8-pt-d">借助世界模型扩展长尾工况与物理扰动，显著缩短新工位适配周期。</div>
+          </div>
+        </div>
+        <div class="s8-point">
+          <div class="s8-idx">03</div>
+          <div>
+            <div class="s8-pt-t">可验证的投资回报推动规模复购</div>
+            <div class="s8-pt-d">在汽车、3C 与物流场景兑现稳定良率与正回报，跑通商业闭环。</div>
+          </div>
+        </div>
+      </div>
+      <div class="s8-finale">真正的壁垒，是让<span>每一次部署</span>都产生下一次进步。</div>
+    </div>
+  </div>
+</div>
+
+          </main>
+        </section>
+      </div>
+    </div>
+  </main>
+  
+</body>
+</html>

@@ -15,6 +15,7 @@
     "非遗文化"
   ],
   "styleCase": "文化/文旅、文博展览、国潮企划、非遗传承",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "ink-heritage",
+  "version": "2.1.0",
   "source": "builtin"
 }

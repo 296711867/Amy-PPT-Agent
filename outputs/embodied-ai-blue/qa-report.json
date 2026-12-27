@@ -1,0 +1,328 @@
+{
+  "sessionId": "8a4a9023-2ce6-465b-8a97-880c7fe05268",
+  "webUrl": "http://127.0.0.1:3210/sessions/8a4a9023-2ce6-465b-8a97-880c7fe05268",
+  "allClean": true,
+  "pptx": {
+    "path": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\具身智能-Embodied-AI.pptx",
+    "bytes": 6233943,
+    "warnings": [],
+    "ooxml": {
+      "slideCount": 8,
+      "mediaFileCount": 31,
+      "slideSizeXml": "<p:sldSz cx=\"12192000\" cy=\"6858000\" type=\"screen16x9\"/>",
+      "totalEditableTextRuns": 152,
+      "slides": [
+        {
+          "slide": "ppt/slides/slide1.xml",
+          "editableTextRuns": 8,
+          "sampleTexts": [
+            "具身智能",
+            "人工智能从数字空间迈入物理世界的通用生产力",
+            "世界模型 × VLA",
+            "预测推演与灵巧执行",
+            "多形态载体",
+            "人形、轮式与四足"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide2.xml",
+          "editableTextRuns": 18,
+          "sampleTexts": [
+            "中国厂商领跑，人形机器人迈向",
+            "万台级交付",
+            "1.8–2.5",
+            "万台",
+            "2025 全球人形机器人出货量",
+            "头部厂商率先完成千台级规模交付"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide3.xml",
+          "editableTextRuns": 9,
+          "sampleTexts": [
+            "01",
+            "从感知走向行动",
+            "灵巧操作的突破",
+            "三维空间语义理解",
+            "实时解析非结构化环境中的物体几何、材质与遮挡关系。",
+            "高自由度灵巧力控操作"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide4.xml",
+          "editableTextRuns": 21,
+          "sampleTexts": [
+            "世界模型与 VLA 的",
+            "协同控制架构",
+            "上层规划与预测闭环",
+            "长时域推演 · 因果决策",
+            "多模态场景理解",
+            "融合语言指令、三维空间与物体状态语义"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide5.xml",
+          "editableTextRuns": 25,
+          "sampleTexts": [
+            "三大具身形态并行，",
+            "代表厂商",
+            "分类领跑交付",
+            "双足通用人形",
+            "形态示意",
+            "适配人类工位通道，面向通用场景的终极形态"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide6.xml",
+          "editableTextRuns": 18,
+          "sampleTexts": [
+            "从展示走向产线，",
+            "稳定作业",
+            "成为分水岭",
+            "140",
+            "小时+",
+            "消费电子产线连续作业实测"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide7.xml",
+          "editableTextRuns": 29,
+          "sampleTexts": [
+            "工位回本周期取决于",
+            "可兑现的净收益",
+            "情景测算假设：单工位整机、夹具与集成总投入 90 万元（双班制）",
+            "累计净现金流回本曲线（万元）",
+            "基准情景",
+            "保守情景"
+          ]
+        },
+        {
+          "slide": "ppt/slides/slide8.xml",
+          "editableTextRuns": 24,
+          "sampleTexts": [
+            "场景数据飞轮决定具身智能的",
+            "进化上限",
+            "数据飞轮",
+            "Real-to-Sim",
+            "1. 真实产线采集",
+            "视觉、力矩与遥操作"
+          ]
+        }
+      ]
+    }
+  },
+  "zip": {
+    "path": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\embodied-ai-blue-deck.zip",
+    "bytes": 2243741
+  },
+  "slides": [
+    {
+      "pageNumber": 1,
+      "pageId": "page-1",
+      "title": "具身智能：人工智能迈入物理世界",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-01.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 19,
+        "maxFontPx": 92,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 0,
+        "svgCount": 0,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 2,
+      "pageId": "page-2",
+      "title": "中国厂商领跑，人形机器人迈向万台级交付",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-02.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 18,
+        "maxFontPx": 62,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 1,
+        "svgCount": 0,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 3,
+      "pageId": "page-3",
+      "title": "从感知走向行动：灵巧操作的突破",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-03.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 20,
+        "maxFontPx": 148,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 0,
+        "svgCount": 3,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 4,
+      "pageId": "page-4",
+      "title": "世界模型与 VLA 的协同控制架构",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-04.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 18,
+        "maxFontPx": 44,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 0,
+        "svgCount": 1,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 5,
+      "pageId": "page-5",
+      "title": "三大具身形态并行，代表厂商分类领跑交付",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-05.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 18,
+        "maxFontPx": 44,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 0,
+        "svgCount": 0,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 6,
+      "pageId": "page-6",
+      "title": "从展示走向产线，稳定作业成为分水岭",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-06.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 19,
+        "maxFontPx": 148,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 0,
+        "svgCount": 0,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 7,
+      "pageId": "page-7",
+      "title": "工位回本周期取决于可兑现的净收益",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-07.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 18,
+        "maxFontPx": 44,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 1,
+        "svgCount": 0,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "pageNumber": 8,
+      "pageId": "page-8",
+      "title": "场景数据飞轮决定具身智能的进化上限",
+      "screenshotPath": "C:\\Awork\\001-PPT\\Amy-PPT-Agent-main\\outputs\\embodied-ai-blue\\screenshots\\slide-08.png",
+      "clean": true,
+      "audit": {
+        "scrollOverflowX": 0,
+        "scrollOverflowY": 0,
+        "minFontPx": 18,
+        "maxFontPx": 44,
+        "tinyTexts": [],
+        "bottomClutter": [],
+        "outOfBounds": [],
+        "canvasCount": 0,
+        "svgCount": 1,
+        "brokenImages": [],
+        "distortedImages": [],
+        "clippedImages": [],
+        "orphanLines": [],
+        "hasEmoji": false,
+        "navigationError": null,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    }
+  ]
+}

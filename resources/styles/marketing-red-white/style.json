@@ -16,6 +16,7 @@
     "活动策划"
   ],
   "styleCase": "营销活动、品牌种草、活动策划、增长营销",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "poster-impact",
+  "version": "2.1.0",
   "source": "builtin"
 }

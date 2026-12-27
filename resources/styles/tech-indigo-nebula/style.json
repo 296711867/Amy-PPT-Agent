@@ -15,6 +15,7 @@
     "暗色玻璃"
   ],
   "styleCase": "科技/数字化、数据汇报、AI 产品、年度技术复盘",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "international-tech",
+  "version": "2.1.0",
   "source": "builtin"
 }

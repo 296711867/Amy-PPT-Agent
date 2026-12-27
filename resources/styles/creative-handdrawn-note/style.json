@@ -16,6 +16,7 @@
     "分享"
   ],
   "styleCase": "创意视觉、团队复盘、工作坊分享、个人总结",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "creative-handcraft",
+  "version": "2.1.0",
   "source": "builtin"
 }

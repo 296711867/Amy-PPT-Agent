@@ -4,6 +4,7 @@
  * Presentation-domain capability; legacy tools/font-registry remains a forwarding shim.
  */
 
+import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import { getResourcesRoot, getUserDataRoot } from '@server/env'
@@ -22,6 +23,7 @@ export interface FontFileEntry {
   format?: FontFileFormat
   size?: number
   sha256?: string
+  unicodeRange?: string
 }
 
 export interface FontRegistryEntry {
@@ -34,6 +36,13 @@ export interface FontRegistryEntry {
   createdAt: number
   updatedAt: number
   files: FontFileEntry[]
+  strategy?: 'raw' | 'woff2' | 'unicode-split'
+  sourceSha256?: string
+  originalTotalSize?: number
+  optimizedTotalSize?: number
+  chunkCount?: number
+  avgChunkSize?: number
+  notice?: string
 }
 
 export interface AvailableFont {
@@ -44,6 +53,12 @@ export interface AvailableFont {
   role: FontRole[]
   scripts: FontScript[]
   files?: FontFileEntry[]
+  strategy?: 'raw' | 'woff2' | 'unicode-split'
+  originalTotalSize?: number
+  optimizedTotalSize?: number
+  chunkCount?: number
+  avgChunkSize?: number
+  notice?: string
 }
 
 export type ProjectFontResource = {
@@ -238,6 +253,97 @@ const SYSTEM_FONTS: Record<string, SystemFontEntry> = {
     scripts: ['latin'],
     fileNames: ['segoeui.ttf']
   },
+  'HarmonyOS Sans SC': {
+    id: 'system:harmonyos-sans-sc',
+    family: 'HarmonyOS Sans SC',
+    source: 'system',
+    category: 'cjk-sans',
+    role: ['title', 'subtitle', 'body'],
+    scripts: ['cjk', 'latin'],
+    fileNames: [
+      'HarmonyOS_Sans_SC_Regular.ttf',
+      'HarmonyOS_Sans_SC_Medium.ttf',
+      'HarmonyOS_Sans_SC_Bold.ttf'
+    ]
+  },
+  'Source Han Sans CN': {
+    id: 'system:source-han-sans-cn',
+    family: 'Source Han Sans CN',
+    source: 'system',
+    category: 'cjk-sans',
+    role: ['title', 'subtitle', 'body'],
+    scripts: ['cjk', 'latin'],
+    fileNames: [
+      'SourceHanSansCN-Regular.otf',
+      'SourceHanSansCN-Medium.otf',
+      'SourceHanSansCN-Bold.otf',
+      '思源黑体 CN Regular.otf',
+      '思源黑体 CN Medium.otf',
+      '思源黑体 CN Bold.otf'
+    ]
+  },
+  'Source Han Serif CN': {
+    id: 'system:source-han-serif-cn',
+    family: 'Source Han Serif CN',
+    source: 'system',
+    category: 'cjk-serif',
+    role: ['title', 'subtitle', 'body'],
+    scripts: ['cjk', 'latin'],
+    fileNames: [
+      'SourceHanSerifCN-Regular.otf',
+      'SourceHanSerifCN-SemiBold.otf',
+      'SourceHanSerifCN-Bold.otf',
+      'SourceHanSerifCN-Heavy.otf',
+      '思源宋体 CN Regular.otf',
+      '思源宋体 CN Bold.otf',
+      '思源宋体 CN Heavy.otf'
+    ]
+  },
+  'LXGW WenKai': {
+    id: 'system:lxgw-wenkai',
+    family: 'LXGW WenKai',
+    source: 'system',
+    category: 'cjk-serif',
+    role: ['title', 'subtitle', 'body'],
+    scripts: ['cjk', 'latin'],
+    fileNames: ['LXGWWenKai-Regular.ttf', 'LXGWWenKai-Medium.ttf', 'LXGWWenKai-Bold.ttf']
+  },
+  'Smiley Sans': {
+    id: 'system:smiley-sans',
+    family: 'Smiley Sans',
+    source: 'system',
+    category: 'cjk-display',
+    role: ['title', 'subtitle'],
+    scripts: ['cjk', 'latin'],
+    fileNames: ['SmileySans-Oblique.ttf', 'SmileySans-Oblique.otf']
+  },
+  STKaiti: {
+    id: 'system:stkaiti',
+    family: 'STKaiti',
+    source: 'system',
+    category: 'cjk-serif',
+    role: ['title', 'subtitle', 'body'],
+    scripts: ['cjk', 'latin'],
+    fileNames: ['STKAITI.TTF', 'simkai.ttf']
+  },
+  STFangsong: {
+    id: 'system:stfangsong',
+    family: 'STFangsong',
+    source: 'system',
+    category: 'cjk-serif',
+    role: ['title', 'subtitle', 'body'],
+    scripts: ['cjk', 'latin'],
+    fileNames: ['STFANGSO.TTF', 'simfang.ttf']
+  },
+  'Cascadia Code': {
+    id: 'system:cascadia-code',
+    family: 'Cascadia Code',
+    source: 'system',
+    category: 'mono',
+    role: ['subtitle', 'body'],
+    scripts: ['latin'],
+    fileNames: ['CascadiaCode.ttf']
+  },
   PangMenZhengDao: {
     id: 'system:pangmenzhengdao',
     family: 'PangMenZhengDao',
@@ -260,23 +366,55 @@ const SYSTEM_FONTS: Record<string, SystemFontEntry> = {
 
 export const AVAILABLE_SYSTEM_FONTS = SYSTEM_FONTS
 
-const getWindowsFontsRoot = (): string =>
-  process.platform === 'win32'
-    ? path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts')
-    : ''
-
-export const isSystemFontAvailable = (font: SystemFontEntry): boolean => {
-  const root = getWindowsFontsRoot()
-  return Boolean(root) && font.fileNames.some((file) => fs.existsSync(path.join(root, file)))
+const getSystemFontRoots = (): string[] => {
+  if (process.platform !== 'win32') return []
+  const roots: string[] = [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts')]
+  if (process.env.LOCALAPPDATA) {
+    roots.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'Windows', 'Fonts'))
+  }
+  return roots
 }
 
-export const getAvailableSystemFonts = (): SystemFontEntry[] =>
-  Object.values(SYSTEM_FONTS).filter(isSystemFontAvailable)
+let systemFontsCache: { expiresAt: number; items: SystemFontEntry[] } | null = null
+
+export const isSystemFontAvailable = (font: SystemFontEntry): boolean => {
+  const roots = getSystemFontRoots()
+  return (
+    roots.length > 0 &&
+    roots.some((root) => font.fileNames.some((file) => fs.existsSync(path.join(root, file))))
+  )
+}
+
+export const getAvailableSystemFonts = (): SystemFontEntry[] => {
+  const now = Date.now()
+  if (systemFontsCache && systemFontsCache.expiresAt > now) {
+    return systemFontsCache.items
+  }
+  const items = Object.values(SYSTEM_FONTS).filter(isSystemFontAvailable)
+  systemFontsCache = { expiresAt: now + 5_000, items }
+  return items
+}
 
 const DEFAULT_REGISTRY: FontRegistryFile = { version: 1, fonts: [] }
 
 const normalizeFamily = (value: string): string => value.replace(/\s+/g, ' ').trim()
-export const cssEscapeString = (value: string): string => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+export const cssEscapeString = (value: string): string =>
+  value
+    .replace(/[\r\n\0]+/g, '')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/</g, '\\3c ')
+    .replace(/>/g, '\\3e ')
+
+export const assertValidFontFamilyName = (family: string): string => {
+  const normalized = normalizeFamily(family)
+  if (!normalized) throw new Error('字体族名称不能为空')
+  if (normalized.length > 120) throw new Error('字体族名称不能超过 120 个字符')
+  if (/[<>"'\\;{}\r\n\0]/.test(normalized)) {
+    throw new Error('字体族名称包含非法字符（不支持 < > " \' \\ ; { }）')
+  }
+  return normalized
+}
 
 /** Bundled Google Fonts directory: resources/google-fonts/ */
 export function getBundledFontsRoot(): string {
@@ -312,19 +450,44 @@ const normalizeScripts = (value: unknown): FontScript[] => {
   return normalized.length > 0 ? Array.from(new Set(normalized)) : []
 }
 
+const isSafeSinglePathSegment = (value: string): boolean =>
+  Boolean(value) &&
+  value !== '.' &&
+  value !== '..' &&
+  !value.includes('/') &&
+  !value.includes('\\') &&
+  !value.includes('\0')
+
+export const sanitizeUnicodeRange = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  return /^[U+0-9a-fA-F,\s?-]+$/.test(trimmed) ? trimmed : undefined
+}
+
 const normalizeFontFile = (value: unknown): FontFileEntry | null => {
   const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   const file = String(record.file || '').trim()
-  if (!file) return null
+  if (!isSafeSinglePathSegment(file)) return null
   const weight = Number(record.weight)
+  const unicodeRange = sanitizeUnicodeRange(record.unicodeRange)
   return {
     file,
-    weight: Number.isFinite(weight) ? Math.max(1, Math.floor(weight)) : 400,
+    weight: Number.isFinite(weight) ? Math.min(1000, Math.max(1, Math.floor(weight))) : 400,
     style: record.style === 'italic' ? 'italic' : 'normal',
     format: normalizeFontFileFormat(record.format, file),
     size: Number.isFinite(Number(record.size)) ? Math.max(0, Math.floor(Number(record.size))) : undefined,
-    sha256: typeof record.sha256 === 'string' ? record.sha256 : undefined
+    sha256: typeof record.sha256 === 'string' ? record.sha256 : undefined,
+    ...(unicodeRange ? { unicodeRange } : {})
   }
+}
+
+const normalizeStrategy = (value: unknown): FontRegistryEntry['strategy'] =>
+  value === 'raw' || value === 'woff2' || value === 'unicode-split' ? value : undefined
+
+const parseOptionalNonNegInt = (value: unknown): number | undefined => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  return Math.max(0, Math.floor(value))
 }
 
 const normalizeUserFontEntry = (value: unknown): FontRegistryEntry | null => {
@@ -334,8 +497,16 @@ const normalizeUserFontEntry = (value: unknown): FontRegistryEntry | null => {
   const files = Array.isArray(record.files)
     ? record.files.map(normalizeFontFile).filter((item): item is FontFileEntry => Boolean(item))
     : []
-  if (!id || !family || files.length === 0) return null
+  if (!isSafeSinglePathSegment(id) || !family || files.length === 0) return null
   const now = Math.floor(Date.now() / 1000)
+  const strategy = normalizeStrategy(record.strategy)
+  const originalTotalSize = parseOptionalNonNegInt(record.originalTotalSize)
+  const optimizedTotalSize = parseOptionalNonNegInt(record.optimizedTotalSize)
+  const rawChunkCount = parseOptionalNonNegInt(record.chunkCount)
+  const chunkCount = rawChunkCount !== undefined ? Math.max(1, rawChunkCount) : undefined
+  const avgChunkSize = parseOptionalNonNegInt(record.avgChunkSize)
+  const createdAt = parseOptionalNonNegInt(record.createdAt) ?? now
+  const updatedAt = parseOptionalNonNegInt(record.updatedAt) ?? now
   return {
     id,
     family,
@@ -343,9 +514,16 @@ const normalizeUserFontEntry = (value: unknown): FontRegistryEntry | null => {
     category: String(record.category || 'brand').trim() || 'brand',
     role: normalizeRoles(record.role),
     scripts: normalizeScripts(record.scripts),
-    createdAt: Number.isFinite(Number(record.createdAt)) ? Math.floor(Number(record.createdAt)) : now,
-    updatedAt: Number.isFinite(Number(record.updatedAt)) ? Math.floor(Number(record.updatedAt)) : now,
-    files
+    createdAt,
+    updatedAt,
+    files,
+    ...(strategy ? { strategy } : {}),
+    ...(typeof record.sourceSha256 === 'string' && record.sourceSha256 ? { sourceSha256: record.sourceSha256 } : {}),
+    ...(originalTotalSize !== undefined ? { originalTotalSize } : {}),
+    ...(optimizedTotalSize !== undefined ? { optimizedTotalSize } : {}),
+    ...(chunkCount !== undefined ? { chunkCount } : {}),
+    ...(avgChunkSize !== undefined ? { avgChunkSize } : {}),
+    ...(typeof record.notice === 'string' && record.notice.trim() ? { notice: record.notice.trim() } : {})
   }
 }
 
@@ -359,16 +537,42 @@ export async function readUserFontRegistry(): Promise<FontRegistryFile> {
       : []
     return { version: 1, fonts }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return DEFAULT_REGISTRY
+    // Always return a fresh object so callers can never mutate a shared module singleton
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return { version: 1, fonts: [] }
     throw error
   }
+}
+
+let registryMutationQueue: Promise<unknown> = Promise.resolve()
+
+/**
+ * Serialize all user-font registry mutations so concurrent long-running conversions
+ * never suffer lost updates or `.tmp` rename collisions.
+ */
+export async function mutateUserFontRegistry<T>(
+  mutator: (current: FontRegistryFile) => Promise<{ next?: FontRegistryFile; result: T }> | { next?: FontRegistryFile; result: T }
+): Promise<T> {
+  const run = async (): Promise<T> => {
+    const current = await readUserFontRegistry()
+    const { next, result } = await mutator(current)
+    if (next) {
+      await writeUserFontRegistry(next)
+    }
+    return result
+  }
+  const chained = registryMutationQueue.then(run, run)
+  registryMutationQueue = chained.then(
+    () => undefined,
+    () => undefined
+  )
+  return chained
 }
 
 export async function writeUserFontRegistry(registry: FontRegistryFile): Promise<void> {
   const root = getUserFontsRoot()
   await fs.promises.mkdir(root, { recursive: true })
   const registryPath = getUserFontRegistryPath()
-  const tmpPath = `${registryPath}.tmp`
+  const tmpPath = `${registryPath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`
   const payload: FontRegistryFile = {
     version: 1,
     fonts: registry.fonts.map((entry) => ({
@@ -382,8 +586,13 @@ export async function writeUserFontRegistry(registry: FontRegistryFile): Promise
       }))
     }))
   }
-  await fs.promises.writeFile(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
-  await fs.promises.rename(tmpPath, registryPath)
+  try {
+    await fs.promises.writeFile(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
+    await fs.promises.rename(tmpPath, registryPath)
+  } catch (error) {
+    await fs.promises.rm(tmpPath, { force: true }).catch(() => undefined)
+    throw error
+  }
 }
 
 export function getGoogleFont(family: string): GoogleFontEntry | undefined {
@@ -422,7 +631,13 @@ export async function getAvailableFonts(): Promise<AvailableFont[]> {
       category: entry.category,
       role: entry.role,
       scripts: entry.scripts,
-      files: entry.files
+      files: entry.files,
+      strategy: entry.strategy,
+      originalTotalSize: entry.originalTotalSize,
+      optimizedTotalSize: entry.optimizedTotalSize,
+      chunkCount: entry.chunkCount,
+      avgChunkSize: entry.avgChunkSize,
+      notice: entry.notice
     }))
   ]
 }
@@ -439,17 +654,38 @@ export async function assertFontFamilyAvailable(family: string, fieldName: strin
 }
 
 export async function assertFontFamilyNameAvailableForUpload(family: string, currentFontId?: string): Promise<void> {
-  const normalized = normalizeFamily(family)
-  if (!normalized) throw new Error('字体族名称不能为空')
-  if (GOOGLE_FONTS[normalized]) throw new Error(`字体族名称与内置字体重名：${normalized}`)
-  if (SYSTEM_FONTS[normalized] && isSystemFontAvailable(SYSTEM_FONTS[normalized])) {
+  const normalized = assertValidFontFamilyName(family)
+  const lower = normalized.toLowerCase()
+  if (Object.keys(GOOGLE_FONTS).some((k) => k.toLowerCase() === lower)) {
+    throw new Error(`字体族名称与内置字体重名：${normalized}`)
+  }
+  const matchedSystem = Object.values(SYSTEM_FONTS).find((entry) => entry.family.toLowerCase() === lower)
+  if (matchedSystem && isSystemFontAvailable(matchedSystem)) {
     throw new Error(`字体族已由系统提供：${normalized}`)
   }
   const registry = await readUserFontRegistry()
   const duplicate = registry.fonts.find(
-    (entry) => entry.family === normalized && entry.id !== currentFontId
+    (entry) => entry.family.toLowerCase() === lower && entry.id !== currentFontId
   )
   if (duplicate) throw new Error(`字体族名称已存在：${normalized}`)
+}
+
+async function copyFontAssetIdempotent(src: string, dst: string): Promise<void> {
+  try {
+    await fs.promises.copyFile(src, dst, fs.constants.COPYFILE_EXCL)
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code
+    if (code === 'EEXIST') return
+    if (code === 'EPERM' || code === 'EBUSY') {
+      try {
+        const [srcStat, dstStat] = await Promise.all([fs.promises.stat(src), fs.promises.stat(dst)])
+        if (dstStat.isFile() && dstStat.size === srcStat.size) return
+      } catch {
+        // Fall through to rethrow original error
+      }
+    }
+    throw err
+  }
 }
 
 export async function ensureUserFontsForProject(
@@ -465,13 +701,15 @@ export async function ensureUserFontsForProject(
   if (userFonts.length === 0) return
 
   for (const entry of userFonts) {
+    if (!isSafeSinglePathSegment(entry.id)) continue
     const sourceDir = path.join(getUserFontFilesRoot(), entry.id)
     const targetDir = path.join(projectDir, 'assets', 'fonts', 'user-fonts', entry.id)
     await fs.promises.mkdir(targetDir, { recursive: true })
     for (const file of entry.files) {
+      if (!isSafeSinglePathSegment(file.file)) continue
       const sourcePath = path.join(sourceDir, file.file)
       const targetPath = path.join(targetDir, file.file)
-      await fs.promises.copyFile(sourcePath, targetPath)
+      await copyFontAssetIdempotent(sourcePath, targetPath)
     }
   }
 }
@@ -507,12 +745,7 @@ async function ensureGoogleFontsForProject(
     for (const file of woff2Files) {
       const src = path.join(sourceDir, file)
       const dst = path.join(targetDir, file)
-      try {
-        await fs.promises.copyFile(src, dst)
-      } catch (err) {
-        // Skip if already exists (e.g. race condition on parallel builds)
-        if ((err as NodeJS.ErrnoException)?.code !== 'EEXIST') throw err
-      }
+      await copyFontAssetIdempotent(src, dst)
     }
   }
 }
@@ -587,18 +820,22 @@ export async function resolveProjectFontResources(
     }
 
     const uploaded = userRegistry.fonts.find((entry) => entry.family === family)
+    if (uploaded) {
+      for (const file of uploaded.files) {
+        assets.push({
+          sourcePath: path.join(getUserFontFilesRoot(), uploaded.id, file.file),
+          targetPath: path.join(projectDir, 'assets', 'fonts', 'user-fonts', uploaded.id, file.file)
+        })
+        const rangeCss = file.unicodeRange ? `;unicode-range:${file.unicodeRange}` : ''
+        css.push(
+          `@font-face{font-family:"${cssEscapeString(uploaded.family)}";src:url("./assets/fonts/user-fonts/${uploaded.id}/${cssEscapeString(file.file)}") format("${normalizeFontFileFormat(file.format, file.file)}");font-weight:${file.weight};font-style:${file.style};font-display:swap${rangeCss}}`
+        )
+      }
+      continue
+    }
     const system = SYSTEM_FONTS[family]
     if (system && isSystemFontAvailable(system)) continue
-    if (!uploaded) throw new Error(`字体不在可用字体列表中：${family}`)
-    for (const file of uploaded.files) {
-      assets.push({
-        sourcePath: path.join(getUserFontFilesRoot(), uploaded.id, file.file),
-        targetPath: path.join(projectDir, 'assets', 'fonts', 'user-fonts', uploaded.id, file.file)
-      })
-      css.push(
-        `@font-face{font-family:"${cssEscapeString(uploaded.family)}";src:url("./assets/fonts/user-fonts/${uploaded.id}/${cssEscapeString(file.file)}") format("${normalizeFontFileFormat(file.format, file.file)}");font-weight:${file.weight};font-style:${file.style};font-display:swap}`
-      )
-    }
+    throw new Error(`字体不在可用字体列表中：${family}`)
   }
 
   return { css: css.join('\n'), assets }
@@ -643,16 +880,20 @@ export async function buildFontHeadTags(args: {
       tags.push(...faceTags)
       continue
     }
+    const uploaded = userRegistry.fonts.find((entry) => entry.family === family)
+    if (uploaded) {
+      for (const file of uploaded.files) {
+        const fontUrl = `./assets/fonts/user-fonts/${uploaded.id}/${file.file}`
+        const rangeCss = file.unicodeRange ? `;unicode-range:${file.unicodeRange}` : ''
+        tags.push(
+          `<style data-ppt-fonts="user">@font-face{font-family:"${cssEscapeString(uploaded.family)}";src:url("${cssEscapeString(fontUrl)}") format("${normalizeFontFileFormat(file.format, file.file)}");font-weight:${file.weight};font-style:${file.style};font-display:swap${rangeCss}}</style>`
+        )
+      }
+      continue
+    }
     const system = SYSTEM_FONTS[family]
     if (system && isSystemFontAvailable(system)) continue
-    const uploaded = userRegistry.fonts.find((entry) => entry.family === family)
-    if (!uploaded) throw new Error(`字体不在可用字体列表中：${family}`)
-    for (const file of uploaded.files) {
-      const fontUrl = `./assets/fonts/user-fonts/${uploaded.id}/${file.file}`
-      tags.push(
-        `<style data-ppt-fonts="user">@font-face{font-family:"${cssEscapeString(uploaded.family)}";src:url("${cssEscapeString(fontUrl)}") format("${normalizeFontFileFormat(file.format, file.file)}");font-weight:${file.weight};font-style:${file.style};font-display:swap}</style>`
-      )
-    }
+    throw new Error(`字体不在可用字体列表中：${family}`)
   }
 
   tags.push(

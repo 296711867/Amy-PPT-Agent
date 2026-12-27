@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -14,6 +17,12 @@ import {
   wrapCustomSlideHtml
 } from '../../../src/server/mcp/slide-builder'
 import { createAmyMcpServer, type AmyRpcClient } from '../../../src/server/mcp/amy-mcp-server'
+import {
+  assertSafePublicHttpsUrl,
+  cropSlideImage,
+  detectImageBufferFormat,
+  isPrivateOrReservedIp
+} from '../../../src/server/mcp/image-tools'
 
 describe('McpServerCore protocol & stdio framing', () => {
   it('handles initialize, ping, tools, resources, prompts, notifications, and error recovery', async () => {
@@ -162,6 +171,9 @@ describe('Amy-PPT MCP slide builder & unified quality guard', () => {
       bg: '#f8fafc',
       layoutIntent: 'data-focus',
       html: `
+        <base href="https://evil.example.com/" />
+        <meta http-equiv="refresh" content="0;url=https://evil.example.com/phish" />
+        <style>@import url('https://evil.example.com/a.css'); .hero { background: url("https://evil.example.com/bg.png"); }</style>
         <div class="px-24 py-16">
           <h1 class="text-[44px] font-bold">核心增长数据</h1>
           <canvas id="c1" width="800" height="400"></canvas>
@@ -172,6 +184,8 @@ describe('Amy-PPT MCP slide builder & unified quality guard', () => {
     })
 
     expect(wrapped).not.toContain('evil.example.com')
+    expect(wrapped).not.toContain('<base')
+    expect(wrapped).not.toContain('http-equiv="refresh"')
     expect(wrapped).toContain("console.log('local chart')")
     expect(wrapped).toContain('data-ppt-guard-root="1"')
     expect(wrapped).toContain('data-ppt-layout-intent="data-focus"')
@@ -284,6 +298,21 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
       if (channel === 'session:delete') {
         return { success: true }
       }
+      if (channel === 'images:searchOpenStock') {
+        return {
+          candidates: [
+            { title: 'Humanoid Robot', imageUrl: 'https://upload.wikimedia.org/sample.jpg', license: 'CC0' }
+          ]
+        }
+      }
+      if (channel === 'fonts:listSchemes') {
+        return {
+          items: [{ id: 'international-tech', name: '国际科技', available: true }]
+        }
+      }
+      if (channel === 'fonts:converterInfo') {
+        return { woff2Available: true, unicodeSplitAvailable: true }
+      }
       return {}
     })
     return {
@@ -295,12 +324,12 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
     }
   }
 
-  it('exposes all 10 tools, 4 resources, and 2 prompts cleanly', async () => {
+  it('exposes all 13 tools, 4 resources, and 3 prompts cleanly', async () => {
     const { client } = createMockClient()
     const mcp = createAmyMcpServer(client)
     const meta = mcp.getMetadata()
 
-    expect(meta.tools).toHaveLength(10)
+    expect(meta.tools).toHaveLength(13)
     expect(meta.tools).toEqual(
       expect.arrayContaining([
         'amy_list_styles',
@@ -312,7 +341,10 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
         'amy_update_slide',
         'amy_render_preview',
         'amy_export_deck',
-        'amy_delete_session'
+        'amy_delete_session',
+        'amy_search_web_images',
+        'amy_crop_image',
+        'amy_list_font_schemes'
       ])
     )
     expect(meta.resources).toEqual(
@@ -323,7 +355,9 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
         'amy://sessions/list'
       ])
     )
-    expect(meta.prompts).toEqual(expect.arrayContaining(['design-custom-ppt', 'visual-audit-deck']))
+    expect(meta.prompts).toEqual(
+      expect.arrayContaining(['design-custom-ppt', 'visual-audit-deck', 'multi-agent-ppt-pipeline'])
+    )
 
     // Read design contract resource
     const contract = await mcp.handleMessage({
@@ -466,5 +500,138 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
       params: { name: 'amy_render_preview', arguments: { sessionId: 'sess-1', saveDir: '/tmp/bad\0dir' } }
     })
     expect((previewInvalidSaveDir as { result: { isError?: boolean } }).result.isError).toBe(true)
+
+    // Tool 11: amy_search_web_images search mode + SSRF rejection on private downloadUrl
+    const webSearchRes = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 13,
+      method: 'tools/call',
+      params: { name: 'amy_search_web_images', arguments: { query: 'embodied robot', limit: 4 } }
+    })
+    expect(JSON.parse((webSearchRes as { result: { content: Array<{ text: string }> } }).result.content[0].text).count).toBe(1)
+
+    const ssrfRes = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 14,
+      method: 'tools/call',
+      params: { name: 'amy_search_web_images', arguments: { downloadUrl: 'https://127.0.0.1/secret.png' } }
+    })
+    expect((ssrfRes as { result: { isError?: boolean } }).result.isError).toBe(true)
+
+    // Tool 13: amy_list_font_schemes (including prototype key safety)
+    const fontsRes = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 15,
+      method: 'tools/call',
+      params: { name: 'amy_list_font_schemes', arguments: { styleKey: 'tech-deep-blue-glow' } }
+    })
+    expect(JSON.parse((fontsRes as { result: { content: Array<{ text: string }> } }).result.content[0].text).recommendedSchemeId).toBe(
+      'international-tech'
+    )
+    const protoFontsRes = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 16,
+      method: 'tools/call',
+      params: { name: 'amy_list_font_schemes', arguments: { styleKey: 'toString' } }
+    })
+    expect(JSON.parse((protoFontsRes as { result: { content: Array<{ text: string }> } }).result.content[0].text).recommendedSchemeId).toBe(
+      'modern-chinese'
+    )
+  })
+})
+
+describe('MCP image security guards & smart cropper', () => {
+  it('blocks private/loopback/metadata IPv4 & IPv6 representations, non-HTTPS URLs, and detects image magic bytes', async () => {
+    expect(isPrivateOrReservedIp('127.0.0.1')).toBe(true)
+    expect(isPrivateOrReservedIp('10.0.0.5')).toBe(true)
+    expect(isPrivateOrReservedIp('169.254.169.254')).toBe(true)
+    expect(isPrivateOrReservedIp('192.168.1.10')).toBe(true)
+    expect(isPrivateOrReservedIp('198.18.0.1')).toBe(true)
+    expect(isPrivateOrReservedIp('::1')).toBe(true)
+    expect(isPrivateOrReservedIp('[::1]')).toBe(true)
+    expect(isPrivateOrReservedIp('0:0:0:0:0:0:0:1')).toBe(true)
+    expect(isPrivateOrReservedIp('::ffff:7f00:1')).toBe(true)
+    expect(isPrivateOrReservedIp('::ffff:a9fe:a9fe')).toBe(true)
+    expect(isPrivateOrReservedIp('::ffff:127.0.0.1')).toBe(true)
+    expect(isPrivateOrReservedIp('fe81::1')).toBe(true)
+    expect(isPrivateOrReservedIp('64:ff9b::127.0.0.1')).toBe(true)
+    expect(isPrivateOrReservedIp('2002:7f00:0001::1')).toBe(true)
+    expect(isPrivateOrReservedIp('8.8.8.8')).toBe(false)
+    expect(isPrivateOrReservedIp('2606:4700:4700::1111')).toBe(false)
+
+    await expect(assertSafePublicHttpsUrl('http://example.com/a.png')).rejects.toThrow(/HTTPS/)
+    await expect(assertSafePublicHttpsUrl('https://localhost/a.png')).rejects.toThrow(/Blocked/)
+    await expect(assertSafePublicHttpsUrl('https://localhost./a.png')).rejects.toThrow(/Blocked/)
+    await expect(assertSafePublicHttpsUrl('https://[0:0:0:0:0:0:0:1]/a.png')).rejects.toThrow(/Blocked/)
+    await expect(assertSafePublicHttpsUrl('https://[::ffff:a9fe:a9fe]/latest')).rejects.toThrow(/Blocked/)
+    await expect(assertSafePublicHttpsUrl('https://169.254.169.254/latest')).rejects.toThrow(/Blocked/)
+
+    expect(detectImageBufferFormat(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe('png')
+    expect(detectImageBufferFormat(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe('jpeg')
+    expect(detectImageBufferFormat(Buffer.from('GIF89a123456'))).toBe('gif')
+    expect(detectImageBufferFormat(Buffer.from('GIF8XX123456'))).toBeNull()
+    expect(detectImageBufferFormat(Buffer.from('<html>not image</html>'))).toBeNull()
+  })
+
+  it('rejects Zip-Slip filenames and non-image secret files in buildCustomDeckZipBuffer assets', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amy-mcp-asset-guard-'))
+    try {
+      const secretFile = path.join(tmpDir, 'secret.env')
+      await fs.writeFile(secretFile, 'API_KEY=super-secret-value\n', 'utf8')
+      const slideSize = resolveMcpSlideSize('wide-16-9')
+      const slides = [{ pageNumber: 1, pageId: 'page-1', title: 'Test', html: '<html><body>ok</body></html>' }]
+
+      expect(() =>
+        buildCustomDeckZipBuffer({
+          title: 'Guard Test',
+          slides,
+          slideSize,
+          resourcesRoot: tmpDir,
+          assets: [{ fileName: '..\\evil.png', sourcePath: secretFile }]
+        })
+      ).toThrow(/Invalid deck image asset fileName/)
+
+      expect(() =>
+        buildCustomDeckZipBuffer({
+          title: 'Guard Test',
+          slides,
+          slideSize,
+          resourcesRoot: tmpDir,
+          assets: [{ fileName: 'secret.png', sourcePath: secretFile }]
+        })
+      ).toThrow(/not a valid PNG, JPEG, WebP, GIF, or SVG/)
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  it('smart-crops and panel-slices an image without overwriting the source and enforces dimension bounds', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amy-mcp-crop-'))
+    try {
+      const sampleSrc = path.resolve('outputs/minecraft-intro/screenshots/slide-01.png')
+      const outPath = path.join(tmpDir, 'cropped-square.png')
+      await expect(
+        cropSlideImage({ inputPath: sampleSrc, outputPath: sampleSrc, aspectRatio: '1:1' })
+      ).rejects.toThrow(/overwrite/)
+
+      await expect(
+        cropSlideImage({ inputPath: sampleSrc, outputPath: outPath, width: 100000, height: 100000 })
+      ).rejects.toThrow(/between 16 and 4096/)
+
+      const cropped = await cropSlideImage({
+        inputPath: sampleSrc,
+        outputPath: outPath,
+        width: 400,
+        height: 400,
+        focus: 'smart',
+        format: 'png'
+      })
+      expect(cropped.ok).toBe(true)
+      expect(cropped.width).toBe(400)
+      expect(cropped.height).toBe(400)
+      expect(cropped.bytes).toBeGreaterThan(500)
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true })
+    }
   })
 })

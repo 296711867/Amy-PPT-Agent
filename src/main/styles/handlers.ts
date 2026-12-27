@@ -29,6 +29,7 @@ import {
   getFreshHtmlThumbnailPaths
 } from '../io/thumbnails/html-thumbnail-service'
 import { recommendStylesForTopic } from './recommendation'
+import { getRecommendedFontSchemeIdForStyle } from '@shared/font-schemes'
 
 const nanoidLower = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 12)
 const MAX_STYLE_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
@@ -174,6 +175,7 @@ export function registerStyleHandlers(ctx: IpcContext): void {
         editable: row.source !== 'builtin',
         version: row.version,
         styleCase: row.styleCase,
+        recommendedFontSchemeId: getRecommendedFontSchemeIdForStyle(row.style),
         packageDir: row.packageDir || '',
         favoriteAt: row.favoriteAt ?? null,
         previewPath,
@@ -207,6 +209,7 @@ export function registerStyleHandlers(ctx: IpcContext): void {
           editable: false,
           version: snapshot.version,
           styleCase: snapshot.styleCase,
+          recommendedFontSchemeId: getRecommendedFontSchemeIdForStyle(snapshot.styleKey),
           packageDir: snapshot.packageDir || '',
           favoriteAt: null,
           previewPath,

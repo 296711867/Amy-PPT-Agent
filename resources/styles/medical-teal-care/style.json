@@ -15,6 +15,7 @@
     "临床质控"
   ],
   "styleCase": "医疗/医药、护理汇报、医院管理、健康科普",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "modern-chinese",
+  "version": "2.1.0",
   "source": "builtin"
 }

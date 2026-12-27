@@ -1,11 +1,15 @@
 /** 配置域 IPC：设置、模型/图像模型配置、字体注册表、图像生成。 */
 import { getIpc, pickBrowserFiles, uploadBrowserFiles } from "./core"
 import type {
+  FontConverterCapabilities,
   FontListItem,
+  FontOptimizationMode,
+  FontOptimizationSummary,
   FontRegistryResponse,
   FontRole,
   FontScript,
   ModelConfig,
+  ScannedSystemFont,
   UploadFontPayload,
   UploadPrerequisitesResult
 } from "./types"
@@ -29,8 +33,33 @@ export const settingsIpc = {
   validateUploadPrerequisites: () =>
     getIpc().invoke('settings:validateUploadPrerequisites') as Promise<UploadPrerequisitesResult>,
   listFonts: () => getIpc().invoke('fonts:list') as Promise<FontRegistryResponse>,
+  getFontConverterInfo: () =>
+    getIpc().invoke('fonts:converterInfo') as Promise<FontConverterCapabilities>,
+  scanSystemFonts: (payload?: { query?: string; onlyCjkOrOpenSource?: boolean }) =>
+    getIpc().invoke('fonts:scanSystem', payload || {}) as Promise<{
+      disabled: boolean
+      items: ScannedSystemFont[]
+      capabilities: FontConverterCapabilities
+    }>,
+  importSystemFont: (payload: {
+    systemFontId: string
+    family?: string
+    optimizeMode?: FontOptimizationMode
+    category?: string
+    role?: FontRole[]
+    scripts?: FontScript[]
+  }) =>
+    getIpc().invoke('fonts:importSystemFont', payload) as Promise<{
+      success: true
+      font: FontListItem
+      optimization: FontOptimizationSummary
+    }>,
   uploadFont: (payload: UploadFontPayload) =>
-    getIpc().invoke('fonts:upload', payload) as Promise<{ success: true; font: FontListItem }>,
+    getIpc().invoke('fonts:upload', payload) as Promise<{
+      success: true
+      font: FontListItem
+      optimization?: FontOptimizationSummary
+    }>,
   updateFont: (payload: {
     id: string
     family?: string

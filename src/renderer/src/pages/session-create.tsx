@@ -27,6 +27,10 @@ import { uploadBrowserFiles } from '@renderer/lib/ipc/core'
 import { resolveStyleIdOrStableDefault } from '@renderer/lib/style-selection'
 import { FontSchemeSelector } from '../components/font/FontSchemeSelector'
 import {
+  getRecommendedFontSchemeIdForStyle,
+  hasRecommendedFontSchemeForStyle
+} from '@shared/font-schemes'
+import {
   normalizeAnimationPreferences,
   type AnimationPreferenceId,
   type FontSelection,
@@ -133,9 +137,11 @@ export function SessionCreatePage(): ReactElement {
   const [styleOptions, setStyleOptions] = useState<
     Array<{
       id: string
+      styleKey?: string
       label: string
       description: string
       styleCase?: string
+      recommendedFontSchemeId?: string
       thumbnailPath?: string | null
       previewPath?: string | null
       favoriteAt?: number | null
@@ -236,9 +242,11 @@ export function SessionCreatePage(): ReactElement {
         )
         const options = sorted.map((item) => ({
           id: item.id,
+          styleKey: item.styleKey,
           label: item.label,
           description: item.description,
           styleCase: item.styleCase,
+          recommendedFontSchemeId: item.recommendedFontSchemeId,
           thumbnailPath: item.thumbnailPath,
           previewPath: item.previewPath,
           favoriteAt: item.favoriteAt
@@ -968,7 +976,22 @@ export function SessionCreatePage(): ReactElement {
 
                 <section>
                   <label className="mb-2 block">{t('home.fontScheme')}</label>
-                  <FontSchemeSelector value={fontSelection} onChange={setFontSelection} compact />
+                  <FontSchemeSelector
+                    value={fontSelection}
+                    onChange={setFontSelection}
+                    compact
+                    recommendedSchemeId={(() => {
+                      if (styleMode !== 'preset' || !selectedStyleId) return undefined
+                      const activeStyle = styleOptions.find((o) => o.id === selectedStyleId)
+                      const key = activeStyle?.styleKey || selectedStyleId
+                      if (activeStyle?.recommendedFontSchemeId) {
+                        return activeStyle.recommendedFontSchemeId
+                      }
+                      return hasRecommendedFontSchemeForStyle(key)
+                        ? getRecommendedFontSchemeIdForStyle(key)
+                        : undefined
+                    })()}
+                  />
                 </section>
 
                 <section>

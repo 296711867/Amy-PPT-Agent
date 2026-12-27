@@ -58,6 +58,7 @@ export interface StyleListItem {
   editable?: boolean
   version?: string
   styleCase?: string
+  recommendedFontSchemeId?: string
   packageDir?: string
   favoriteAt?: number | null
   previewPath?: string | null
@@ -406,6 +407,7 @@ export interface UploadPrerequisitesResult {
 export type FontRole = 'title' | 'subtitle' | 'body'
 export type FontScript = 'latin' | 'cjk'
 export type FontSource = 'google' | 'uploaded' | 'system'
+export type FontOptimizationMode = 'auto' | 'woff2' | 'unicode-split' | 'raw'
 
 export interface FontFileEntry {
   file: string
@@ -414,6 +416,45 @@ export interface FontFileEntry {
   format?: 'woff2' | 'truetype' | 'opentype'
   size?: number
   sha256?: string
+  unicodeRange?: string
+}
+
+export interface FontOptimizationSummary {
+  strategy: 'raw' | 'woff2' | 'unicode-split'
+  originalTotalSize: number
+  optimizedTotalSize: number
+  savingsPercent: number
+  chunkCount: number
+  avgChunkSize: number
+  notice?: string
+}
+
+export interface FontConverterCapabilities {
+  woff2Available: boolean
+  unicodeSplitAvailable: boolean
+  pythonBin: string | null
+  fontToolsVersion: string | null
+  brotliVersion: string | null
+  cjkAutoSplitThresholdBytes: number
+}
+
+export interface ScannedSystemFont {
+  id: string
+  fileName: string
+  family: string
+  weight: number
+  style: 'normal' | 'italic'
+  ext: '.ttf' | '.otf' | '.woff2' | '.ttc'
+  size: number
+  sourceScope: 'windows-system' | 'windows-user' | 'os-system' | 'os-user'
+  scripts: FontScript[]
+  category: string
+  role: FontRole[]
+  importable: boolean
+  alreadyImported: boolean
+  recommendedMode: FontOptimizationMode
+  licenseTier: 'open-source' | 'system-local'
+  licenseHint: string
 }
 
 export interface FontListItem {
@@ -424,6 +465,12 @@ export interface FontListItem {
   role: FontRole[]
   scripts: FontScript[]
   files?: FontFileEntry[]
+  strategy?: 'raw' | 'woff2' | 'unicode-split'
+  originalTotalSize?: number
+  optimizedTotalSize?: number
+  chunkCount?: number
+  avgChunkSize?: number
+  notice?: string
   createdAt?: number
   updatedAt?: number
 }
@@ -444,5 +491,6 @@ export interface UploadFontPayload {
   category?: string
   role?: FontRole[]
   scripts?: FontScript[]
+  optimizeMode?: FontOptimizationMode
 }
 

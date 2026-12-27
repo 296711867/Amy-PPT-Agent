@@ -15,6 +15,7 @@
     "年度复盘"
   ],
   "styleCase": "商务汇报、项目汇报、业务增长、季度复盘",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "modern-chinese",
+  "version": "2.1.0",
   "source": "builtin"
 }

@@ -16,6 +16,7 @@
     "蓝白"
   ],
   "styleCase": "学术/科研、论文答辩、开题报告、科研结题",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "scholar-serif",
+  "version": "2.1.0",
   "source": "builtin"
 }

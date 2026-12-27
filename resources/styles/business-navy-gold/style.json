@@ -17,6 +17,7 @@
     "高管汇报"
   ],
   "styleCase": "商务汇报、工作汇报、年度总结、战略复盘",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "editorial-publishing",
+  "version": "2.1.0",
   "source": "builtin"
 }

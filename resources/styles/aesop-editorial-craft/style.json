@@ -16,6 +16,7 @@
     "消费研究"
   ],
   "styleCase": "商务汇报、品牌洞察、用户研究、人文消费",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "editorial-publishing",
+  "version": "2.1.0",
   "source": "builtin"
 }

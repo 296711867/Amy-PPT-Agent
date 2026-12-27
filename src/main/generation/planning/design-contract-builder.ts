@@ -20,6 +20,11 @@ import {
   buildAvailableFontsForPrompt,
   type AvailableFont
 } from '../../presentation/fonts/font-registry'
+import {
+  getBuiltInFontSchemeById,
+  hasRecommendedFontSchemeForStyle,
+  resolveEffectiveFontSchemeForStyle
+} from '@shared/font-schemes'
 import { normalizeDesignContract, parseModelJson } from './model-response'
 
 type AppLocale = 'zh' | 'en'
@@ -44,9 +49,9 @@ const buildDesignContractRetryUserPrompt = (userPrompt: string, previousError: s
     'Design contract retry requirement:',
     `- The previous design contract response failed validation: ${previousError}`,
     '- Retry now and return only a raw JSON object. Do not wrap it in Markdown. Do not add explanations.',
-    '- Use exactly these fields: theme, background, palette, titleStyle, layoutMotif, chartStyle, shapeLanguage, titleFont, bodyFont.',
+    '- Use exactly these fields: theme, background, palette, titleStyle, layoutMotif, chartStyle, shapeLanguage, titleFont, subtitleFont, bodyFont.',
     '- palette must be an array with 3-6 color strings.',
-    '- titleFont and bodyFont must be exact family values from availableFonts in the original system prompt.',
+    '- titleFont, subtitleFont, and bodyFont must be exact family values from availableFonts in the original system prompt.',
     '- titleStyle must follow explicit typography targets in the original style specification when supplied. Otherwise use text-4xl or text-5xl. Do not exceed 88px unless the user explicitly requested oversized typography.'
   ].join('\n')
 
@@ -105,15 +110,55 @@ export const buildDesignContractWithLLM = async (args: {
   )
   const totalPages = Math.max(1, args.totalPages)
   const availableFonts: AvailableFont[] = await buildAvailableFontsForPrompt()
-  const requestedFontPair = resolveFontPair(args.fontSelection)
+  const availableByFamily = new Map(availableFonts.map((f) => [f.family, f]))
+  const availableFamilySet = new Set(availableByFamily.keys())
+  const languageHint = detectFontLanguageHint(
+    [args.topic || '', args.userMessage || '', args.styleSkillPrompt || ''].join('\n')
+  )
+  let requestedFontPair = resolveFontPair(args.fontSelection)
+  const effectiveStyleKey = args.styleKey || args.styleId
+  if (!requestedFontPair && hasRecommendedFontSchemeForStyle(effectiveStyleKey)) {
+    // Deterministic auto-match for bundled curated styles:
+    // user explicit selection > available style recommended scheme > open-source fallback > modern-chinese.
+    // Custom user styles without a built-in mapping retain full LLM/SKILL.md autonomy.
+    let resolvedScheme = resolveEffectiveFontSchemeForStyle({
+      styleKey: effectiveStyleKey,
+      availableFamilies: availableFamilySet
+    })
+    const titleMeta = availableByFamily.get(resolvedScheme.title.family)
+    const bodyMeta = availableByFamily.get(resolvedScheme.body.family)
+    if (languageHint === 'latin' && titleMeta && !titleMeta.scripts.includes('latin')) {
+      const latinSafe = getBuiltInFontSchemeById('international-tech')
+      if (
+        latinSafe &&
+        availableFamilySet.has(latinSafe.title.family) &&
+        availableFamilySet.has(latinSafe.subtitle.family) &&
+        availableFamilySet.has(latinSafe.body.family)
+      ) {
+        resolvedScheme = latinSafe
+      }
+    } else if (languageHint === 'cjk' && bodyMeta && !bodyMeta.scripts.includes('cjk')) {
+      const cjkSafe = getBuiltInFontSchemeById('modern-chinese')
+      if (
+        cjkSafe &&
+        availableFamilySet.has(cjkSafe.title.family) &&
+        availableFamilySet.has(cjkSafe.subtitle.family) &&
+        availableFamilySet.has(cjkSafe.body.family)
+      ) {
+        resolvedScheme = cjkSafe
+      }
+    }
+    requestedFontPair = {
+      titleFont: resolvedScheme.title.family,
+      subtitleFont: resolvedScheme.subtitle.family,
+      bodyFont: resolvedScheme.body.family
+    }
+  }
   if (requestedFontPair) {
     await assertFontFamilyAvailable(requestedFontPair.titleFont, 'titleFont')
     await assertFontFamilyAvailable(requestedFontPair.subtitleFont, 'subtitleFont')
     await assertFontFamilyAvailable(requestedFontPair.bodyFont, 'bodyFont')
   }
-  const languageHint = detectFontLanguageHint(
-    [args.topic || '', args.userMessage || '', args.styleSkillPrompt || ''].join('\n')
-  )
   const systemPrompt = buildDesignContractSystemPrompt({
     styleSkill: [
       sanitizeStyleSkillPrompt(args.styleSkillPrompt, args.layoutRules),
@@ -181,13 +226,14 @@ export const buildDesignContractWithLLM = async (args: {
         throw new Error(
           uiText(
             args.appLocale,
-            `LLM design_contract 字体与用户选择不一致：titleFont=${contract.titleFont}, bodyFont=${contract.bodyFont}`,
-            `LLM design_contract fonts do not match the user selection: titleFont=${contract.titleFont}, bodyFont=${contract.bodyFont}`
+            `LLM design_contract 字体与用户选择不一致：titleFont=${contract.titleFont}, subtitleFont=${contract.subtitleFont}, bodyFont=${contract.bodyFont}`,
+            `LLM design_contract fonts do not match the user selection: titleFont=${contract.titleFont}, subtitleFont=${contract.subtitleFont}, bodyFont=${contract.bodyFont}`
           )
         )
       }
     }
     await assertFontFamilyAvailable(contract.titleFont, 'titleFont')
+    await assertFontFamilyAvailable(contract.subtitleFont, 'subtitleFont')
     await assertFontFamilyAvailable(contract.bodyFont, 'bodyFont')
     return contract
   }

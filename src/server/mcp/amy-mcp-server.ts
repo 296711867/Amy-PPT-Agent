@@ -20,8 +20,15 @@ import {
   renderAndAuditSlide,
   resolveMcpSlideSize,
   wrapCustomSlideHtml,
+  type CustomDeckImageAsset,
   type CustomSlideInput
 } from './slide-builder'
+import {
+  cropSlideImage,
+  downloadPublicImageSafe,
+  type ImageCropFocus
+} from './image-tools'
+import { STYLE_RECOMMENDED_FONT_SCHEMES } from '@shared/font-schemes'
 
 export interface AmyRpcClient {
   invoke: <T = unknown>(channel: string, ...args: unknown[]) => Promise<T>
@@ -594,6 +601,25 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
           description:
             'Run Amy-PPT Unified Anti-Habit & Quality Validator before importing (default true). If any slide fails with error-severity violations, returns actionable fix instructions so you can self-correct.'
         },
+        assets: {
+          type: 'array',
+          description:
+            'Optional local image assets (e.g., cropped via amy_crop_image or generated visuals) to pack into ./assets/images/<fileName> inside the deck archive.',
+          items: {
+            type: 'object',
+            required: ['fileName', 'sourcePath'],
+            properties: {
+              fileName: {
+                type: 'string',
+                description: 'Single-segment file name referenced in HTML as ./assets/images/<fileName>.'
+              },
+              sourcePath: {
+                type: 'string',
+                description: 'Absolute local path to the image file.'
+              }
+            }
+          }
+        },
         slides: {
           type: 'array',
           minItems: 1,
@@ -628,6 +654,9 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
       if (!title) return errorResult('`title` is required.')
       if (!Array.isArray(args.slides) || args.slides.length === 0) {
         return errorResult('`slides` must be a non-empty array of { title, html } objects.')
+      }
+      if (args.slides.length > 60) {
+        return errorResult('`slides` cannot exceed 60 slides per deck.')
       }
 
       const slideSize = resolveMcpSlideSize(
@@ -696,6 +725,26 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         )
       }
 
+      const assets: CustomDeckImageAsset[] = []
+      if (args.assets !== undefined) {
+        if (!Array.isArray(args.assets)) {
+          return errorResult('`assets` must be an array of { fileName, sourcePath } objects.')
+        }
+        const safeNameRe = /^[a-zA-Z0-9._-]{1,80}$/
+        for (const item of args.assets) {
+          const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : null
+          const fileName = rec && typeof rec.fileName === 'string' ? rec.fileName.trim() : ''
+          const sourcePath = rec && typeof rec.sourcePath === 'string' ? rec.sourcePath.trim() : ''
+          if (!fileName || !safeNameRe.test(fileName) || fileName === '.' || fileName === '..' || fileName.includes('..')) {
+            return errorResult(`Invalid asset fileName: "${fileName}". Use a plain filename like "hero.jpg".`)
+          }
+          if (!sourcePath || sourcePath.includes('\0')) {
+            return errorResult(`Invalid asset sourcePath for "${fileName}".`)
+          }
+          assets.push({ fileName, sourcePath })
+        }
+      }
+
       // Ensure style catalog is ready before session:importFile
       await waitForStylesAvailable(client)
 
@@ -703,7 +752,8 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         title,
         slides: wrappedSlides,
         slideSize,
-        resourcesRoot: getResourcesRoot()
+        resourcesRoot: getResourcesRoot(),
+        assets
       })
       const tempZipPath = path.join(os.tmpdir(), `amy-ppt-mcp-${nanoid(10)}.zip`)
       fs.writeFileSync(tempZipPath, zipBuf)
@@ -957,6 +1007,8 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
           audit.bottomClutter.length > 0 ||
           audit.outOfBounds.length > 0 ||
           audit.brokenImages.length > 0 ||
+          audit.distortedImages.length > 0 ||
+          audit.hasEmoji ||
           audit.consoleErrors.length > 0 ||
           audit.pageErrors.length > 0
 
@@ -1024,10 +1076,18 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
       const sessionId = typeof args.sessionId === 'string' ? args.sessionId.trim() : ''
       if (!sessionId) return errorResult('`sessionId` is required.')
 
-      const format =
-        args.format === 'pptx-image' || args.format === 'pdf' || args.format === 'html-zip'
-          ? args.format
-          : 'pptx'
+      const rawFormat = args.format === undefined ? 'pptx' : args.format
+      if (
+        rawFormat !== 'pptx' &&
+        rawFormat !== 'pptx-image' &&
+        rawFormat !== 'pdf' &&
+        rawFormat !== 'html-zip'
+      ) {
+        return errorResult(
+          `Invalid export format "${String(rawFormat)}". Allowed: pptx, pptx-image, pdf, html-zip.`
+        )
+      }
+      const format = rawFormat
 
       const t0 = Date.now()
       let expRes: {
@@ -1069,7 +1129,9 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         }
         finalPath = resolvedTarget
         fs.mkdirSync(path.dirname(finalPath), { recursive: true })
-        fs.copyFileSync(exportedPath, finalPath)
+        if (path.resolve(exportedPath).toLowerCase() !== finalPath.toLowerCase()) {
+          fs.copyFileSync(exportedPath, finalPath)
+        }
       }
 
       const bytes = fs.statSync(finalPath).size
@@ -1107,6 +1169,263 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
       if (!sessionId) return errorResult('`sessionId` is required.')
       const res = await client.invoke('session:delete', sessionId)
       return jsonText({ deleted: true, sessionId, result: res })
+    }
+  })
+
+  // ============================================================================
+  // TOOL 11: amy_search_web_images (Open-License Web Image Search + Safe Download)
+  // ============================================================================
+  server.registerTool({
+    name: 'amy_search_web_images',
+    description:
+      'Search open-licensed web photography (Openverse + Wikimedia Commons) for slide illustrations, and optionally download a selected HTTPS image safely into a local directory with SSRF private-IP blocking and magic-byte validation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Search keywords (English keywords yield higher open-stock recall, e.g. "humanoid robot factory").'
+        },
+        orientation: {
+          type: 'string',
+          enum: ['landscape', 'portrait', 'square', 'any'],
+          description: 'Preferred image orientation (default "landscape").'
+        },
+        strictNoAttribution: {
+          type: 'boolean',
+          description: 'If true, only return CC0 / Public Domain images requiring zero attribution.'
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 16,
+          description: 'Max candidates to return (default 8).'
+        },
+        downloadUrl: {
+          type: 'string',
+          description: 'Optional public HTTPS image URL to safely download and validate locally.'
+        },
+        outputDir: {
+          type: 'string',
+          description: 'Destination directory when downloadUrl is provided (defaults to temp dir).'
+        },
+        fileStem: {
+          type: 'string',
+          description: 'Optional sanitized filename stem when downloading.'
+        }
+      }
+    },
+    handler: async (args) => {
+      const downloadUrl = typeof args.downloadUrl === 'string' ? args.downloadUrl.trim() : ''
+      if (downloadUrl) {
+        const targetDir =
+          typeof args.outputDir === 'string' && args.outputDir.trim()
+            ? path.resolve(args.outputDir.trim())
+            : path.join(getWebExportsRoot(), 'mcp-images')
+        if (targetDir.includes('\0')) return errorResult('Invalid outputDir.')
+        const downloaded = await downloadPublicImageSafe({
+          url: downloadUrl,
+          outputDir: targetDir,
+          fileStem: typeof args.fileStem === 'string' ? args.fileStem : undefined
+        })
+        return jsonText({
+          downloaded: true,
+          ...downloaded,
+          nextRecommendedStep:
+            'Call amy_crop_image to fit this downloaded image cleanly to your slide slot aspect ratio before embedding.'
+        })
+      }
+
+      const query = typeof args.query === 'string' ? args.query.trim() : ''
+      if (!query) return errorResult('Provide `query` to search or `downloadUrl` to download.')
+
+      const res = await client.invoke<{ candidates?: unknown[] }>('images:searchOpenStock', {
+        query,
+        orientation: typeof args.orientation === 'string' ? args.orientation : 'landscape',
+        strictNoAttribution: Boolean(args.strictNoAttribution),
+        limit: Math.max(1, Math.min(16, Number(args.limit) || 8))
+      })
+      const candidates = Array.isArray(res?.candidates) ? res.candidates : []
+      return jsonText({
+        query,
+        count: candidates.length,
+        candidates
+      })
+    }
+  })
+
+  // ============================================================================
+  // TOOL 12: amy_crop_image (Smart Saliency / Aspect-Ratio / Panel Cropper)
+  // ============================================================================
+  server.registerTool({
+    name: 'amy_crop_image',
+    description:
+      'Smart-crop, trim borders, panel-slice (via normalized cropBox), or resize an image to match an exact PPT slide slot aspect ratio with EXIF correction and zero distortion. Optionally copies directly into a session assets/images/ folder.',
+    inputSchema: {
+      type: 'object',
+      required: ['inputPath', 'outputPath'],
+      properties: {
+        inputPath: { type: 'string', description: 'Absolute path to source PNG/JPG/WebP image.' },
+        outputPath: {
+          type: 'string',
+          description: 'Absolute destination path (must differ from inputPath; source is never overwritten).'
+        },
+        aspectRatio: {
+          type: 'string',
+          description: 'Target aspect ratio such as "16:9", "4:3", "1:1", "3:4", "21:9".'
+        },
+        width: { type: 'integer', minimum: 16, maximum: 4096, description: 'Optional exact output width in px.' },
+        height: { type: 'integer', minimum: 16, maximum: 4096, description: 'Optional exact output height in px.' },
+        maxWidth: { type: 'integer', minimum: 64, maximum: 4096, description: 'Optional max output width clamp.' },
+        focus: {
+          type: 'string',
+          enum: ['smart', 'center', 'top', 'bottom', 'left', 'right'],
+          description: 'Crop anchor strategy (default "smart" — edge saliency focal center).'
+        },
+        cropBox: {
+          type: 'object',
+          description: 'Optional normalized region { x, y, width, height } in [0..1] to slice a sub-panel before fitting.',
+          properties: {
+            x: { type: 'number', minimum: 0, maximum: 0.99 },
+            y: { type: 'number', minimum: 0, maximum: 0.99 },
+            width: { type: 'number', minimum: 0.01, maximum: 1 },
+            height: { type: 'number', minimum: 0.01, maximum: 1 }
+          },
+          required: ['x', 'y', 'width', 'height']
+        },
+        autoTrim: { type: 'boolean', description: 'Trim uniform solid margins before cropping.' },
+        format: { type: 'string', enum: ['png', 'webp', 'jpeg'], description: 'Output format override.' },
+        quality: { type: 'integer', minimum: 50, maximum: 98, description: 'Compression quality for webp/jpeg.' },
+        sessionId: {
+          type: 'string',
+          description: 'Optional Amy-PPT session ID to also copy the cropped image into its assets/images/ folder.'
+        }
+      }
+    },
+    handler: async (args) => {
+      const inputPath = typeof args.inputPath === 'string' ? args.inputPath.trim() : ''
+      const outputPath = typeof args.outputPath === 'string' ? args.outputPath.trim() : ''
+      if (!inputPath || !outputPath) {
+        return errorResult('Both `inputPath` and `outputPath` are required.')
+      }
+
+      let cropBox: { x: number; y: number; width: number; height: number } | undefined
+      if (args.cropBox !== undefined) {
+        if (!args.cropBox || typeof args.cropBox !== 'object') {
+          return errorResult('`cropBox` must be an object with numeric { x, y, width, height }.')
+        }
+        const rawBox = args.cropBox as Record<string, unknown>
+        if (
+          typeof rawBox.x !== 'number' ||
+          typeof rawBox.y !== 'number' ||
+          typeof rawBox.width !== 'number' ||
+          typeof rawBox.height !== 'number' ||
+          !Number.isFinite(rawBox.x) ||
+          !Number.isFinite(rawBox.y) ||
+          !Number.isFinite(rawBox.width) ||
+          !Number.isFinite(rawBox.height)
+        ) {
+          return errorResult('`cropBox` requires finite numeric x, y, width, height in [0..1].')
+        }
+        cropBox = { x: rawBox.x, y: rawBox.y, width: rawBox.width, height: rawBox.height }
+      }
+
+      const allowedFocus = new Set<ImageCropFocus>(['smart', 'center', 'top', 'bottom', 'left', 'right'])
+      let focus: ImageCropFocus = 'smart'
+      if (args.focus !== undefined) {
+        if (typeof args.focus !== 'string' || !allowedFocus.has(args.focus as ImageCropFocus)) {
+          return errorResult(`Invalid focus "${String(args.focus)}". Allowed: smart, center, top, bottom, left, right.`)
+        }
+        focus = args.focus as ImageCropFocus
+      }
+
+      let format: 'png' | 'webp' | 'jpeg' | undefined
+      if (args.format !== undefined) {
+        if (args.format !== 'png' && args.format !== 'webp' && args.format !== 'jpeg') {
+          return errorResult(`Invalid format "${String(args.format)}". Allowed: png, webp, jpeg.`)
+        }
+        format = args.format
+      }
+
+      const parseStrictNumber = (val: unknown, name: string): number | undefined => {
+        if (val === undefined) return undefined
+        if (typeof val !== 'number' || !Number.isFinite(val)) {
+          throw new Error(`\`${name}\` must be a finite number.`)
+        }
+        return val
+      }
+
+      const result = await cropSlideImage({
+        inputPath,
+        outputPath,
+        aspectRatio: typeof args.aspectRatio === 'string' ? args.aspectRatio : undefined,
+        width: parseStrictNumber(args.width, 'width'),
+        height: parseStrictNumber(args.height, 'height'),
+        maxWidth: parseStrictNumber(args.maxWidth, 'maxWidth'),
+        focus,
+        cropBox,
+        autoTrim: Boolean(args.autoTrim),
+        format,
+        quality: parseStrictNumber(args.quality, 'quality')
+      })
+
+      let sessionRelativePath: string | undefined
+      const sessionId = typeof args.sessionId === 'string' ? args.sessionId.trim() : ''
+      if (sessionId) {
+        const detail = await client.invoke<SessionDetailRecord>('session:get', sessionId)
+        const projectDir = detail?.session?.projectDir
+        if (!projectDir || !fs.existsSync(projectDir)) {
+          return errorResult(`Session "${sessionId}" has no writable project directory.`)
+        }
+        const imagesDir = path.join(projectDir, 'assets', 'images')
+        fs.mkdirSync(imagesDir, { recursive: true })
+        const fileName = path.basename(result.outputPath)
+        const destPath = path.join(imagesDir, fileName)
+        if (path.resolve(result.outputPath).toLowerCase() !== path.resolve(destPath).toLowerCase()) {
+          fs.copyFileSync(result.outputPath, destPath)
+        }
+        sessionRelativePath = `./assets/images/${fileName}`
+      }
+
+      return jsonText({
+        ...result,
+        ...(sessionRelativePath ? { sessionRelativePath } : {})
+      })
+    }
+  })
+
+  // ============================================================================
+  // TOOL 13: amy_list_font_schemes (12 Curated Open-Source/Local Font Pairings)
+  // ============================================================================
+  server.registerTool({
+    name: 'amy_list_font_schemes',
+    description:
+      'List all 12 curated open-source & local font pairing schemes (Noto Sans/Serif SC, ZCOOL XiaoWei, Ma Shan Zheng, HarmonyOS Sans SC, Space Grotesk, Inter, etc.), their host availability, converter capabilities, and 40-style font recommendations.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        styleKey: {
+          type: 'string',
+          description: 'Optional curated style key to look up its recommended font scheme.'
+        }
+      }
+    },
+    handler: async (args) => {
+      const [schemesRes, converterInfo] = await Promise.all([
+        client.invoke<{ items?: unknown[] }>('fonts:listSchemes').catch(() => ({ items: [] })),
+        client.invoke('fonts:converterInfo').catch(() => null)
+      ])
+      const styleKey = typeof args.styleKey === 'string' ? args.styleKey.trim().toLowerCase() : ''
+      const recommendedSchemeId = styleKey
+        ? Object.hasOwn(STYLE_RECOMMENDED_FONT_SCHEMES, styleKey)
+          ? STYLE_RECOMMENDED_FONT_SCHEMES[styleKey]
+          : 'modern-chinese'
+        : undefined
+      return jsonText({
+        schemes: Array.isArray(schemesRes?.items) ? schemesRes.items : [],
+        ...(recommendedSchemeId ? { styleKey, recommendedSchemeId } : {}),
+        converterCapabilities: converterInfo
+      })
     }
   })
 
@@ -1162,7 +1481,7 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
   })
 
   // ============================================================================
-  // MCP PROMPTS (2 Reusable High-Craft Workflows)
+  // MCP PROMPTS (3 Reusable High-Craft Workflows)
   // ============================================================================
   server.registerPrompt({
     name: 'design-custom-ppt',
@@ -1221,6 +1540,41 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         }
       ]
     })
+  })
+
+  server.registerPrompt({
+    name: 'multi-agent-ppt-pipeline',
+    description:
+      'Full Multi-Agent Orchestration Blueprint (Research + Web/AI Image Gen + Smart Crop + Custom Deck Build + Multimodal Chromium QA by GLM/Astra/Subagent + Editable PPTX Export).',
+    arguments: [
+      { name: 'topic', description: 'Presentation topic.', required: true },
+      { name: 'paletteDirection', description: 'Color & visual theme (e.g., Electric Sapphire Blue).', required: false },
+      { name: 'pageCount', description: 'Number of slides (default 8).', required: false }
+    ],
+    render: (args) => {
+      const topic = args.topic || 'Embodied AI'
+      const palette = args.paletteDirection || 'Deep Electric Sapphire Blue'
+      const pageCount = args.pageCount || '8'
+      return {
+        description: `Orchestrate a multi-agent ${pageCount}-slide "${topic}" deck (${palette}) end-to-end via Amy-PPT MCP.`,
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Run the full Amy-PPT Multi-Agent Production Pipeline for "${topic}" (${pageCount} slides, aesthetic: "${palette}"):`,
+                'Stage 1 [Research & Typography]: Gather up-to-date factual data; read `amy://guide/design-contract`, call `amy_rules({ action: "get" })`, and call `amy_list_font_schemes()` to select a 100%-available open-source/local pairing.',
+                'Stage 2 [Visual Asset Sourcing & Smart Cropping]: Generate bespoke hero/concept visuals (or call `amy_search_web_images` to fetch open-licensed photos), then run `amy_crop_image` on EVERY image to match exact slide-slot aspect ratios (zero distortion, zero source overwrite).',
+                'Stage 3 [Co-Design & Build]: Author differentiated, non-repeating 1600×900 slides (HUD corner brackets, Chart.js gradient charts, clean tables, inline SVG diagrams, cropped studio visuals) and pack them with `amy_create_custom_deck({ title, slides, assets })`.',
+                'Stage 4 [Multimodal Multi-Agent Visual QA]: Call `amy_render_preview({ sessionId, includeImages: true })` to capture real Chromium PNGs + overflow/font/distortion/anti-habit audit; dispatch parallel reviewers (e.g., GLM + Astra + Strict QA Subagent) to critique every slide image, patch defects via `amy_update_slide`, and re-render until `allClean === true`.',
+                'Stage 5 [Export & Verify]: Export editable PowerPoint via `amy_export_deck({ sessionId, format: "pptx" })` and inspect `ooxmlVerification` + `warnings`.'
+              ].join('\n')
+            }
+          }
+        ]
+      }
+    }
   })
 
   return server

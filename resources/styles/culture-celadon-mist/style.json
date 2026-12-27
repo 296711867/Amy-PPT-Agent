@@ -16,6 +16,7 @@
     "文化课程"
   ],
   "styleCase": "文化/文旅、文旅宣传、东方美学、文化课程",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "editorial-publishing",
+  "version": "2.1.0",
   "source": "builtin"
 }

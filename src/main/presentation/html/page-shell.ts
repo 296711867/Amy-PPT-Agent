@@ -6,7 +6,7 @@ export const buildBasePageStyleTag = (input: SlideSizePreset): string => {
   return `<style id="ppt-page-guard-style">
   :root {
     --ppt-page-bg: #ffffff;
-    --ppt-system-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    --ppt-system-sans: system-ui, -apple-system, BlinkMacSystemFont, "HarmonyOS Sans SC", "PingFang SC", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
     --ppt-slide-width: ${slideSize.width}px;
     --ppt-slide-height: ${slideSize.height}px;
   }

@@ -17,6 +17,7 @@
     "方案提案"
   ],
   "styleCase": "商务汇报、项目汇报、方案提案、管理复盘",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "modern-chinese",
+  "version": "2.1.0",
   "source": "builtin"
 }

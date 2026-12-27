@@ -15,6 +15,7 @@
     "年度庆典"
   ],
   "styleCase": "创意视觉、企业年会、表彰盛典、周年庆典",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "poster-impact",
+  "version": "2.1.0",
   "source": "builtin"
 }

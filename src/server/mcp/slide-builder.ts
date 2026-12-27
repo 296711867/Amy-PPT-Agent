@@ -10,6 +10,7 @@ import {
 } from '@main/presentation/html/page-quality-validator'
 import { escapeHtml } from '@main/presentation/html/escape'
 import { withRenderPage } from '../renderer/chromium'
+import { detectImageBufferFormat } from './image-tools'
 
 export interface CustomSlideInput {
   title: string
@@ -37,6 +38,9 @@ export interface RenderedSlideAudit {
   canvasCount: number
   svgCount: number
   brokenImages: string[]
+  distortedImages: Array<{ src: string; naturalRatio: number; renderedRatio: number; distortionPct: number }>
+  clippedImages: Array<{ src: string; objectFit: string; naturalRatio: number; renderedRatio: number; ratioMismatch: number }>
+  orphanLines: Array<{ text: string; tailChars: number }>
   hasEmoji: boolean
   navigationError: string | null
   consoleErrors: string[]
@@ -83,20 +87,33 @@ export function safeJsonForScriptTag(value: unknown): string {
     .replace(/\u2029/g, '\\u2029')
 }
 
-/** Sanitize external remote scripts, stylesheets, iframes, and inline event handlers while keeping local Chart.js scripts intact. */
+/** Sanitize external remote scripts, stylesheets, base/meta-refresh redirects, iframes, and inline event handlers. */
 function stripUnsafeRemoteResources(html: string, isFullDoc: boolean): string {
   const $ = cheerio.load(html, { scriptingEnabled: false }, isFullDoc)
+  const unsafeUrlRe = /^(?:https?:|\/\/|data:|javascript:|file:|blob:|\\\\)/i
+  $('base').remove()
+  $('meta[http-equiv]').each((_i, el) => {
+    const equiv = ($(el).attr('http-equiv') || '').trim().toLowerCase()
+    if (equiv === 'refresh') $(el).remove()
+  })
   $('script[src]').each((_i, el) => {
     const src = ($(el).attr('src') || '').trim()
-    if (/^(?:https?:|\/\/|data:|javascript:)/i.test(src)) {
+    if (unsafeUrlRe.test(src)) {
       $(el).remove()
     }
   })
   $('link[href]').each((_i, el) => {
     const href = ($(el).attr('href') || '').trim()
-    if (/^(?:https?:|\/\/|data:|javascript:)/i.test(href)) {
+    if (unsafeUrlRe.test(href)) {
       $(el).remove()
     }
+  })
+  $('style').each((_i, el) => {
+    const css = $(el).html() || ''
+    const cleaned = css
+      .replace(/@import\s+(?:url\(\s*)?['"]?(?:https?:|\/\/|file:|data:)[^;)]*\)?['"]?[^;]*;?/gi, '')
+      .replace(/url\(\s*['"]?(?:https?:|\/\/|file:|javascript:)[^)]*\)/gi, 'none')
+    if (cleaned !== css) $(el).html(cleaned)
   })
   $('iframe, object, embed').remove()
   $('*').each((_i, el) => {
@@ -272,12 +289,18 @@ export function checkCustomSlideQuality(args: {
   }
 }
 
-/** Build an Amy-PPT importable zip archive from wrapped slides + offline runtime assets. */
+export interface CustomDeckImageAsset {
+  fileName: string
+  sourcePath: string
+}
+
+/** Build an Amy-PPT importable zip archive from wrapped slides, optional local images, and offline runtime assets. */
 export function buildCustomDeckZipBuffer(args: {
   title: string
   slides: Array<{ pageNumber: number; pageId: string; title: string; html: string }>
   slideSize: SlideSizePreset
   resourcesRoot: string
+  assets?: CustomDeckImageAsset[]
 }): Buffer {
   const { title, slides, slideSize, resourcesRoot } = args
   const safeDeckTitle = escapeHtml(title || 'Amy-PPT Deck')
@@ -367,6 +390,48 @@ export function buildCustomDeckZipBuffer(args: {
     const assetPath = path.join(resourcesRoot, assetName)
     if (fs.existsSync(assetPath)) {
       entries[`assets/${assetName}`] = new Uint8Array(fs.readFileSync(assetPath))
+    }
+  }
+  const MAX_DECK_ASSET_BYTES = 15 * 1024 * 1024
+  const SAFE_ASSET_NAME_RE = /^[a-zA-Z0-9._-]{1,80}$/
+  if (Array.isArray(args.assets)) {
+    for (const asset of args.assets) {
+      const rawName = String(asset.fileName || '').trim()
+      if (
+        !rawName ||
+        !SAFE_ASSET_NAME_RE.test(rawName) ||
+        rawName === '.' ||
+        rawName === '..' ||
+        rawName.includes('..')
+      ) {
+        throw new Error(`Invalid deck image asset fileName: "${rawName}"`)
+      }
+      if (!asset.sourcePath || asset.sourcePath.includes('\0')) {
+        throw new Error(`Invalid sourcePath for deck image asset: "${rawName}"`)
+      }
+      const resolvedSrc = path.resolve(asset.sourcePath)
+      let st: fs.Stats
+      try {
+        st = fs.lstatSync(resolvedSrc)
+      } catch {
+        throw new Error(`Deck image asset not found: ${resolvedSrc}`)
+      }
+      if (st.isSymbolicLink() || !st.isFile()) {
+        throw new Error(`Deck image asset must be a regular non-symlink file: ${rawName}`)
+      }
+      if (st.size <= 0 || st.size > MAX_DECK_ASSET_BYTES) {
+        throw new Error(`Deck image asset "${rawName}" exceeds 15MB limit or is empty.`)
+      }
+      const buf = fs.readFileSync(resolvedSrc)
+      const isSvg =
+        rawName.toLowerCase().endsWith('.svg') &&
+        /<svg[\s>]/i.test(buf.subarray(0, 512).toString('utf8'))
+      if (!isSvg && !detectImageBufferFormat(buf)) {
+        throw new Error(
+          `Deck image asset "${rawName}" is not a valid PNG, JPEG, WebP, GIF, or SVG image.`
+        )
+      }
+      entries[`assets/images/${rawName}`] = new Uint8Array(buf)
     }
   }
   return Buffer.from(zipSync(entries))
@@ -477,14 +542,95 @@ export async function renderAndAuditSlide(args: {
           }
 
           const brokenImages: string[] = []
+          const distortedImages: Array<{
+            src: string
+            naturalRatio: number
+            renderedRatio: number
+            distortionPct: number
+          }> = []
+          const clippedImages: Array<{
+            src: string
+            objectFit: string
+            naturalRatio: number
+            renderedRatio: number
+            ratioMismatch: number
+          }> = []
           for (const img of Array.from(document.querySelectorAll('img'))) {
-            if (!img.complete || img.naturalWidth === 0) {
-              brokenImages.push(img.getAttribute('src') || '(empty)')
+            const src = img.getAttribute('src') || '(empty)'
+            if (!img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) {
+              brokenImages.push(src)
+              continue
+            }
+            const st = getComputedStyle(img)
+            const r = img.getBoundingClientRect()
+            if (r.width > 10 && r.height > 10) {
+              const natRatio = img.naturalWidth / img.naturalHeight
+              const renRatio = r.width / r.height
+              const ratioFactor = Math.max(natRatio / renRatio, renRatio / natRatio)
+              const distortion = ratioFactor - 1
+              // Only object-fit: fill stretches aspect ratio; none/scale-down preserve native aspect ratio
+              if (st.objectFit === 'fill' && distortion > 0.12) {
+                distortedImages.push({
+                  src: src.slice(0, 80),
+                  naturalRatio: Math.round(natRatio * 100) / 100,
+                  renderedRatio: Math.round(renRatio * 100) / 100,
+                  distortionPct: Math.round(distortion * 100)
+                })
+              } else if (
+                (st.objectFit === 'cover' || st.objectFit === 'contain') &&
+                ratioFactor > 1.55
+              ) {
+                clippedImages.push({
+                  src: src.slice(0, 80),
+                  objectFit: st.objectFit,
+                  naturalRatio: Math.round(natRatio * 100) / 100,
+                  renderedRatio: Math.round(renRatio * 100) / 100,
+                  ratioMismatch: Math.round(ratioFactor * 100) / 100
+                })
+              }
             }
           }
+
+          // Advisory Chinese widow/orphan last-line detection via Range.getClientRects()
+          const orphanLines: Array<{ text: string; tailChars: number }> = []
+          for (const el of Array.from(document.querySelectorAll('p, li, div, span'))) {
+            if (el.children.length > 0) continue
+            const rawText = (el.textContent || '').trim()
+            if (rawText.length < 10 || !/[\u4e00-\u9fff]/.test(rawText)) continue
+            const st = getComputedStyle(el)
+            if (st.display === 'none' || st.visibility === 'hidden') continue
+            const textNode = Array.from(el.childNodes).find((n) => n.nodeType === Node.TEXT_NODE)
+            if (!textNode) continue
+            const fullRange = document.createRange()
+            fullRange.selectNodeContents(textNode)
+            const rects = Array.from(fullRange.getClientRects()).filter((rr) => rr.width > 1 && rr.height > 1)
+            const uniqueLines = new Set(rects.map((rr) => Math.round(rr.top / 4)))
+            if (uniqueLines.size < 2) continue
+            // Measure how many non-punctuation characters sit on the final visual line
+            const str = textNode.nodeValue || ''
+            let lastLineChars = 0
+            const lastTop = Math.max(...rects.map((rr) => rr.top))
+            for (let idx = str.length - 1; idx >= 0; idx -= 1) {
+              const ch = str[idx]
+              if (/\s/.test(ch)) continue
+              const r1 = document.createRange()
+              r1.setStart(textNode, idx)
+              r1.setEnd(textNode, idx + 1)
+              const cr = r1.getBoundingClientRect()
+              if (Math.abs(cr.top - lastTop) <= 6) {
+                if (!/[，。！？、；：“”‘’（）().,!?;:]/.test(ch)) lastLineChars += 1
+              } else {
+                break
+              }
+            }
+            if (lastLineChars > 0 && lastLineChars <= 2) {
+              orphanLines.push({ text: rawText.slice(0, 48), tailChars: lastLineChars })
+            }
+          }
+
           const canvasCount = document.querySelectorAll('canvas').length
           const svgCount = document.querySelectorAll('svg').length
-          const hasEmoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(
+          const hasEmoji = /[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u.test(
             document.body.innerText || ''
           )
 
@@ -499,6 +645,9 @@ export async function renderAndAuditSlide(args: {
             canvasCount,
             svgCount,
             brokenImages,
+            distortedImages,
+            clippedImages,
+            orphanLines: orphanLines.slice(0, 10),
             hasEmoji
           }
         })

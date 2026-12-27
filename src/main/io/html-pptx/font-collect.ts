@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { readFileSync, statSync } from 'fs'
 import path from 'path'
 import log from '@server/logger'
@@ -23,6 +24,7 @@ type ProjectFontFace = {
 
 const EOT_HEADER_SIZE = 82
 const RESTRICTED_EMBEDDING = 0x0002
+const NO_SUBSETTING_EMBEDDING = 0x0100
 const BITMAP_ONLY_EMBEDDING = 0x0200
 
 const normalizeFontFace = (value: string): string => value.replace(/\s+/g, ' ').trim()
@@ -118,9 +120,16 @@ const resolveFontUrl = (url: string, htmlPath: string, projectDir: string): stri
   const source = url.trim().replace(/^['"]|['"]$/g, '')
   if (!source || /^(?:data:|https?:|local-asset:)/i.test(source)) return null
   const pathname = source.split(/[?#]/, 1)[0]
-  const candidatePath = path.resolve(path.dirname(htmlPath), decodeURIComponent(pathname))
+  let decodedPathname = pathname
+  try {
+    decodedPathname = decodeURIComponent(pathname)
+  } catch {
+    return null
+  }
+  const candidatePath = path.resolve(path.dirname(htmlPath), decodedPathname)
   if (!isProjectFontPath(candidatePath, projectDir)) return null
-  if (path.extname(candidatePath).toLowerCase() !== '.woff2') return null
+  const ext = path.extname(candidatePath).toLowerCase()
+  if (ext !== '.woff2' && ext !== '.ttf' && ext !== '.otf') return null
   try {
     return statSync(candidatePath).isFile() ? candidatePath : null
   } catch {
@@ -193,15 +202,15 @@ const sourceStyleFor = (style: EmbeddedFontStyle): 'normal' | 'italic' =>
 const resolveFontSources = (
   usage: FontUsage,
   faces: ProjectFontFace[]
-): { weight: number; paths: string[] } | null => {
+): { weight: number; paths: string[]; isSubsetted: boolean } | null => {
   const normalizedFace = normalizeFontFace(usage.fontFace).toLocaleLowerCase()
   const style = sourceStyleFor(usage.style)
-  const candidates = faces.filter(
-    (face) =>
-      normalizeFontFace(face.fontFace).toLocaleLowerCase() === normalizedFace &&
-      face.style === style
+  const familyFaces = faces.filter(
+    (face) => normalizeFontFace(face.fontFace).toLocaleLowerCase() === normalizedFace
   )
-  if (candidates.length === 0) return null
+  if (familyFaces.length === 0) return null
+  const exactStyle = familyFaces.filter((face) => face.style === style)
+  const candidates = exactStyle.length > 0 ? exactStyle : familyFaces
 
   const expectedWeight = expectedWeightFor(usage.style)
   const closestWeight = candidates.reduce(
@@ -212,11 +221,12 @@ const resolveFontSources = (
     candidates[0].weight
   )
   const matchingFaces = candidates.filter((face) => face.weight === closestWeight)
+  const isSubsetted = matchingFaces.some((face) => Boolean(face.unicodeRange))
   const paths = matchingFaces
     .filter((face) => faceContainsUsage(face, usage))
     .map((face) => face.fontPath)
 
-  return paths.length > 0 ? { weight: closestWeight, paths: [...new Set(paths)].sort() } : null
+  return paths.length > 0 ? { weight: closestWeight, paths: [...new Set(paths)].sort(), isSubsetted } : null
 }
 
 // ─── TTF merge ──────────────────────────────────────────────────────
@@ -232,9 +242,15 @@ const detectSfntType = (buffer: Uint8Array): 'ttf' | 'otf' =>
     ? 'otf'
     : 'ttf'
 
-const readWoff2SubsetAsTtfObject = async (woff2Path: string): Promise<any> => {
-  const woff2Data = new Uint8Array(readFileSync(woff2Path))
-  const sfntData = await decompress(woff2Data)
+const readFontFileAsTtfObject = async (fontPath: string): Promise<any> => {
+  const rawData = new Uint8Array(readFileSync(fontPath))
+  const isWoff2 =
+    rawData.byteLength >= 4 &&
+    rawData[0] === 0x77 &&
+    rawData[1] === 0x4f &&
+    rawData[2] === 0x46 &&
+    rawData[3] === 0x32
+  const sfntData = isWoff2 ? await decompress(rawData) : rawData
   const font = createFont(uint8ToArrayBuffer(sfntData), {
     type: detectSfntType(sfntData),
     subset: [],
@@ -260,9 +276,24 @@ const glyphSortKey = (glyph: any): number => {
   return codes.length > 0 ? Math.min(...codes) : Number.MAX_SAFE_INTEGER
 }
 
-const isEmbeddable = (ttf: any): boolean => {
+const isEmbeddable = (ttf: any, isSubsetted = false): boolean => {
   const flags = Number(ttf?.['OS/2']?.fsType || 0)
-  return (flags & (RESTRICTED_EMBEDDING | BITMAP_ONLY_EMBEDDING)) === 0
+  // Per OpenType OS/2 spec, low 4 bits are interpreted by most-permissive bit set
+  if ((flags & 0x000f) === RESTRICTED_EMBEDDING || (flags & BITMAP_ONLY_EMBEDDING) !== 0) {
+    return false
+  }
+  if (isSubsetted && (flags & NO_SUBSETTING_EMBEDDING) !== 0) return false
+  return true
+}
+
+const toAsciiPostScriptToken = (value: string, fallbackPrefix: string): string => {
+  const ascii = value
+    .replace(/[^\x21-\x7e]+/g, '')
+    .replace(/[[\](){}<>/%]/g, '')
+    .slice(0, 42)
+  if (ascii) return ascii
+  const hash = crypto.createHash('sha256').update(value).digest('hex').slice(0, 8).toUpperCase()
+  return `${fallbackPrefix}${hash}`
 }
 
 const normalizeMergedFontMetadata = (
@@ -272,7 +303,8 @@ const normalizeMergedFontMetadata = (
   weight: number,
   italic: boolean
 ): void => {
-  const postScriptStyle = styleName.replace(/\s+/g, '')
+  const postScriptStyle = toAsciiPostScriptToken(styleName.replace(/\s+/g, ''), 'Style')
+  const postScriptFamily = toAsciiPostScriptToken(familyName.replace(/\s+/g, ''), 'AmyFont')
   ttf.name = {
     ...(ttf.name || {}),
     fontFamily: familyName,
@@ -280,21 +312,37 @@ const normalizeMergedFontMetadata = (
     preferredFamily: familyName,
     preferredSubFamily: styleName,
     compatibleFull: `${familyName} ${styleName}`,
-    uniqueSubFamily: `${familyName}-${postScriptStyle}`,
+    uniqueSubFamily: `${postScriptFamily}-${postScriptStyle}`,
     fullName: `${familyName} ${styleName}`,
-    postScriptName: `${familyName.replace(/\s+/g, '')}-${postScriptStyle}`
+    postScriptName: `${postScriptFamily}-${postScriptStyle}`.slice(0, 63)
   }
   if (ttf['OS/2']) {
     ttf['OS/2'].usWeightClass = weight
     const currentSelection = Number(ttf['OS/2'].fsSelection || 0)
+    const isRegular = !italic && weight < 700
     ttf['OS/2'].fsSelection =
-      (currentSelection & ~(0x0001 | 0x0020)) | (italic ? 0x0001 : 0) | (weight >= 700 ? 0x0020 : 0)
-    const unicodes = ttf.glyf
-      .flatMap((glyph: any) => (Array.isArray(glyph.unicode) ? glyph.unicode : []))
-      .filter((code: number) => Number.isFinite(code))
-    if (unicodes.length > 0) {
-      ttf['OS/2'].usFirstCharIndex = Math.min(...unicodes)
-      ttf['OS/2'].usLastCharIndex = Math.max(...unicodes)
+      (currentSelection & ~(0x0001 | 0x0020 | 0x0040)) |
+      (italic ? 0x0001 : 0) |
+      (weight >= 700 ? 0x0020 : 0) |
+      (isRegular ? 0x0040 : 0)
+    let minCode = Number.POSITIVE_INFINITY
+    let maxCode = -1
+    if (Array.isArray(ttf.glyf)) {
+      for (const glyph of ttf.glyf) {
+        if (!Array.isArray(glyph?.unicode)) continue
+        for (const code of glyph.unicode) {
+          if (typeof code !== 'number' || !Number.isFinite(code) || code < 0 || code > 0xffff) {
+            continue
+          }
+          const bmp = Math.floor(code)
+          if (bmp < minCode) minCode = bmp
+          if (bmp > maxCode) maxCode = bmp
+        }
+      }
+    }
+    if (maxCode >= 0 && Number.isFinite(minCode)) {
+      ttf['OS/2'].usFirstCharIndex = minCode
+      ttf['OS/2'].usLastCharIndex = maxCode
     }
   }
   if (ttf.head) {
@@ -302,8 +350,31 @@ const normalizeMergedFontMetadata = (
   }
 }
 
-const isCjkFontFace = (fontFace: string): boolean =>
-  /(?:Noto Sans SC|Noto Serif SC|Ma Shan Zheng|Source Han|PingFang|Microsoft YaHei|SimHei|SimSun)/i.test(fontFace)
+const isCjkFontFace = (fontFace: string, glyphs?: any[]): boolean => {
+  if (
+    /(?:Noto Sans (?:SC|TC|HK|JP|KR)|Noto Serif (?:SC|TC|HK|JP|KR)|Ma Shan Zheng|ZCOOL|Source Han|HarmonyOS|LXGW|Smiley|PingFang|Microsoft YaHei|DengXian|SimHei|SimSun|STKaiti|STSong|STFangsong|KaiTi|[\u3400-\u9fff])/i.test(
+      fontFace
+    )
+  ) {
+    return true
+  }
+  if (Array.isArray(glyphs)) {
+    for (const glyph of glyphs) {
+      if (!Array.isArray(glyph?.unicode)) continue
+      for (const code of glyph.unicode) {
+        if (
+          typeof code === 'number' &&
+          ((code >= 0x3000 && code <= 0x33ff) ||
+            (code >= 0x3400 && code <= 0x9fff) ||
+            (code >= 0x20000 && code <= 0x2a6df))
+        ) {
+          return true
+        }
+      }
+    }
+  }
+  return false
+}
 
 const swapUtf16ByteOrder = (buffer: Uint8Array, start: number, byteLength: number): void => {
   for (let index = start; index < start + byteLength; index += 2) {
@@ -394,7 +465,8 @@ const normalizeEotPayload = (
   eotBuffer: Uint8Array,
   familyName: string,
   styleName: string,
-  italic: boolean
+  italic: boolean,
+  isCjk: boolean
 ): Uint8Array | null => {
   const normalized = new Uint8Array(eotBuffer)
   if (normalized.byteLength < EOT_HEADER_SIZE) return null
@@ -410,7 +482,7 @@ const normalizeEotPayload = (
   }
   const withStyleName = replaceEotStyleName(normalized, styleName)
   if (!withStyleName) return null
-  withStyleName[26] = isCjkFontFace(familyName) ? 0x86 : 0x01
+  withStyleName[26] = isCjk ? 0x86 : 0x01
   withStyleName[27] = italic ? 1 : 0
   const names = readEotNames(withStyleName)
   return names && normalizeFontFace(names[0]) === normalizeFontFace(familyName) && names[1] === styleName
@@ -423,25 +495,33 @@ const mergeTtfObjects = (
   familyName: string,
   styleName: string,
   weight: number,
-  italic: boolean
+  italic: boolean,
+  requiredCharacters?: ReadonlySet<string>,
+  isSubsetted = false,
+  onWarning?: (message: string) => void
 ): Uint8Array | null => {
-  const base = ttfObjects[0]
-  const notdef = base.glyf?.[0] || { name: '.notdef', unicode: [] }
+  // Only TrueType (glyf) fonts can be merged via fonteditor-core TTFWriter; skip CFF-only objects safely.
+  const glyfObjects = ttfObjects.filter((ttf) => Array.isArray(ttf?.glyf) && ttf.glyf.length > 0)
+  if (glyfObjects.length === 0) return null
+  const base = glyfObjects[0]
+  const notdef = base.glyf[0] || { name: '.notdef', unicode: [] }
   const glyphs: any[] = [notdef]
   const seenCodes = new Set<number>()
   const seenNames = new Set<string>()
 
-  for (const ttf of ttfObjects) {
-    for (const glyph of ttf.glyf || []) {
+  for (const ttf of glyfObjects) {
+    for (const glyph of ttf.glyf) {
       if (glyph.name === '.notdef' || glyph.name === '.null' || glyph.name === 'nonmarkingreturn') {
         continue
       }
       const codes = glyphUnicodeCodes(glyph)
       const name = String(glyph.name || '')
       if (codes.length > 0) {
-        if (codes.some((code) => seenCodes.has(code))) continue
-        glyph.unicode = codes.sort((a, b) => a - b)
-        codes.forEach((code) => seenCodes.add(code))
+        // Filter only duplicate codepoints instead of discarding the entire multi-mapped glyph
+        const freshCodes = codes.filter((code) => !seenCodes.has(code))
+        if (freshCodes.length === 0) continue
+        glyph.unicode = freshCodes.sort((a, b) => a - b)
+        freshCodes.forEach((code) => seenCodes.add(code))
       } else if (name) {
         if (seenNames.has(name)) continue
         seenNames.add(name)
@@ -452,14 +532,48 @@ const mergeTtfObjects = (
     }
   }
 
+  // Verify coverage of actually used visible characters; warn on partial gaps for both
+  // single-file and sliced fonts, and reject subsetted merges that cover 0% of required text.
+  if (requiredCharacters && requiredCharacters.size > 0) {
+    let visibleCount = 0
+    let missingCount = 0
+    for (const ch of requiredCharacters) {
+      const cp = ch.codePointAt(0)
+      if (cp !== undefined && cp > 0x20) {
+        visibleCount += 1
+        if (!seenCodes.has(cp)) missingCount += 1
+      }
+    }
+    if (isSubsetted && visibleCount > 0 && missingCount === visibleCount) {
+      log.warn('[font-embed] merged sliced font covers 0% of required characters; skipping', {
+        familyName,
+        visibleCount
+      })
+      onWarning?.(`字体「${familyName}」分片未覆盖页面用字，已跳过嵌入并改用系统字体。`)
+      return null
+    }
+    if (missingCount > 0) {
+      log.warn('[font-embed] embedded font is missing some required characters', {
+        familyName,
+        isSubsetted,
+        missingCount,
+        visibleCount
+      })
+      onWarning?.(
+        `字体「${familyName}」嵌入缺少 ${missingCount}/${visibleCount} 个字符，部分文字在未安装该字体的设备上可能回退系统字体。`
+      )
+    }
+  }
+
   base.glyf = [glyphs[0], ...glyphs.slice(1).sort((a, b) => glyphSortKey(a) - glyphSortKey(b))]
   normalizeMergedFontMetadata(base, familyName, styleName, weight, italic)
+  const cjk = isCjkFontFace(familyName, base.glyf)
 
   const writer = new fonteditorCore.TTFWriter()
   try {
     const ttfBuffer = new Uint8Array(writer.write(base))
     const eotBuffer = new Uint8Array(fonteditorCore.ttf2eot(uint8ToArrayBuffer(ttfBuffer)))
-    const normalizedEot = normalizeEotPayload(eotBuffer, familyName, styleName, italic)
+    const normalizedEot = normalizeEotPayload(eotBuffer, familyName, styleName, italic, cjk)
     const eotNames = normalizedEot ? readEotNames(normalizedEot) : null
     if (!normalizedEot || !eotNames || normalizeFontFace(eotNames[0]) !== normalizeFontFace(familyName)) {
       return null
@@ -477,6 +591,7 @@ export const collectEmbeddedFonts = async (
     mode?: 'auto' | 'always' | 'never'
     maxTotalBytes?: number
     pageHtmlPaths?: string[]
+    onWarning?: (message: string) => void
   } = {}
 ): Promise<HtmlToPptxEmbeddedFont[]> => {
   const mode = options.mode || 'auto'
@@ -514,11 +629,15 @@ export const collectEmbeddedFonts = async (
       continue
     }
 
+    const isSubsetted = source.isSubsetted
     const ttfObjects: any[] = []
+    let failedChunks = 0
+    let restrictedChunks = 0
     for (const woff2Path of source.paths) {
       try {
-        const ttf = await readWoff2SubsetAsTtfObject(woff2Path)
-        if (!isEmbeddable(ttf)) {
+        const ttf = await readFontFileAsTtfObject(woff2Path)
+        if (!isEmbeddable(ttf, isSubsetted)) {
+          restrictedChunks += 1
           log.warn('[font-embed] skip font restricted by fsType', {
             fontFace: usage.fontFace,
             style: usage.style,
@@ -528,11 +647,20 @@ export const collectEmbeddedFonts = async (
         }
         ttfObjects.push(ttf)
       } catch (error) {
+        failedChunks += 1
         log.warn('[font-embed] failed to read woff2 source', {
           path: woff2Path,
           error: String(error)
         })
       }
+    }
+    if (restrictedChunks > 0) {
+      options.onWarning?.(`字体「${usage.fontFace}」受授权标志（OS/2.fsType）限制禁止嵌入，已跳过受限文件。`)
+    }
+    if (failedChunks > 0) {
+      options.onWarning?.(
+        `字体「${usage.fontFace}」有 ${failedChunks} 个字体分片损坏或轮廓不受支持（如 CID-OTF），导出后部分字符可能回退系统字体。`
+      )
     }
     if (ttfObjects.length === 0) continue
 
@@ -544,7 +672,10 @@ export const collectEmbeddedFonts = async (
         usage.fontFace,
         isBold ? (isItalic ? 'Bold Italic' : 'Bold') : isItalic ? 'Italic' : 'Regular',
         source.weight,
-        isItalic
+        isItalic,
+        usage.characters,
+        isSubsetted,
+        options.onWarning
       )
       if (!eotPayload) {
         log.warn('[font-embed] generated EOT failed structural validation', {

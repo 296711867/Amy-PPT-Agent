@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>世界模型与 VLA 的协同控制架构</title>
+  <script src="./assets/anime.v4.js"></script>
+  <script src="./assets/tailwindcss.v3.js"></script>
+  <script src="./assets/chart.v4.js"></script>
+  <script src="./assets/ppt-runtime.js"></script>
+  <style id="ppt-page-guard-style">
+    :root {
+      --ppt-page-bg: #040B1A;
+      --ppt-slide-width: 1600px;
+      --ppt-slide-height: 900px;
+      --ppt-system-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      background: #040B1A;
+      font-family: var(--ppt-system-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .ppt-page-root[data-ppt-guard-root="1"] {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      isolation: isolate;
+      background: #040B1A;
+    }
+    .ppt-page-fit-scope, .ppt-page-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ppt-page-content > [data-page-scaffold="1"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #040B1A;
+    }
+    .ppt-page-content [data-page-scaffold="1"] > main[data-role="content"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+  </style>
+  <style>
+  :root {
+    --bg-deep: #040B1A;
+    --bg-panel: #071329;
+    --bg-panel-2: #0B1B38;
+    --blue-core: #2563EB;
+    --blue-bright: #3B82F6;
+    --cyan-glow: #38BDF8;
+    --cyan-soft: #BAE6FD;
+    --text-main: #F8FAFC;
+    --text-muted: #CBD5E1;
+    --text-dim: #94A3B8;
+    --line-subtle: rgba(56, 189, 248, 0.20);
+    --font-stack: "Space Grotesk", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .ea-slide {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.20), transparent 46%),
+                radial-gradient(circle at 14% 88%, rgba(14, 165, 233, 0.12), transparent 44%),
+                #040B1A;
+    color: var(--text-main);
+    font-family: var(--font-stack);
+    padding: 58px 80px 52px 80px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ea-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+  .ea-title .hl {
+    color: var(--cyan-glow);
+  }
+  .ea-title-rule {
+    width: 72px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #38BDF8, #2563EB);
+    margin-top: 16px;
+    margin-bottom: 28px;
+  }
+  .hud-box {
+    position: relative;
+    background: rgba(7, 19, 41, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 6px;
+  }
+  .hud-corners-only {
+    position: relative;
+    background: rgba(7, 19, 41, 0.52);
+    border-radius: 4px;
+  }
+  .hud-c {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-color: #38BDF8;
+    border-style: solid;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .hud-c.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-c.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .hud-c.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .hud-c.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+  .chapter-num {
+    font-size: 148px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #E0F2FE 0%, #38BDF8 58%, #2563EB 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nowrap { white-space: nowrap; }
+</style>
+  <style>
+  .s4-stage {
+    position: relative;
+    flex: 1;
+    width: 1440px;
+  }
+  .s4-svg-layer {
+    position: absolute;
+    inset: 0;
+    width: 1440px;
+    height: 676px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .s4-tier {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 256px;
+    padding: 24px 36px 26px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .s4-tier-top {
+    top: 12px;
+    border-color: rgba(59, 130, 246, 0.38);
+    background: linear-gradient(180deg, rgba(13, 31, 66, 0.90), rgba(7, 19, 41, 0.88));
+  }
+  .s4-tier-bot {
+    top: 392px;
+    border-color: rgba(56, 189, 248, 0.42);
+    background: linear-gradient(180deg, rgba(7, 25, 52, 0.90), rgba(7, 19, 41, 0.88));
+  }
+  .s4-tier-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .s4-tier-name {
+    font-size: 26px;
+    font-weight: 800;
+  }
+  .s4-tier-role {
+    font-size: 19px;
+    font-weight: 600;
+    color: #BAE6FD;
+    padding: 5px 16px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.22);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .s4-nodes {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 56px;
+  }
+  .s4-node {
+    padding: 22px 26px;
+    border-radius: 8px;
+    background: rgba(15, 36, 76, 0.82);
+    border: 1px solid rgba(96, 165, 250, 0.28);
+  }
+  .s4-tier-bot .s4-node {
+    border-color: rgba(56, 189, 248, 0.34);
+  }
+  .s4-node-t {
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 10px;
+  }
+  .s4-node-d {
+    font-size: 19px;
+    line-height: 1.48;
+    color: #CBD5E1;
+  }
+  .s4-bridge-label {
+    position: absolute;
+    top: 314px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #BAE6FD;
+    background: #040B1A;
+    padding: 4px 16px;
+    border-radius: 4px;
+    z-index: 3;
+    white-space: nowrap;
+  }
+  .s4-local-tag {
+    position: absolute;
+    top: 656px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px;
+    font-weight: 600;
+    color: #7DD3FC;
+    background: #040B1A;
+    padding: 0 14px;
+    z-index: 3;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body data-page-id="page-4" data-ppt-page-number="4">
+  <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="wide-16-9" data-ppt-width="1600" data-ppt-height="900" data-ppt-page-number="4" data-ppt-layout-intent="architecture">
+    <div class="ppt-page-fit-scope">
+      <div class="ppt-page-content">
+        <section data-page-scaffold="1">
+          <main data-block-id="content" data-role="content">
+            
+
+
+
+
+<div class="ea-slide">
+  <h1 class="ea-title">世界模型与 VLA 的<span class="hl">协同控制架构</span></h1>
+  <div class="ea-title-rule"></div>
+  <div class="s4-stage">
+    <!-- Upper Tier: Planning & Prediction Loop -->
+    <div class="hud-box s4-tier s4-tier-top">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s4-tier-head">
+        <div class="s4-tier-name" style="color:#60A5FA;">上层规划与预测闭环</div>
+        <div class="s4-tier-role">长时域推演 · 因果决策</div>
+      </div>
+      <div class="s4-nodes">
+        <div class="s4-node">
+          <div class="s4-node-t">多模态场景理解</div>
+          <div class="s4-node-d">融合语言指令、三维空间与物体状态语义</div>
+        </div>
+        <div class="s4-node">
+          <div class="s4-node-t">世界模型物理推演</div>
+          <div class="s4-node-d">前瞻预测碰撞、受力与形变演化后果</div>
+        </div>
+        <div class="s4-node">
+          <div class="s4-node-t">子任务与约束规划</div>
+          <div class="s4-node-d">输出无碰撞关键路径、容错条件与目标约束</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lower Tier: Action & Force-Control Loop -->
+    <div class="hud-box s4-tier s4-tier-bot">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s4-tier-head">
+        <div class="s4-tier-name" style="color:#38BDF8;">下层动作与力控闭环</div>
+        <div class="s4-tier-role">低延迟响应 · 柔顺纠偏</div>
+      </div>
+      <div class="s4-nodes">
+        <div class="s4-node">
+          <div class="s4-node-t">视触觉感知反馈</div>
+          <div class="s4-node-d">电子皮肤、六维力矩与异常扰动实时回传</div>
+        </div>
+        <div class="s4-node">
+          <div class="s4-node-t">全身动力学与灵巧执行</div>
+          <div class="s4-node-d">双臂协同、重心平衡与高精度力位混合控制</div>
+        </div>
+        <div class="s4-node">
+          <div class="s4-node-t">VLA 动作策略主干</div>
+          <div class="s4-node-d">端侧量化策略模型生成连续轨迹与操作动作</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- True Closed-Loop Continuous SVG Arrows -->
+    <svg class="s4-svg-layer" viewBox="0 0 1440 676" fill="none">
+      <!-- Top horizontal flow: Left -> Mid -> Right -->
+      <line x1="464" y1="168" x2="508" y2="168" stroke="#60A5FA" stroke-width="3.5"></line>
+      <polygon points="518,168 504,160 504,176" fill="#60A5FA"></polygon>
+      <line x1="934" y1="168" x2="978" y2="168" stroke="#60A5FA" stroke-width="3.5"></line>
+      <polygon points="988,168 974,160 974,176" fill="#60A5FA"></polygon>
+
+      <!-- Downward coupling on RIGHT (x=1210): Subtask Planning -> VLA Policy -->
+      <line x1="1210" y1="268" x2="1210" y2="380" stroke="#38BDF8" stroke-width="3.5"></line>
+      <polygon points="1210,390 1201,375 1219,375" fill="#38BDF8"></polygon>
+
+      <!-- Bottom horizontal flow (RIGHT -> MID -> LEFT forming true clockwise closed loop!) -->
+      <line x1="978" y1="548" x2="934" y2="548" stroke="#38BDF8" stroke-width="3.5"></line>
+      <polygon points="924,548 938,540 938,556" fill="#38BDF8"></polygon>
+      <line x1="508" y1="548" x2="464" y2="548" stroke="#38BDF8" stroke-width="3.5"></line>
+      <polygon points="454,548 468,540 468,556" fill="#38BDF8"></polygon>
+
+      <!-- Upward coupling on LEFT (x=230): Perception Feedback -> Scene Understanding -->
+      <line x1="230" y1="392" x2="230" y2="280" stroke="#60A5FA" stroke-width="3.5"></line>
+      <polygon points="230,270 221,285 239,285" fill="#60A5FA"></polygon>
+
+      <!-- Local inner force-control feedback loop connecting Perception (x=230) -> Execution (x=720) along bottom -->
+      <path d="M 230 648 L 230 666 L 720 666 L 720 656" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="8 6"></path>
+      <polygon points="720,648 712,660 728,660" fill="#38BDF8"></polygon>
+    </svg>
+
+    <div class="s4-bridge-label" style="left:256px;">状态与异常实时回传（闭环纠偏）</div>
+    <div class="s4-bridge-label" style="right:256px;">目标潜变量与子任务约束下发</div>
+    <div class="s4-local-tag">局部高带宽力控微闭环（视觉 + 六维力矩即时稳态调节）</div>
+  </div>
+</div>
+
+          </main>
+        </section>
+      </div>
+    </div>
+  </main>
+  
+</body>
+</html>

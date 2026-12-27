@@ -3,51 +3,116 @@
 
 # Amy-PPT Web 2.0
 
-**纯 Web 架构 · 极简一键创作 · 40 套旁门级精选风格 · 全局统一「PPT 陋习清零」规则引擎 · 原生 MCP 协作**
+**纯 Web 双源架构 · 极简一键创作 · 40 套旁门级精选风格 · 12 套开源字体预设与 CJK 轻量分片 · 全局统一「PPT 陋习清零」门禁 · 13 工具原生 MCP 与多 Agent 协同制片**
 
-[快速开始](#本地开发与运行) · [MCP 接入](./docs/MCP.md) · [统一创作规则](#统一创作规则与-ppt-陋习清零) · [项目结构](./PROJECT_STRUCTURE.md) · [更新记录](./CHANGELOG.md)
+[实机作品展廊](#官方实机作品展廊showcase) · [多 Agent 制片流](#多-agent-协同制片与-mcp-编排) · [字体与轻量分片](#开源字体搭配与轻量级字体转换工具) · [MCP 接入](./docs/MCP.md) · [快速开始](#本地开发与运行)
 
 </div>
 
-Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架构（Node 22 + Vite + React 19）**。采用极简现代 SaaS 创作工作台布局与统一暖杏珊瑚视觉语言，融合 `oh-my-ppt` 3.2 风格库与 PDF 本地解析能力，并重构全局单一真相源（SSOT）规则体系，彻底消除「各种底部小字」「标题下乱加小字/英文副标」「眉标标签」等 AI PPT 常见陋习。
+Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架构（Node 22 + Vite + React 19）**。采用极简现代 SaaS 创作工作台布局，深度融合 `oh-my-ppt` 风格与 PDF 本地解析能力，重构全局单一真相源（SSOT）规则引擎，内置 **12 套开源字体搭配 + WOFF2/CJK 按需分片工具**，并开放 **13 工具原生 MCP 服务端**，实现外部顶级模型（GPT-6.3-Astra / Claude / GLM-5.3 等）从「联网调研 → 生图/搜图 → 智能裁图 → 建稿渲染 → 多模型视觉审查 → 可编辑 PPTX 导出」的端到端自动化制片。
+
+---
+
+## 官方实机作品展廊（Showcase）
+
+以下两套 8 页完整作品均由 **Amy-PPT Native MCP 实机生成、无头 Chromium 1600×900 实机渲染验收并导出原生可编辑 `.pptx`**，零底部页码版权、零内容页副标题、零 Emoji、零文本溢出。
+
+### 案例一：《具身智能：人工智能迈入物理世界》（深邃电光蓝 · 8 页旗舰版）
+
+> **制片链路**：联网产业调研 → GPT-6.3-Astra 高思考共创蓝图 → 定制视觉生成 + Pillow 智能裁图/基线对齐 → MCP `amy_create_custom_deck` 打包 6 张高定素材 → Chromium 实机渲染 + 图像失真/孤字自动检测 → **GLM-5.3 + Astra + 严格只读子代理三方多模态挑刺返工** → 最终 8/8 页零溢出、零孤字、零失真，导出含 **152 个可编辑文本 Run** 的原生 `.pptx`（[下载 PPTX](./outputs/embodied-ai-blue/具身智能-Embodied-AI.pptx) · [查看 QA 报告](./outputs/embodied-ai-blue/qa-report.json)）。
+
+| P1 封面主视觉 | P2 产业规模与交付 | P3 01 灵巧操作突破 | P4 世界模型 × VLA 双闭环 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/showcase/embodied-ai-blue/slide-01.jpg" alt="具身智能 P1 封面" width="240" /> | <img src="docs/showcase/embodied-ai-blue/slide-02.jpg" alt="具身智能 P2 规模" width="240" /> | <img src="docs/showcase/embodied-ai-blue/slide-03.jpg" alt="具身智能 P3 灵巧手" width="240" /> | <img src="docs/showcase/embodied-ai-blue/slide-04.jpg" alt="具身智能 P4 双闭环架构" width="240" /> |
+| **P5 三形态展台与标杆矩阵** | **P6 02 工业产线实测** | **P7 工位 ROI 与零轴回本** | **P8 场景数据飞轮收束** |
+| <img src="docs/showcase/embodied-ai-blue/slide-05.jpg" alt="具身智能 P5 三形态矩阵" width="240" /> | <img src="docs/showcase/embodied-ai-blue/slide-06.jpg" alt="具身智能 P6 产线落地" width="240" /> | <img src="docs/showcase/embodied-ai-blue/slide-07.jpg" alt="具身智能 P7 投资回本" width="240" /> | <img src="docs/showcase/embodied-ai-blue/slide-08.jpg" alt="具身智能 P8 数据飞轮" width="240" /> |
+
+### 案例二：《我的世界 Minecraft 探索指南》（高定像素体素风 · 8 页）
+
+> **制片链路**：GPT-6.3-Astra 高定像素风设计体系 + 原生 SVG 立体方块插画 + Chart.js 数据图表 → Amy-PPT MCP 统一规则校验与 Chromium 实机渲染 → 导出原生可编辑 `.pptx`（[下载 PPTX](./outputs/minecraft-intro/我的世界-Minecraft介绍.pptx) · [查看 QA 报告](./outputs/minecraft-intro/qa-report.json)）。
+
+| P1 像素风封面 | P2 核心魅力与数据 | P3 经典游戏模式 | P4 世界维度探索 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/showcase/minecraft/slide-01.jpg" alt="Minecraft P1" width="240" /> | <img src="docs/showcase/minecraft/slide-02.jpg" alt="Minecraft P2" width="240" /> | <img src="docs/showcase/minecraft/slide-03.jpg" alt="Minecraft P3" width="240" /> | <img src="docs/showcase/minecraft/slide-04.jpg" alt="Minecraft P4" width="240" /> |
+| **P5 红石工程与逻辑** | **P6 生态模组与共创** | **P7 教育价值与应用** | **P8 启程结语** |
+| <img src="docs/showcase/minecraft/slide-05.jpg" alt="Minecraft P5" width="240" /> | <img src="docs/showcase/minecraft/slide-06.jpg" alt="Minecraft P6" width="240" /> | <img src="docs/showcase/minecraft/slide-07.jpg" alt="Minecraft P7" width="240" /> | <img src="docs/showcase/minecraft/slide-08.jpg" alt="Minecraft P8" width="240" /> |
+
+---
+
+## 多 Agent 协同制片与 MCP 编排
+
+Amy-PPT 内置 **Streamable HTTP（`/mcp`）+ Stdio CLI** 双模原生 MCP Server，开放 **13 项 Tools · 4 项 Resources · 3 项 Prompts**（详见 [docs/MCP.md](./docs/MCP.md)），并内置标准 `multi-agent-ppt-pipeline` 编排协议，将多模型对抗审查沉淀为可复用的工程工作流：
+
+```text
+[1] 调研与规划       联网核查真实数据与口径 + 读取 amy://guide/design-contract & amy_list_font_schemes
+        │
+[2] 素材获取与裁图    AI 生图 / amy_search_web_images (SSRF DNS 钉死 + 魔数校验)
+        │             ──▶ amy_crop_image (Pillow 显著性裁图 / cropBox 分切 / 不覆盖保护)
+        ▼
+[3] 高定建稿入库      amy_create_custom_deck (自动打包 assets/images/ + 统一防陋习门禁校验)
+        │
+[4] 实机渲染质检      amy_render_preview (1600×900 Chromium 截图 + 溢出/字号/失真/孤字/Emoji 全检)
+        │
+[5] 多模型对抗审校    GLM-5.3 多模态挑刺 + Astra 高思考架构审校 + 严格子代理安全/事实核查
+        │             ──▶ amy_update_slide 定点精修直到全页洁净
+        ▼
+[6] 原生双轨交付      amy_export_deck 导出原生可编辑 .pptx (OOXML 文本 Run 核验) + 离线 HTML 包
+```
+
+---
+
+## 开源字体搭配与轻量级字体转换工具
+
+针对中文 PPT 在 Web 渲染与离线导出中常见的「字体包动辄 10MB+、中英混排割裂、商业字体版权风险」痛点，Amy-PPT 2.0 构建了完整的开源字体体系与轻量级转换工具链（独立工作台 `/fonts`）：
+
+- **12 套精选字体搭配预设**（`src/shared/font-schemes.ts`）：
+  - **10 套内置零版权风险开源预设**：现代中文（思源黑体 + Inter）、典雅社论（思源宋体 + Playfair）、国际科技（Space Grotesk + 思源黑体）、人文书卷（站酷小薇体）、书法东方（马善政毛笔）、潮流几何、极简瑞士、代码极客等，自动映射到全部 **40 套旁门级精选风格**（选择 `auto` 时按模板自动匹配最佳字体搭配）。
+  - **2 套本机系统扩展预设**：鸿蒙企业（`HarmonyOS Sans SC`）与经典办公（本机回环安全扫描 + 每进程 HMAC 令牌鉴权，**绝不将商业闭源字体打包进开源仓库**）。
+- **4 进程并行轻量级字体转换与 CJK 分片器**（`resources/scripts/font-convert.py`）：
+  - 支持任意 `.ttf` / `.otf` / `.ttc` / 可变字体静态实例化 → 压缩为高压缩率 `.woff2`，并按 CJK 常用字频切分为多片 `unicode-range` 按需加载分片（内置磁盘哈希缓存，命中 `<50ms`；实测 7.88 MB 鸿蒙黑体切分后首屏加载仅 **~147 KB**）。
+  - 内置 OpenType `OS/2.fsType` 嵌入权限合规检测、XSS 字符转义保护与纯 Node `woff2-encoder` 兜底；Web 工作台自有 UI 字体已全部转换为 WOFF2（体积缩减 **63%**）。
+
+---
 
 ## 核心进化（v2.0.0 Web Edition）
 
 - **100% 纯 Web 双源安全架构**：
   - 彻底移除 Electron、`electron-builder`、`electron-vite` 与 `<webview>`。
-  - 主应用服务（`127.0.0.1:3210`）提供 HTTP RPC、SSE 事件流、文件上传与短时下载凭证；独立预览源（`127.0.0.1:3211`）隔离渲染幻灯片 `<iframe>` 并通过类型化 `postMessage` 协议驱动可视化编辑器。
-  - 无头渲染（PDF/PNG/视频/PPTX 导出与缩略图/渲染验收）基于 `playwright-core` 复用本机 Chrome/Edge 单例连接池。
-  - 本地敏感凭据升级为 AES-256-GCM（`enc:v2:`）加密存储。
+  - 主应用服务（`127.0.0.1:3210`）提供 HTTP RPC、SSE 事件流、文件上传、HTTP MCP 与短时下载凭证；独立预览源（`127.0.0.1:3211`）隔离渲染幻灯片 `<iframe>` 并通过类型化 `postMessage` 协议驱动可视化编辑器。
+  - 无头渲染基于 `playwright-core` 复用本机 Chrome/Edge 单例连接池；本地敏感凭据升级为 AES-256-GCM（`enc:v2:`）加密存储。
 - **极简一键创作体验**：
-  - 首页居中单卡双标签（`快速生成 PPT` / `PPT 美化 / 导入`）：一句话主题、粘贴正文或拖入 PDF/Word/Markdown/图片即可直出，底部仅保留「设计风格」「轻量设置」「开始制作 PPT」三项控制。
-  - 内置 **40 套旁门级精选设计风格**（全部重构多页预览并服从统一规则），支持画廊预览、导入企业 PPTX 模板、以及 **智能风格推荐**。
-  - **内置原生 MCP Server（Streamable HTTP `/mcp` + Stdio CLI）**：支持 Claude Desktop、Cursor、Antigravity、Codex/Astra、ZCode/GLM 直接调用 10 项核心工具实现自主生成、高定共创、Chromium 实机截图视觉审查、单页精修与可编辑 `.pptx` 导出，详见 [MCP 接入指南](./docs/MCP.md)。
-  - 完整保留可视化元素编辑、网格浏览、版本历史、AI 美化、整套换风格与多格式导出（可编辑 PPTX、PDF、PNG、长图、视频、独立 HTML 包）。
+  - 首页居中单卡双标签（`快速生成 PPT` / `PPT 美化 / 导入`）：一句话主题、粘贴正文或拖入 PDF/Word/Markdown/图片即可直出，底部聚合「设计风格」「字体搭配」「轻量设置」「开始制作 PPT」。
+  - 内置 **40 套旁门级精选设计风格**（全部重构多页预览并绑定推荐字体预设），支持画廊预览、导入企业 PPTX 模板、以及 **智能风格推荐**。
 - **统一创作规则与 PPT 陋习清零**：
-  - 所有规则统一收敛至单一配置中心（独立一级页面 `/rules`，与系统设置共用同一份真相源 `src/shared/layout-rules.ts` v4）。
-  - 一次设置，自动贯穿**大纲规划、设计契约、单页生成、失败重试、新增页、整套改稿、AI 美化、风格切换、AI 策划对话及 MCP 外部共创**全链路，全部 40 套风格与 10 套系统技能已剥离冲突规则并统一服从全局规则。
-  - 默认全开 **7 项 PPT 陋习硬门禁**（提示词 + 静态 DOM 门禁 + 渲染字号核验三重强制）：
-    1. **彻底禁止各种底部小字**（页脚条、版权/汇报人/日期、右下角页码、底部来源/脚注、免责声明）
-    2. **禁止主标题下加小字/副标题**（常规内容页主标题下禁加副标题、英文翻译、导语灰字）
-    3. **禁止标题上方眉标/英文小标签**（如 `PART 01`、`OVERVIEW`、`SECTION 02`）
-    4. **禁止模块标题下加微缩副标**
-    5. **禁止底部硬塞总结横条**
-    6. **禁止伪网页控件与装饰噪音**（假导航/按钮/胶囊堆砌、Emoji 充当图标）
-    7. **封死 12px 辅助小字后门**（全页严格遵守正文 ≥18px / 标题 ≥24px 下限）
+  - 所有规则统一收敛至单一配置中心（独立一级页面 `/rules`，与系统设置共用单一真相源 `src/shared/layout-rules.ts` v4），自动贯穿大纲规划、单页生成、整套改稿、AI 美化、风格切换与 MCP 外部共创全链路。
+  - 默认全开 **7 项 PPT 陋习硬门禁**（提示词 + 静态 DOM 门禁 + Chromium 渲染字号/孤字/失真核验三重强制）：
+    1. 彻底禁止各种底部小字（页脚条、版权/汇报人/日期、右下角页码、底部来源/脚注、免责声明）
+    2. 禁止内容页主标题下加小字/副标题/英文翻译/灰字导语
+    3. 禁止标题上方英文眉标标签（如 `PART 01`、`OVERVIEW`、`SECTION 02`）
+    4. 禁止模块标题下加微缩副标
+    5. 禁止底部硬塞总结横条
+    6. 禁止伪网页控件与装饰噪音（假导航/按钮堆砌、Emoji 充当图标）
+    7. 封死 12px 辅助小字后门（严格遵守正文 ≥18px / 标题 ≥24px 下限）
+
+---
 
 ## 技术栈
 
-- **服务端**：Node.js 22+ · HTTP/SSE RPC Bus · `playwright-core` · `unpdf` · SQLite / libSQL + Drizzle ORM
+- **服务端**：Node.js 22+ · HTTP/SSE RPC Bus · Native MCP (Streamable HTTP + Stdio) · `playwright-core` · `unpdf` · SQLite / libSQL + Drizzle ORM
 - **前端**：React 19 · TypeScript · Vite 7 · Tailwind CSS v4 · Zustand · React Router 7
+- **图形与字体工具链**：Python Pillow（智能显著性裁图）· `fontTools` + `brotli`（4 进程 WOFF2 / CJK `unicode-range` 分片）
 - **Agent 与导出**：LangChain + DeepAgents · `@arcsin1/html2pptx@0.2.1` · `@arcsin1/presentation-editor-runtime@0.0.8` · Chart.js
 - **测试**：Vitest + happy-dom
 
+---
+
 ## 本地开发与运行
 
-环境要求：Node.js 20/22+、pnpm 10.10.0、本机已安装 Chrome 或 Edge 浏览器。
+环境要求：Node.js 20/22+、pnpm 10.10.0、本机已安装 Chrome 或 Edge 浏览器（使用智能裁图与 CJK 字体分片需 Python 3 + `Pillow` / `fonttools` / `brotli`）。
 
 ```bash
 pnpm install
+
 # 开发模式（前端 http://localhost:5178 + 后端 API :3210 + 独立预览源 :3211）
 pnpm dev
 
@@ -76,12 +141,14 @@ pnpm run build
 ## 项目结构
 
 ```text
-src/server/     纯 Web Node 服务层（双源 HTTP/SSE、原生 MCP Server、安全挂载、Playwright 渲染池、AES-256-GCM 凭据）
-src/main/       Agent 运行时、生成/编辑/美化链路、SQLite 持久化、PDF/DOCX/PPTX 导入导出、质量门禁
-src/renderer/   React 19 Web SPA（极简首页、统一规则中心 /rules、40 套精选风格库、MCP 接入面板、可视化编辑器）
-src/shared/     前后端共享协议与统一规则单一真相源（layout-rules.ts v4、preview-protocol.ts）
-resources/      40 套旁门级精选内置风格、10 套系统 Skills（v3.0.0）、字体与运行时资源
-tests/unit/     Vitest 单元测试与规则审计回归套件
+src/server/     纯 Web Node 服务层（双源 HTTP/SSE、13 工具原生 MCP、SSRF 防护搜图/裁图、Playwright 渲染池、AES-256-GCM）
+src/main/       Agent 运行时、生成/编辑/美化链路、字体转换与注册表、SQLite 持久化、PDF/DOCX/PPTX 导入导出、质量门禁
+src/renderer/   React 19 Web SPA（极简首页、字体工作台 /fonts、统一规则中心 /rules、40 套精选风格库、MCP 接入面板）
+src/shared/     前后端共享协议、12 套字体预设与 40 套风格映射（font-schemes.ts）、统一规则真相源（layout-rules.ts v4）
+resources/      40 套旁门级精选内置风格、10 套系统 Skills、Python 裁图/字体分片 Worker、开源字体与离线运行时
+docs/           MCP 接入与多 Agent 编排指南（MCP.md）、实机作品展廊缩略图（showcase/）
+outputs/        官方实机示例产物（具身智能深邃电光蓝 & Minecraft 高定像素风：可编辑 PPTX + 离线 HTML + QA 报告）
+tests/unit/     Vitest 单元测试、MCP 安全防护与字体转换回归套件
 ```
 
 ## License

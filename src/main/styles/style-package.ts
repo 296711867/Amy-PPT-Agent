@@ -38,6 +38,7 @@ export interface StylePackageJson {
   category: string
   aliases: string[]
   styleCase: string
+  recommendedFontSchemeId?: string
   version: string
   source: StyleSource
 }
@@ -85,12 +86,14 @@ export function styleRowToPackageJson(input: {
   source?: StyleSource | string
   version?: string | number
   styleCase?: string
+  recommendedFontSchemeId?: string
 }): StylePackageJson {
   const aliases = Array.isArray(input.aliases)
     ? input.aliases
     : typeof input.aliases === 'string'
       ? parseAliases(input.aliases)
       : []
+  const recommendedFontSchemeId = String(input.recommendedFontSchemeId || '').trim()
   return {
     style: normalizeStyleKey(input.style),
     name: normalizeStyleName(input),
@@ -98,6 +101,7 @@ export function styleRowToPackageJson(input: {
     category: String(input.category || '').trim(),
     aliases: aliases.map((alias) => String(alias || '').trim()).filter(Boolean),
     styleCase: String(input.styleCase || '').trim(),
+    ...(recommendedFontSchemeId ? { recommendedFontSchemeId } : {}),
     version: normalizeStyleVersion(input.version),
     source: normalizeSource(input.source)
   }
@@ -119,7 +123,9 @@ export async function readStylePackage(styleDir: string): Promise<StylePackage> 
     aliases: Array.isArray(parsed.aliases) ? parsed.aliases.map(String) : [],
     source: String(parsed.source || 'custom'),
     version: parsed.version as string | number | undefined,
-    styleCase: String(parsed.styleCase || '')
+    styleCase: String(parsed.styleCase || ''),
+    recommendedFontSchemeId:
+      typeof parsed.recommendedFontSchemeId === 'string' ? parsed.recommendedFontSchemeId : undefined
   })
   validateStylePackageJson(json, styleJsonPath)
   const skillMarkdown = await readFile(skillPath, 'utf8')

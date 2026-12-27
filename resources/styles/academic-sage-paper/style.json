@@ -15,6 +15,7 @@
     "人文社科"
   ],
   "styleCase": "学术/科研、论文答辩、课题结题、读书研讨",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "scholar-serif",
+  "version": "2.1.0",
   "source": "builtin"
 }

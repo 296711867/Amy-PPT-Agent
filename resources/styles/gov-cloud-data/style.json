@@ -16,6 +16,7 @@
     "数字政府"
   ],
   "styleCase": "政务/国央企、政策解读、公共数据、智慧城市",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "modern-chinese",
+  "version": "2.1.0",
   "source": "builtin"
 }

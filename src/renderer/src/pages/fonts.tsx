@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@renderer/components/ui/Button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/Card'
 import {
@@ -16,11 +16,32 @@ import {
   SelectTrigger,
   SelectValue
 } from '@renderer/components/ui/Select'
-import { ipc, type FontListItem, type FontRole, type FontScript } from '@renderer/lib/ipc'
+import {
+  ipc,
+  type FontConverterCapabilities,
+  type FontListItem,
+  type FontOptimizationMode,
+  type FontRole,
+  type FontScript,
+  type ScannedSystemFont
+} from '@renderer/lib/ipc'
 import type { AvailableFontScheme, FontScheme } from '@shared/font-schemes'
 import { useToastStore } from '@renderer/store'
 import { useT } from '@renderer/i18n'
-import { Edit3, FolderOpen, Loader2, Plus, Trash2, Type, Upload, X } from 'lucide-react'
+import {
+  CheckCircle2,
+  Edit3,
+  FolderOpen,
+  HardDrive,
+  Loader2,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Type,
+  Upload,
+  X
+} from 'lucide-react'
 
 const roleClassName = (role: FontRole[]): string => {
   const hasTitle = role.includes('title')
@@ -95,7 +116,7 @@ const guessWeightAndStyle = (filePath: string): { weight: string; style: 'normal
       .split(/[\\/]/)
       .pop()
       ?.replace(/\.(woff2|ttf|otf)$/i, '') || ''
-  const isItalic = /\bitalic\b/i.test(name)
+  const isItalic = /\b(italic|oblique|ital)\b/i.test(name)
   const weight =
     Object.entries(WEIGHT_FROM_NAME).find(([key]) => {
       const re = new RegExp(`(?:[-_]|\\b)${key}(?:[-_]|\\b|$)`, 'i')
@@ -103,6 +124,16 @@ const guessWeightAndStyle = (filePath: string): { weight: string; style: 'normal
     })?.[1] || '400'
   return { weight, style: isItalic ? 'italic' : 'normal' }
 }
+
+const formatBytes = (bytes?: number): string => {
+  if (!bytes || bytes <= 0) return '0 B'
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${bytes} B`
+}
+
+const escapeInlineFontFamily = (family: string): string =>
+  family.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 
 export function FontsPage(): React.JSX.Element {
   const { success, error } = useToastStore()
@@ -114,10 +145,21 @@ export function FontsPage(): React.JSX.Element {
   const [systemFonts, setSystemFonts] = useState<FontListItem[]>([])
   const [userFonts, setUserFonts] = useState<FontListItem[]>([])
   const [fontSchemes, setFontSchemes] = useState<AvailableFontScheme[]>([])
+  const [converterCaps, setConverterCaps] = useState<FontConverterCapabilities | null>(null)
+  const [scanningSystem, setScanningSystem] = useState(false)
+  const [systemScanItems, setSystemScanItems] = useState<ScannedSystemFont[]>([])
+  const [systemScanLoaded, setSystemScanLoaded] = useState(false)
+  const [systemScanDisabled, setSystemScanDisabled] = useState(false)
+  const [systemScanQuery, setSystemScanQuery] = useState('')
+  const [systemScanOnlyCjk, setSystemScanOnlyCjk] = useState(true)
+  const [importingSystemId, setImportingSystemId] = useState<string | null>(null)
+  const scanSeqRef = useRef(0)
+  const scanDebounceRef = useRef<number | null>(null)
   const [family, setFamily] = useState('')
   const [category, setCategory] = useState('sans')
   const [role, setRole] = useState('both')
   const [scripts, setScripts] = useState('mixed')
+  const [optimizeMode, setOptimizeMode] = useState<FontOptimizationMode>('auto')
   const [fileEntries, setFileEntries] = useState<
     Array<{ path: string; weight: string; style: 'normal' | 'italic' }>
   >([])
@@ -197,7 +239,92 @@ export function FontsPage(): React.JSX.Element {
   useEffect(() => {
     void loadFonts()
     void loadPreviewCss()
+    if (typeof ipc.getFontConverterInfo === 'function') {
+      void ipc
+        .getFontConverterInfo()
+        .then((caps) => setConverterCaps(caps))
+        .catch(() => undefined)
+    }
+    return () => {
+      if (scanDebounceRef.current !== null) {
+        window.clearTimeout(scanDebounceRef.current)
+      }
+    }
   }, [])
+
+  const handleScanSystemFonts = async (
+    queryOverride?: string,
+    onlyCjkOverride?: boolean
+  ): Promise<void> => {
+    if (typeof ipc.scanSystemFonts !== 'function') return
+    const seq = ++scanSeqRef.current
+    setScanningSystem(true)
+    try {
+      const res = await ipc.scanSystemFonts({
+        query: queryOverride ?? systemScanQuery,
+        onlyCjkOrOpenSource: onlyCjkOverride ?? systemScanOnlyCjk
+      })
+      if (seq !== scanSeqRef.current) return
+      setSystemScanDisabled(Boolean(res.disabled))
+      setSystemScanItems(res.items || [])
+      setConverterCaps(res.capabilities || null)
+      setSystemScanLoaded(true)
+    } catch (err) {
+      if (seq !== scanSeqRef.current) return
+      error(t('fonts.loadFailed'), {
+        description: err instanceof Error ? err.message : t('common.retryLater')
+      })
+    } finally {
+      if (seq === scanSeqRef.current) {
+        setScanningSystem(false)
+      }
+    }
+  }
+
+  const scheduleScanSystemFonts = (nextQuery: string, nextOnlyCjk: boolean): void => {
+    if (scanDebounceRef.current !== null) {
+      window.clearTimeout(scanDebounceRef.current)
+    }
+    scanDebounceRef.current = window.setTimeout(() => {
+      void handleScanSystemFonts(nextQuery, nextOnlyCjk)
+    }, 250)
+  }
+
+  const handleImportSystemFont = async (item: ScannedSystemFont): Promise<void> => {
+    if (typeof ipc.importSystemFont !== 'function' || importingSystemId !== null) return
+    setImportingSystemId(item.id)
+    try {
+      const res = await ipc.importSystemFont({
+        systemFontId: item.id,
+        optimizeMode: item.recommendedMode
+      })
+      const opt = res.optimization
+      const summary =
+        opt.strategy === 'unicode-split'
+          ? t('fonts.converterSplitSummary', {
+              original: formatBytes(opt.originalTotalSize),
+              chunks: opt.chunkCount,
+              avg: formatBytes(opt.avgChunkSize)
+            })
+          : t('fonts.converterWoff2Summary', {
+              original: formatBytes(opt.originalTotalSize),
+              optimized: formatBytes(opt.optimizedTotalSize),
+              percent: opt.savingsPercent
+            })
+      success(t('fonts.converterImported'), {
+        description: `${res.font.family}：${summary}`
+      })
+      await loadFonts()
+      void loadPreviewCss()
+      await handleScanSystemFonts()
+    } catch (err) {
+      error(t('fonts.converterImportFailed'), {
+        description: err instanceof Error ? err.message : t('common.retryLater')
+      })
+    } finally {
+      setImportingSystemId(null)
+    }
+  }
 
   const handleChooseFiles = async (): Promise<void> => {
     try {
@@ -244,11 +371,12 @@ export function FontsPage(): React.JSX.Element {
     }
     setUploading(true)
     try {
-      await ipc.uploadFont({
+      const result = await ipc.uploadFont({
         family: familyText,
         category,
         role: roleFromValue(role),
         scripts: scriptsFromValue(scripts),
+        optimizeMode,
         files: fileEntries.map((entry) => {
           const w = Number.parseInt(entry.weight, 10)
           return {
@@ -258,12 +386,21 @@ export function FontsPage(): React.JSX.Element {
           }
         })
       })
-      success(t('fonts.uploaded'))
+      const opt = result?.optimization
+      const optDescription = opt
+        ? opt.strategy === 'unicode-split'
+          ? `${formatBytes(opt.originalTotalSize)} → ${opt.chunkCount} 按需分片（单片均 ${formatBytes(opt.avgChunkSize)}）`
+          : opt.strategy === 'woff2' && opt.savingsPercent > 0
+            ? `${formatBytes(opt.originalTotalSize)} → ${formatBytes(opt.optimizedTotalSize)}（WOFF2 压缩节省 ${opt.savingsPercent}%）`
+            : undefined
+        : undefined
+      success(t('fonts.uploaded'), optDescription ? { description: optDescription } : undefined)
       setUploadOpen(false)
       setFamily('')
       setCategory('sans')
       setRole('both')
-      setScripts('')
+      setScripts('mixed')
+      setOptimizeMode('auto')
       setFileEntries([])
       await loadFonts()
       void loadPreviewCss()
@@ -386,7 +523,17 @@ export function FontsPage(): React.JSX.Element {
               size="sm"
               variant="outline"
               className="h-9 rounded-full px-4 text-xs"
-              onClick={() => void ipc.revealFontsFolder()}
+              onClick={() => {
+                void ipc
+                  .revealFontsFolder()
+                  .then((res) => {
+                    const folderPath = (res as { path?: string } | undefined)?.path
+                    if (folderPath) {
+                      success(t('fonts.openFolder'), { description: folderPath })
+                    }
+                  })
+                  .catch(() => undefined)
+              }}
             >
               <FolderOpen className="mr-1.5 h-3.5 w-3.5" />
               {t('fonts.openFolder')}
@@ -524,47 +671,238 @@ export function FontsPage(): React.JSX.Element {
               {t('fonts.schemeCreate')}
             </Button>
           </CardHeader>
-          <CardContent className="grid gap-2 p-5 pt-0 sm:grid-cols-2">
+          <CardContent className="grid gap-3 p-5 pt-0 sm:grid-cols-2 lg:grid-cols-3">
             {fontSchemes.map((scheme) => (
-              <div key={scheme.id} className="rounded-md border border-border bg-card p-3">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{scheme.name}</span>
-                  <span className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                    {scheme.builtIn ? t('fonts.schemeBuiltInTag') : t('fonts.schemeCustomTag')}
-                  </span>
-                  {!scheme.available ? (
-                    <span className="text-[10px] text-destructive">
-                      {t('fonts.schemeMissingTag')}
+              <div
+                key={scheme.id}
+                className={`flex flex-col justify-between rounded-xl border border-border bg-card p-3.5 transition-all hover:border-[var(--ui-border-strong)] ${
+                  !scheme.available ? 'opacity-65' : ''
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold text-foreground">{scheme.name}</span>
+                    <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      {scheme.builtIn ? t('fonts.schemeBuiltInTag') : t('fonts.schemeCustomTag')}
                     </span>
-                  ) : null}
-                  {!scheme.builtIn ? (
-                    <div className="ml-auto flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0"
-                        aria-label={t('fonts.schemeEditTitle')}
-                        onClick={() => openSchemeEditor(scheme)}
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0"
-                        aria-label={t('fonts.schemeDeleteLabel', { name: scheme.name })}
-                        onClick={() => void handleDeleteScheme(scheme)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
+                    {!scheme.available ? (
+                      <span className="shrink-0 text-[10px] text-destructive">
+                        {t('fonts.schemeMissingTag')}
+                      </span>
+                    ) : null}
+                    {!scheme.builtIn ? (
+                      <div className="ml-auto flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          aria-label={t('fonts.schemeEditTitle')}
+                          onClick={() => openSchemeEditor(scheme)}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          aria-label={t('fonts.schemeDeleteLabel', { name: scheme.name })}
+                          onClick={() => void handleDeleteScheme(scheme)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="mt-2 rounded-lg border border-border/70 bg-secondary/45 px-2.5 py-2">
+                    <p
+                      className="truncate text-base font-semibold leading-snug text-foreground"
+                      style={{
+                        fontFamily: `"${escapeInlineFontFamily(scheme.title.family)}", var(--ui-font-sans)`
+                      }}
+                    >
+                      {t('fonts.schemeSpecimenTitle')}
+                    </p>
+                    <p
+                      className="mt-0.5 truncate text-[11px] text-muted-foreground"
+                      style={{
+                        fontFamily: `"${escapeInlineFontFamily(scheme.body.family)}", var(--ui-font-sans)`
+                      }}
+                    >
+                      {t('fonts.schemeSpecimenBody')}
+                    </p>
+                  </div>
+                  {scheme.description ? (
+                    <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                      {scheme.description}
+                    </p>
                   ) : null}
                 </div>
-                <p className="mt-1 truncate text-xs text-muted-foreground">
-                  {scheme.title.family} / {scheme.subtitle.family} / {scheme.body.family}
-                </p>
+                <div className="mt-2.5 space-y-1.5">
+                  {scheme.tags && scheme.tags.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {scheme.tags.slice(0, 3).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {scheme.title.family} / {scheme.subtitle.family} / {scheme.body.family}
+                  </p>
+                </div>
               </div>
             ))}
+          </CardContent>
+        </Card>
+
+        {/* Built-in Lightweight Font Converter & Local OS Font Scanner */}
+        <Card>
+          <CardHeader className="flex flex-col gap-3 p-5 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="flex items-center gap-1.5 text-base">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  {t('fonts.converterTitle')}
+                </CardTitle>
+                {converterCaps ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {converterCaps.unicodeSplitAvailable
+                      ? t('fonts.converterEngineSplitReady')
+                      : t('fonts.converterEngineNodeOnly')}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{t('fonts.converterDesc')}</p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-9 shrink-0 rounded-full px-4 text-xs"
+              disabled={scanningSystem}
+              onClick={() => void handleScanSystemFonts()}
+            >
+              {scanningSystem ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <HardDrive className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              {scanningSystem ? t('fonts.converterScanning') : t('fonts.converterScanBtn')}
+            </Button>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            {systemScanDisabled ? (
+              <div className="rounded-lg border border-dashed border-border bg-secondary/40 px-4 py-5 text-center text-xs text-muted-foreground">
+                {t('fonts.converterDisabledHint')}
+              </div>
+            ) : !systemScanLoaded ? (
+              <div className="rounded-lg border border-dashed border-border bg-secondary/40 px-4 py-5 text-center text-xs text-muted-foreground">
+                {t('fonts.converterEmpty')}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative min-w-[220px] flex-1">
+                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      value={systemScanQuery}
+                      onChange={(e) => {
+                        const next = e.target.value
+                        setSystemScanQuery(next)
+                        scheduleScanSystemFonts(next, systemScanOnlyCjk)
+                      }}
+                      placeholder={t('fonts.converterSearchPlaceholder')}
+                      className="h-8 pl-8 text-xs"
+                    />
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={systemScanOnlyCjk}
+                      onChange={(e) => {
+                        const next = e.target.checked
+                        setSystemScanOnlyCjk(next)
+                        void handleScanSystemFonts(systemScanQuery, next)
+                      }}
+                      className="rounded border-border"
+                    />
+                    {t('fonts.converterOnlyCjk')}
+                  </label>
+                  <span className="text-xs text-muted-foreground">
+                    {t('fonts.converterCount', { count: systemScanItems.length })}
+                  </span>
+                </div>
+                {systemScanItems.length > 60 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    {t('fonts.converterTruncatedHint', { total: systemScanItems.length })}
+                  </p>
+                ) : null}
+                <div className="max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
+                  {systemScanItems.slice(0, 60).map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/70 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium text-foreground">{item.family}</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            ({item.fileName} · {formatBytes(item.size)})
+                          </span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                              item.licenseTier === 'open-source'
+                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-secondary text-muted-foreground'
+                            }`}
+                          >
+                            {item.licenseTier === 'open-source'
+                              ? t('fonts.converterOpenSourceBadge')
+                              : t('fonts.converterLocalBadge')}
+                          </span>
+                          {item.alreadyImported ? (
+                            <span className="rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                              {t('fonts.converterAlreadyImported')}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          {item.licenseHint}
+                        </p>
+                      </div>
+                      {item.importable ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 shrink-0 px-2.5 text-[11px]"
+                          disabled={importingSystemId !== null}
+                          onClick={() => void handleImportSystemFont(item)}
+                        >
+                          {importingSystemId === item.id ? (
+                            <>
+                              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                              {t('fonts.converterImporting')}
+                            </>
+                          ) : (
+                            t('fonts.converterImportBtn')
+                          )}
+                        </Button>
+                      ) : (
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {t('fonts.converterNotImportable')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -578,6 +916,7 @@ export function FontsPage(): React.JSX.Element {
               setCategory('sans')
               setRole('both')
               setScripts('mixed')
+              setOptimizeMode('auto')
               setFileEntries([])
             }
           }}
@@ -649,6 +988,27 @@ export function FontsPage(): React.JSX.Element {
                         {label}
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="min-w-[220px] flex-1">
+                <label className="mb-1 block text-sm font-medium">
+                  {t('fonts.optimizeModeLabel')}
+                </label>
+                <Select
+                  value={optimizeMode}
+                  onValueChange={(v) => setOptimizeMode(v as FontOptimizationMode)}
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t('fonts.optimizeModeAuto')}</SelectItem>
+                    <SelectItem value="woff2">{t('fonts.optimizeModeWoff2')}</SelectItem>
+                    <SelectItem value="unicode-split">
+                      {t('fonts.optimizeModeUnicodeSplit')}
+                    </SelectItem>
+                    <SelectItem value="raw">{t('fonts.optimizeModeRaw')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -772,7 +1132,9 @@ export function FontsPage(): React.JSX.Element {
                       {previewReady && (
                         <p
                           className="mt-1 truncate text-lg text-muted-foreground"
-                          style={{ fontFamily: `"${font.family}", sans-serif` }}
+                          style={{
+                            fontFamily: `"${escapeInlineFontFamily(font.family)}", var(--ui-font-sans)`
+                          }}
                         >
                           {previewText(font.scripts)}
                         </p>
@@ -794,13 +1156,25 @@ export function FontsPage(): React.JSX.Element {
                         <span className="text-muted-foreground">
                           {t('fonts.fileCount', { count: font.files?.length || 0 })}
                         </span>
+                        {font.strategy === 'unicode-split' && font.originalTotalSize ? (
+                          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                            {formatBytes(font.originalTotalSize)} → {font.chunkCount || font.files?.length || 1} 片 · 均 {formatBytes(font.avgChunkSize)}
+                          </span>
+                        ) : font.strategy === 'woff2' &&
+                          font.originalTotalSize &&
+                          font.optimizedTotalSize &&
+                          font.optimizedTotalSize < font.originalTotalSize ? (
+                          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                            WOFF2 {formatBytes(font.originalTotalSize)} → {formatBytes(font.optimizedTotalSize)}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                      className="shrink-0 opacity-0 transition-opacity focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
                       onClick={() => void handleDelete(font)}
                       aria-label={t('fonts.deleteLabel', { family: font.family })}
                     >
@@ -810,7 +1184,7 @@ export function FontsPage(): React.JSX.Element {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                      className="shrink-0 opacity-0 transition-opacity focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
                       onClick={() => {
                         setEditFont(font)
                         setFamily(font.family)

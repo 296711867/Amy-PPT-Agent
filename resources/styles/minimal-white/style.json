@@ -16,6 +16,7 @@
     "产品规划"
   ],
   "styleCase": "商务汇报、方案提案、战略规划、高管沟通",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "modern-chinese",
+  "version": "2.1.0",
   "source": "builtin"
 }

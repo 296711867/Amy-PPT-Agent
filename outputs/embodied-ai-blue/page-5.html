@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>三大具身形态并行，代表厂商分类领跑交付</title>
+  <script src="./assets/anime.v4.js"></script>
+  <script src="./assets/tailwindcss.v3.js"></script>
+  <script src="./assets/chart.v4.js"></script>
+  <script src="./assets/ppt-runtime.js"></script>
+  <style id="ppt-page-guard-style">
+    :root {
+      --ppt-page-bg: #040B1A;
+      --ppt-slide-width: 1600px;
+      --ppt-slide-height: 900px;
+      --ppt-system-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      background: #040B1A;
+      font-family: var(--ppt-system-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .ppt-page-root[data-ppt-guard-root="1"] {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      isolation: isolate;
+      background: #040B1A;
+    }
+    .ppt-page-fit-scope, .ppt-page-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ppt-page-content > [data-page-scaffold="1"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #040B1A;
+    }
+    .ppt-page-content [data-page-scaffold="1"] > main[data-role="content"] {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+  </style>
+  <style>
+  :root {
+    --bg-deep: #040B1A;
+    --bg-panel: #071329;
+    --bg-panel-2: #0B1B38;
+    --blue-core: #2563EB;
+    --blue-bright: #3B82F6;
+    --cyan-glow: #38BDF8;
+    --cyan-soft: #BAE6FD;
+    --text-main: #F8FAFC;
+    --text-muted: #CBD5E1;
+    --text-dim: #94A3B8;
+    --line-subtle: rgba(56, 189, 248, 0.20);
+    --font-stack: "Space Grotesk", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  .ea-slide {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: radial-gradient(circle at 82% 16%, rgba(37, 99, 235, 0.20), transparent 46%),
+                radial-gradient(circle at 14% 88%, rgba(14, 165, 233, 0.12), transparent 44%),
+                #040B1A;
+    color: var(--text-main);
+    font-family: var(--font-stack);
+    padding: 58px 80px 52px 80px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ea-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+  .ea-title .hl {
+    color: var(--cyan-glow);
+  }
+  .ea-title-rule {
+    width: 72px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #38BDF8, #2563EB);
+    margin-top: 16px;
+    margin-bottom: 28px;
+  }
+  .hud-box {
+    position: relative;
+    background: rgba(7, 19, 41, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    border-radius: 6px;
+  }
+  .hud-corners-only {
+    position: relative;
+    background: rgba(7, 19, 41, 0.52);
+    border-radius: 4px;
+  }
+  .hud-c {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-color: #38BDF8;
+    border-style: solid;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .hud-c.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-c.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .hud-c.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .hud-c.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+  .chapter-num {
+    font-size: 148px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #E0F2FE 0%, #38BDF8 58%, #2563EB 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nowrap { white-space: nowrap; }
+</style>
+  <style>
+  .s5-top {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    margin-bottom: 24px;
+  }
+  .s5-stage-card {
+    background: #071329;
+    padding: 14px 20px 18px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  .s5-stage-img-wrap {
+    width: 100%;
+    height: 256px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #071329;
+    overflow: hidden;
+  }
+  .s5-stage-img-wrap img {
+    width: 420px;
+    height: 256px;
+    object-fit: contain;
+    display: block;
+  }
+  .s5-m-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    margin-bottom: 6px;
+  }
+  .s5-m-name {
+    font-size: 24px;
+    font-weight: 800;
+    color: #38BDF8;
+  }
+  .s5-m-tag {
+    font-size: 18px;
+    font-weight: 600;
+    color: #93C5FD;
+    padding: 2px 10px;
+    border-radius: 4px;
+    background: rgba(37, 99, 235, 0.20);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    white-space: nowrap;
+  }
+  .s5-m-desc {
+    font-size: 18px;
+    line-height: 1.44;
+    color: #CBD5E1;
+  }
+  .s5-sec-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+    font-size: 19px;
+    font-weight: 700;
+    color: #93C5FD;
+  }
+  .s5-sec-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.35), rgba(56,189,248,0.06));
+  }
+  .s5-matrix {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px 28px;
+    flex: 1;
+  }
+  .s5-brand {
+    padding: 14px 20px;
+    background: rgba(11, 27, 56, 0.80);
+    border-left: 3px solid #2563EB;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .s5-brand-name {
+    font-size: 21px;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin-bottom: 4px;
+  }
+  .s5-brand-fact {
+    font-size: 18px;
+    line-height: 1.4;
+    color: #CBD5E1;
+  }
+</style>
+</head>
+<body data-page-id="page-5" data-ppt-page-number="5">
+  <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="wide-16-9" data-ppt-width="1600" data-ppt-height="900" data-ppt-page-number="5" data-ppt-layout-intent="comparison">
+    <div class="ppt-page-fit-scope">
+      <div class="ppt-page-content">
+        <section data-page-scaffold="1">
+          <main data-block-id="content" data-role="content">
+            
+
+
+
+
+<div class="ea-slide">
+  <h1 class="ea-title">三大具身形态并行，<span class="hl">代表厂商</span>分类领跑交付</h1>
+  <div class="ea-title-rule" style="margin-bottom:20px;"></div>
+  <div class="s5-top">
+    <div class="hud-box s5-stage-card">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s5-stage-img-wrap">
+        <img src="./assets/images/morph-humanoid.jpg" alt="双足通用人形形态示意">
+      </div>
+      <div class="s5-m-head">
+        <div class="s5-m-name">双足通用人形</div>
+        <div class="s5-m-tag">形态示意</div>
+      </div>
+      <div class="s5-m-desc">适配人类工位通道，面向通用场景的终极形态</div>
+    </div>
+    <div class="hud-box s5-stage-card">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s5-stage-img-wrap">
+        <img src="./assets/images/morph-wheeled.jpg" alt="轮式双臂作业形态示意">
+      </div>
+      <div class="s5-m-head">
+        <div class="s5-m-name">轮式双臂作业</div>
+        <div class="s5-m-tag">形态示意</div>
+      </div>
+      <div class="s5-m-desc">底盘稳定续航长，率先在 3C 产线兑现高节拍</div>
+    </div>
+    <div class="hud-box s5-stage-card">
+      <span class="hud-c tl"></span><span class="hud-c tr"></span><span class="hud-c bl"></span><span class="hud-c br"></span>
+      <div class="s5-stage-img-wrap">
+        <img src="./assets/images/morph-quadruped.jpg" alt="四足重载巡检形态示意">
+      </div>
+      <div class="s5-m-head">
+        <div class="s5-m-name">四足重载巡检</div>
+        <div class="s5-m-tag">形态示意</div>
+      </div>
+      <div class="s5-m-desc">越障可靠抗冲击，能源电力巡检已形成商业车队</div>
+    </div>
+  </div>
+  <div class="s5-sec-bar">
+    <span>各形态代表厂商与核心产线工位（按列对应）</span>
+    <span class="s5-sec-line"></span>
+  </div>
+  <div class="s5-matrix">
+    <!-- Row 1: Column 1 Humanoid | Column 2 Wheeled | Column 3 Quadruped -->
+    <div class="s5-brand">
+      <div class="s5-brand-name">Tesla Optimus</div>
+      <div class="s5-brand-fact">弗里蒙特产线实训，规模化供应链风向标</div>
+    </div>
+    <div class="s5-brand">
+      <div class="s5-brand-name">智元 AGIBOT G2</div>
+      <div class="s5-brand-fact">3C 产线连续作业实测，轮臂交付领跑全球</div>
+    </div>
+    <div class="s5-brand">
+      <div class="s5-brand-name">宇树 Unitree B2 / Go2</div>
+      <div class="s5-brand-fact">高性价比量产出货，电力与消防巡检主力</div>
+    </div>
+    <!-- Row 2: Column 1 Humanoid | Column 2 Wheeled | Column 3 Quadruped -->
+    <div class="s5-brand">
+      <div class="s5-brand-name">Figure 02 / 优必选 Walker S</div>
+      <div class="s5-brand-fact">汽车总装车间落地，验证双足产线协同</div>
+    </div>
+    <div class="s5-brand">
+      <div class="s5-brand-name">银河通用 Galbot</div>
+      <div class="s5-brand-fact">商超零售与仓储自主抓取，泛化操作代表</div>
+    </div>
+    <div class="s5-brand">
+      <div class="s5-brand-name">波士顿动力 Spot</div>
+      <div class="s5-brand-fact">全球化工与矿业巡检，成熟商业运维车队</div>
+    </div>
+  </div>
+</div>
+
+          </main>
+        </section>
+      </div>
+    </div>
+  </main>
+  
+</body>
+</html>

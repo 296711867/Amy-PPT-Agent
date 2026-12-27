@@ -34,9 +34,12 @@ describe('presentation font selection', () => {
     if (selection.mode === 'pair') expect(selection.body.source).toBe('system')
   })
 
-  it('provides five built-in schemes with three roles', () => {
-    expect(BUILT_IN_FONT_SCHEMES).toHaveLength(5)
+  it('provides twelve built-in schemes with three roles and open-source brand-launch', () => {
+    expect(BUILT_IN_FONT_SCHEMES).toHaveLength(12)
     expect(BUILT_IN_FONT_SCHEMES.every((scheme) => scheme.title && scheme.subtitle && scheme.body)).toBe(true)
+    const brand = BUILT_IN_FONT_SCHEMES.find((scheme) => scheme.id === 'brand-launch')
+    expect(brand?.title.source).toBe('google')
+    expect(brand?.title.family).toBe('ZCOOL XiaoWei')
   })
 
   it('normalizes user schemes and rejects incomplete data', () => {

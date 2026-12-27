@@ -6,7 +6,7 @@
 
 @font-face {
   font-family: 'Elms Sans';
-  src: url('./assets/fonts/ElmsSans-Light.ttf') format('truetype');
+  src: url('./assets/fonts/ElmsSans-Light.woff2') format('woff2');
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -14,7 +14,7 @@
 
 @font-face {
   font-family: 'Elms Sans';
-  src: url('./assets/fonts/ElmsSans-Regular.ttf') format('truetype');
+  src: url('./assets/fonts/ElmsSans-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -22,7 +22,7 @@
 
 @font-face {
   font-family: 'Elms Sans';
-  src: url('./assets/fonts/ElmsSans-Bold.ttf') format('truetype');
+  src: url('./assets/fonts/ElmsSans-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -40,11 +40,18 @@ body,
   height: 100%;
 }
 
+:root {
+  --ui-font-sans:
+    'Elms Sans', 'HarmonyOS Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI',
+    'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+}
+
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
-  font-family: 'Elms Sans', 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--ui-font-sans);
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
   background-image: var(--ui-app-background);
 }
 
@@ -218,7 +225,7 @@ body {
 }
 
 .organic-serif {
-  font-family: 'Elms Sans', 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--ui-font-sans);
   letter-spacing: 0.01em;
 }
 

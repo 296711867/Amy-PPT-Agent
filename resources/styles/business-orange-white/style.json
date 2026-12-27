@@ -16,6 +16,7 @@
     "业务汇报"
   ],
   "styleCase": "商务汇报、运营复盘、业务增长、营销汇报",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "brand-launch",
+  "version": "2.1.0",
   "source": "builtin"
 }

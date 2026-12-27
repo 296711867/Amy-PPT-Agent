@@ -15,6 +15,7 @@
     "产品发布"
   ],
   "styleCase": "科技/数字化、产品发布、软件推介、用户体验",
-  "version": "2.0.0",
+  "recommendedFontSchemeId": "international-tech",
+  "version": "2.1.0",
   "source": "builtin"
 }
