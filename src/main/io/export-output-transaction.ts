@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import fs from 'fs'
 import path from 'path'
 

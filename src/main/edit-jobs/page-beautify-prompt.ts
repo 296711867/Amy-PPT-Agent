@@ -41,7 +41,7 @@ export const buildPageBeautifyCanvasContract = (slideSize: SlideSizePreset): str
     `- The original current page is a fixed ${slideSize.label} canvas: ${slideSize.width}px wide x ${slideSize.height}px high. This is the authoritative render size, not a style reference.`,
     `- Its only visible coordinate rectangle is x=0..${right}, y=0..${bottom}.`,
     '- The host sets .ppt-page-root and .ppt-page-content to overflow:hidden. There is no scrollable or auto-expanding page: anything beyond the right or bottom boundary is invisible in the editor and exports.',
-    '- Budget both axes before submission. Every card, chart, footer, and text line must remain inside this rectangle with intentional breathing room.',
+    '- Budget both axes before submission. Every card, chart, and text line must remain inside this rectangle with intentional breathing room (never add footers, page numbers, eyebrow kickers, or subtitle micro-text).',
     '- If a metric or label cannot fit its assigned cell, change the layout: allocate a wider/taller zone, stack the value and unit, or regroup the content. Do not leave one-line text clipped at the edge.'
   ].join('\n')
 }

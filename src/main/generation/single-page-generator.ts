@@ -1,7 +1,9 @@
 /** 单页生成 worker：页面上下文组装 → agent 执行 → 落盘校验 → 救援/重试/限流退避。 */
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { createSessionDeckAgent } from '../agent-runtime/agent'
+import { resolveModel } from '../agent-runtime/model/resolve'
 import { buildSinglePageAgentUserPrompt, measurePromptText } from '../agent-runtime/prompt'
+import { buildDeckAgentSystemPrompt } from '../agent-runtime/prompt/composers/deck-system'
 import { isSectionAgendaOutline } from '@shared/generation'
 import { progressLabel, progressText } from '@shared/progress'
 import { sleep } from '../ipc/utils'
@@ -25,6 +27,7 @@ import {
   isModelEmptyTurn
 } from './page-write-failure'
 import { persistPageHtmlFromFragment } from '../presentation/html/page-writer-core'
+import { validateRenderedPresentationPage } from '../presentation/html/rendered-page-validator'
 import { validateAssignedDeckBackground } from './deck-backgrounds'
 import { resolveTitleBandAnchor } from './title-band-anchor'
 import { modelCallSignal, readPageHtmlIfExists, uiText, withModelControl } from './runner-shared'
@@ -35,10 +38,16 @@ import {
 import type { PageRef } from './page-refs'
 import type { DeckGenerationArgs } from './deck-generation-types'
 
+import type { ThinkingParameterMode } from '@shared/model-config'
+
 export type SinglePageRetryContext = {
   attempt: number
   maxRetries: number
   previousError: string
+  /** Optional per-attempt thinking mode override (e.g. 'omit' fallback after empty turns). */
+  overrideThinkingParameterMode?: ThinkingParameterMode
+  /** Authorize fenced HTML fallback output on final empty-turn rescue attempt. */
+  allowDirectHtmlRescue?: boolean
 }
 
 export type SinglePageGenerator = {
@@ -49,6 +58,27 @@ export type SinglePageGenerator = {
     pagePromptAddendum?: string
   ) => Promise<string>
   generateSinglePageWithRetry: (page: PageRef, workerLabel: string) => Promise<string>
+}
+
+const readDirectInvokeText = (response: unknown): string => {
+  if (!response || typeof response !== 'object') return ''
+  const content = (response as { content?: unknown }).content
+  if (typeof content === 'string') return content.trim()
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === 'string') return part
+        if (part && typeof part === 'object') {
+          const rec = part as Record<string, unknown>
+          if (typeof rec.text === 'string') return rec.text
+          if (typeof rec.content === 'string') return rec.content
+        }
+        return ''
+      })
+      .join('')
+      .trim()
+  }
+  return ''
 }
 
 export const createSinglePageGenerator = (context: {
@@ -140,7 +170,25 @@ export const createSinglePageGenerator = (context: {
       injectedCharacterCount: referenceDocumentSnippets.length
     })
 
-    const deepAgent = withModelControl(args.modelControl, () =>
+    const effectiveModelControl =
+      args.modelControl && retryContext?.overrideThinkingParameterMode
+        ? {
+            ...args.modelControl,
+            thinkingParameterMode: retryContext.overrideThinkingParameterMode
+          }
+        : args.modelControl
+
+    const rescueSystemAddendum = retryContext?.allowDirectHtmlRescue
+      ? [
+          args.systemPromptAddendum?.trim() || '',
+          '## Heterogeneous Rescue Protocol (Active for This Retry)',
+          `Previous attempts with tool calling ended in empty turns. Try calling ${writeToolName}(pageId="${page.pageId}", content=...) first; if tool calling is unavailable or fails, you ARE EXPLICITLY AUTHORIZED to reply with ONLY a single \`\`\`html fenced code block containing the complete creative page <div>...</div> fragment (plus any local PPT.createChart <script> for chart slides). The host will run the exact same static and Chromium render validation gates before saving.`
+        ]
+          .filter(Boolean)
+          .join('\n\n')
+      : args.systemPromptAddendum
+
+    const deepAgent = withModelControl(effectiveModelControl, () =>
       createSessionDeckAgent({
         provider: args.provider,
         apiKey: args.apiKey,
@@ -150,7 +198,7 @@ export const createSinglePageGenerator = (context: {
         maxTokens: args.maxTokens,
         modelRuntime: args.agentManager.getSession(args.sessionId)?.modelRuntime,
         styleId: args.styleId,
-        systemPromptAddendum: args.systemPromptAddendum,
+        systemPromptAddendum: rescueSystemAddendum,
         context: {
           sessionId: args.sessionId,
           projectDir: args.projectDir,
@@ -159,6 +207,7 @@ export const createSinglePageGenerator = (context: {
           deckTitle: args.deckTitle,
           styleId: args.styleId,
           styleSkillPrompt: args.styleSkillPrompt,
+          layoutRules: args.layoutRules,
           layoutRulesPrompt: args.layoutRulesPrompt,
           styleKey: args.styleKey,
           styleName: args.styleName,
@@ -260,9 +309,9 @@ export const createSinglePageGenerator = (context: {
         userPromptMetrics: measurePromptText(userPrompt)
       })
       // GLM-5.x 等思考模型在部分端点上会随机返回「只有思考、无正文、无任何
-      // 工具调用」的空回合（实测约半数页面尝试命中）。与其立刻整页重建重试，
-      // 不如把会话历史发回同一个 agent 续跑一次，成本远低于完整重试。
-      const MAX_EMPTY_TURN_CONTINUATIONS = 2
+      // 工具调用」的空回合。每次尝试最多做 1 次同会话续跑，若仍为空回合则迅速
+      // 交给外层切换异构策略（thinking=omit / direct-HTML 救援），避免 3×3 同构空跑。
+      const MAX_EMPTY_TURN_CONTINUATIONS = 1
       let conversationMessages: unknown[] = [{ role: 'user', content: userPrompt }]
       // Final user-facing generation replies are built later from validated page facts.
       // Raw messages may be token deltas, tool-call turns, or cumulative provider chunks.
@@ -270,15 +319,177 @@ export const createSinglePageGenerator = (context: {
       let lastWriteValidationFailure = ''
       let finalAssistantText = ''
       let sawToolCallInRun = false
+      let sawToolCallThisTurn = false
       let modelReturnedEmptyTurn = false
       let afterPageHtml = ''
       let pageCommitted = false
 
+      const useToolFreeDirectHtmlLane =
+        Boolean(retryContext?.allowDirectHtmlRescue) && !args.requireTemplatePageRead
+
+      if (useToolFreeDirectHtmlLane) {
+        // Heterogeneous fallback: invoke the unbound chat model (NO tool schemas attached)
+        // so flaky OpenAI-compatible tool-call parsers (e.g. GLM coding endpoint dropping
+        // tool_calls into empty turns) cannot stall the slide. Output is validated through
+        // the exact same Harness + Anti-Habit + Chromium rendered pipeline.
+        const directModel = withModelControl(effectiveModelControl, () =>
+          resolveModel(
+            args.provider,
+            args.apiKey,
+            args.model,
+            args.baseUrl,
+            args.temperature,
+            args.maxTokens,
+            args.agentManager.getSession(args.sessionId)?.modelRuntime
+          )
+        )
+        const baseSystem = buildDeckAgentSystemPrompt(args.styleId, {
+          sessionId: args.sessionId,
+          projectDir: args.projectDir,
+          indexPath: args.indexPath,
+          topic: args.topic,
+          deckTitle: args.deckTitle,
+          styleId: args.styleId,
+          styleSkillPrompt: args.styleSkillPrompt,
+          layoutRules: args.layoutRules,
+          layoutRulesPrompt: args.layoutRulesPrompt,
+          styleKey: args.styleKey,
+          styleName: args.styleName,
+          styleVersion: args.styleVersion,
+          slideSize: args.slideSize,
+          appLocale: args.appLocale,
+          animationPreferences: args.animationPreferences,
+          designContract: args.designContract,
+          templatePageReadRequired: false,
+          layoutRuleSource: 'inline',
+          exposedSkillNames: [],
+          userMessage: args.userMessage,
+          outlineTitles: [page.title],
+          outlineItems: [
+            {
+              title: page.title,
+              contentOutline: page.outline,
+              layoutIntent: page.layoutIntent,
+              contentStructure: page.contentStructure,
+              moduleCount: page.moduleCount,
+              visualAspect: page.visualAspect,
+              contentDensity: page.contentDensity,
+              visualFormat: page.visualFormat,
+              audienceMove: page.audienceMove,
+              layoutId: page.layoutId,
+              layoutPrompt: page.layoutPrompt,
+              imageAssetPath: page.imageAssetPath,
+              imageAssetPaths: page.imageAssetPaths
+            }
+          ],
+          sourceDocumentPaths: args.sourceDocumentPaths,
+          mode: args.generationMode ?? 'generate',
+          pageFileMap: { [page.pageId]: currentPagePath },
+          pageNumbers: { [page.pageId]: page.pageNumber },
+          selectedPageId: page.pageId,
+          selectedPageNumber: page.pageNumber,
+          existingPageIds: [page.pageId],
+          allowedPageIds: [page.pageId]
+        })
+        const directSystemPrompt = [
+          '## Direct HTML Output Mode (Tool-Free Recovery)',
+          'Do NOT call any tools. Output ONLY ONE ```html fenced code block containing the complete creative page <div>...</div> HTML fragment (plus a local inline <script> calling PPT.createChart(...) if this is a chart slide). No commentary outside the code block.',
+          '',
+          baseSystem
+            .replace(/⛔⛔⛔ CRITICAL[\s\S]*?FAILED generation\./i, '')
+            .replace(/⛔ FINAL REMINDER:[\s\S]*$/i, '')
+            .trim()
+        ].join('\n')
+
+        const directMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+          { role: 'system', content: directSystemPrompt },
+          {
+            role: 'user',
+            content: `${userPrompt}\n\nOutput ONLY the complete creative page HTML fragment inside a single \`\`\`html fenced code block now.`
+          }
+        ]
+
+        log.info('[deepagent] running tool-free direct-HTML recovery lane', {
+          sessionId: args.sessionId,
+          pageId: page.pageId,
+          worker: workerLabel,
+          attempt: retryContext?.attempt
+        })
+
+        for (let repairRound = 0; repairRound < 2; repairRound += 1) {
+          const response = await directModel.invoke(directMessages, { signal: combinedSignal })
+          finalAssistantText = readDirectInvokeText(response)
+          const rescueCandidate = extractHtmlFragmentCandidate(finalAssistantText)
+          if (!rescueCandidate) {
+            lastWriteValidationFailure = '直接 HTML 恢复模式未输出有效 <div> 片段'
+            directMessages.push(
+              { role: 'assistant', content: finalAssistantText || '(empty)' },
+              {
+                role: 'user',
+                content:
+                  'Your previous reply did not contain a valid creative HTML <div>...</div> fragment. Output ONLY one ```html fenced code block with the complete slide fragment.'
+              }
+            )
+            continue
+          }
+          try {
+            await persistPageHtmlFromFragment({
+              content: rescueCandidate,
+              pageId: page.pageId,
+              pageNumber: page.pageNumber,
+              projectDir: args.projectDir,
+              targetPath: currentPagePath,
+              slideSize: args.slideSize,
+              designFonts: args.designContract
+                ? {
+                    titleFont: args.designContract.titleFont,
+                    subtitleFont: args.designContract.subtitleFont,
+                    bodyFont: args.designContract.bodyFont
+                  }
+                : undefined,
+              layoutRules: args.layoutRules,
+              layoutIntent: page.layoutIntent,
+              preserveTemplateSkeleton: false,
+              validateRenderedPage: validateRenderedPresentationPage
+            })
+            afterPageHtml = await readPageHtmlIfExists(currentPagePath)
+            pageCommitted = hasCommittedGeneratedPage(beforePageHtml, afterPageHtml)
+            if (pageCommitted) {
+              log.info('[deepagent] tool-free direct-HTML recovery succeeded', {
+                sessionId: args.sessionId,
+                pageId: page.pageId,
+                worker: workerLabel,
+                repairRound
+              })
+              break
+            }
+          } catch (rescueError) {
+            const rescueReason =
+              rescueError instanceof Error ? rescueError.message : String(rescueError)
+            lastWriteValidationFailure = rescueReason
+            log.warn('[deepagent] tool-free direct-HTML recovery validation failed', {
+              sessionId: args.sessionId,
+              pageId: page.pageId,
+              repairRound,
+              message: rescueReason
+            })
+            directMessages.push(
+              { role: 'assistant', content: finalAssistantText },
+              {
+                role: 'user',
+                content: `Validation failed: ${rescueReason}\nFix EVERY violation above and output ONLY the corrected complete slide fragment inside a single \`\`\`html fenced code block.`
+              }
+            )
+          }
+        }
+      }
+
       for (
         let continuationRound = 0;
-        continuationRound <= MAX_EMPTY_TURN_CONTINUATIONS;
+        !useToolFreeDirectHtmlLane && continuationRound <= MAX_EMPTY_TURN_CONTINUATIONS;
         continuationRound += 1
       ) {
+        sawToolCallThisTurn = false
         const stream = await deepAgent.stream(
           {
             messages: conversationMessages
@@ -336,6 +547,7 @@ export const createSinglePageGenerator = (context: {
             }
           })
           finalAssistantText = streamOutcome.finalAssistantText
+          sawToolCallThisTurn = streamOutcome.sawToolCall
           sawToolCallInRun = sawToolCallInRun || streamOutcome.sawToolCall
           if (streamOutcome.conversationMessages.length > 0) {
             conversationMessages = streamOutcome.sawHumanMessage
@@ -358,7 +570,7 @@ export const createSinglePageGenerator = (context: {
         if (pageCommitted) break
 
         // 模型没调用写盘工具、但把 HTML 写在了最终回复里时，直接提取落盘，
-        // 走同一套修复/校验管道，避免重试耗尽整页失败。
+        // 走与 tools/page-writer.ts 完全一致的静态 + Chromium 渲染验收门禁。
         const rescueCandidate = extractHtmlFragmentCandidate(finalAssistantText)
         if (rescueCandidate) {
           try {
@@ -391,15 +603,22 @@ export const createSinglePageGenerator = (context: {
                     subtitleFont: args.designContract.subtitleFont,
                     bodyFont: args.designContract.bodyFont
                   }
-                : undefined
+                : undefined,
+              layoutRules: args.layoutRules,
+              layoutIntent: page.layoutIntent,
+              preserveTemplateSkeleton: args.requireTemplatePageRead,
+              validateRenderedPage: validateRenderedPresentationPage
             })
             afterPageHtml = await readPageHtmlIfExists(currentPagePath)
             pageCommitted = hasCommittedGeneratedPage(beforePageHtml, afterPageHtml)
           } catch (rescueError) {
+            const rescueReason =
+              rescueError instanceof Error ? rescueError.message : String(rescueError)
+            lastWriteValidationFailure = rescueReason
             log.warn('[deepagent] rescue write from final response failed', {
               sessionId: args.sessionId,
               pageId: page.pageId,
-              message: rescueError instanceof Error ? rescueError.message : String(rescueError)
+              message: rescueReason
             })
           }
           if (pageCommitted) break
@@ -413,7 +632,7 @@ export const createSinglePageGenerator = (context: {
         }
 
         const emptyTurn = isModelEmptyTurn({
-          sawToolCall: sawToolCallInRun,
+          sawToolCall: sawToolCallThisTurn,
           finalAssistantText
         })
         modelReturnedEmptyTurn = emptyTurn
@@ -437,17 +656,28 @@ export const createSinglePageGenerator = (context: {
           ),
           pageProgress: 15
         })
-        conversationMessages = [
-          ...conversationMessages,
-          {
-            role: 'user',
-            content: buildEmptyTurnContinuationMessage({
-              pageId: page.pageId,
-              writeToolName,
-              continuationRound: continuationRound + 1
-            })
-          }
-        ]
+        const continuationText = buildEmptyTurnContinuationMessage({
+          pageId: page.pageId,
+          writeToolName,
+          continuationRound: continuationRound + 1,
+          allowDirectHtmlRescue: Boolean(retryContext?.allowDirectHtmlRescue)
+        })
+        // When no tool has executed yet, do not replay polluted `[user, ai(""), user]` or
+        // back-to-back `[user, user]` message arrays; merge cleanly into a single user turn.
+        conversationMessages = sawToolCallInRun
+          ? [
+              ...conversationMessages,
+              {
+                role: 'user',
+                content: continuationText
+              }
+            ]
+          : [
+              {
+                role: 'user',
+                content: `${userPrompt}\n\n${continuationText}`
+              }
+            ]
       }
       if (streamError && !pageCommitted) throw streamError
       if (!pageCommitted) {
@@ -591,6 +821,7 @@ export const createSinglePageGenerator = (context: {
     let lastError: unknown = null
     let attempt = 0
     let rateLimitAttempts = 0
+    let emptyTurnFailures = 0
     while (attempt <= MAX_PAGE_RETRIES) {
       try {
         const retryContext =
@@ -598,13 +829,24 @@ export const createSinglePageGenerator = (context: {
             ? {
                 attempt,
                 maxRetries: MAX_PAGE_RETRIES,
-                previousError: lastError instanceof Error ? lastError.message : String(lastError)
+                previousError: lastError instanceof Error ? lastError.message : String(lastError),
+                // As soon as the tool-calling agent hits an empty turn (provider tool-parser drop),
+                // switch immediately to the tool-free direct-HTML lane (100% immune to tool-call drops,
+                // validated through the exact same Harness + Chromium render gates). Use fast thinking
+                // config on first direct-HTML retry and 'omit' on the final attempt.
+                ...(emptyTurnFailures >= 1 ? { allowDirectHtmlRescue: true } : {}),
+                ...(emptyTurnFailures >= 2 || (emptyTurnFailures >= 1 && attempt >= MAX_PAGE_RETRIES)
+                  ? { overrideThinkingParameterMode: 'omit' as const }
+                  : {})
               }
             : undefined
         return await generateSinglePage(page, workerLabel, retryContext)
       } catch (error) {
         lastError = error
         const reason = error instanceof Error ? error.message : String(error)
+        if (/连续返回空回合|empty turn/i.test(reason)) {
+          emptyTurnFailures += 1
+        }
         registerMethodSignal(reason, page.pageId)
         const failure = classifyGenerationError(error)
 
@@ -619,12 +861,16 @@ export const createSinglePageGenerator = (context: {
             rateLimitAttempts = backoff.attempt
             rateLimitCooldownUntil = backoff.cooldownUntil
             if (context.concurrencyGate.capacity > 1) {
-              context.concurrencyGate.downgradeCapacity(1)
-              log.warn('[deepagent] rate limit downgraded page concurrency to serial', {
+              const previousCapacity = context.concurrencyGate.capacity
+              const nextCapacity = Math.max(1, Math.floor(previousCapacity / 2))
+              context.concurrencyGate.downgradeCapacity(nextCapacity)
+              log.warn('[deepagent] rate limit AIMD downgraded page concurrency', {
                 sessionId: args.sessionId,
                 styleId: args.styleId || '',
                 pageId: page.pageId,
                 worker: workerLabel,
+                previousCapacity,
+                nextCapacity,
                 preference: context.pageConcurrencyPreference
               })
             }

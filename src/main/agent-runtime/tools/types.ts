@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 
 export {
   SHARED_PAGE_STYLES_END,

@@ -1,6 +1,6 @@
 import fs from 'fs'
 import pLimit from 'p-limit'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { GenerateChunkEvent } from '@shared/generation'
 import type { EditedPageDescriptor, InvalidEditedPage } from './generation-utils'
 import { isCancellationMessage } from './status-utils'

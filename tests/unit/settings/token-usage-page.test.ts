@@ -8,17 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const tokenUsagePageState = vi.hoisted(() => ({
   destroy: vi.fn(),
   translate: (key: string) =>
-    key === 'settings.usagePageTitle'
-      ? 'Token 用量统计'
-      : key === 'settings.usageTotalTokens'
-        ? '总 Token'
-        : key === 'settings.usageInputTokens'
-          ? '输入 Token'
-          : key === 'settings.usageOutputTokens'
-            ? '输出 Token'
-            : key === 'settings.usageCalls'
-              ? '模型调用'
-              : key,
+    key === 'nav.tokenUsage'
+      ? 'Token 用量'
+      : key === 'settings.usagePageTitle'
+        ? 'Token 用量统计'
+        : key === 'settings.usageTotalTokens'
+          ? '总 Token'
+          : key === 'settings.usageInputTokens'
+            ? '输入 Token'
+            : key === 'settings.usageOutputTokens'
+              ? '输出 Token'
+              : key === 'settings.usageCalls'
+                ? '模型调用'
+                : key,
   navTranslate: (key: string) => (key === 'nav.tokenUsage' ? 'Token 用量' : key),
   getAppVersion: vi.fn(async () => ({ version: '2.0.16' })),
   getModelUsage: vi.fn(async () => ({
@@ -82,6 +84,7 @@ vi.mock('../../../src/renderer/src/lib/ipc', () => ({
 
 vi.mock('../../../src/renderer/src/i18n', () => ({
   useLang: () => ({
+    lang: 'zh',
     t: tokenUsagePageState.translate
   }),
   useT: () => tokenUsagePageState.navTranslate
@@ -136,9 +139,17 @@ describe('token usage route', () => {
       )
     })
 
-    const usageLink = container.querySelector('a[href="/token-usage"]')
-    expect(usageLink).not.toBeNull()
-    expect(usageLink?.textContent).toContain('Token 用量')
+    const moreToolsButton = Array.from(container.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('更多工具')
+    )
+    expect(moreToolsButton).toBeTruthy()
+    await act(async () => {
+      moreToolsButton?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(document.body.textContent).toContain('Token 用量')
 
     await act(async () => root.unmount())
   })

@@ -1,0 +1,20 @@
+{
+  "style": "culture-dunhuang-mineral",
+  "name": {
+    "zh": "国潮文旅 · 文博展陈 · 敦煌重彩",
+    "en": "Dunhuang Mineral Heritage"
+  },
+  "description": "暖宣古纸底融汇敦煌石青、朱砂赭石与泥金矿物色系，厚重典雅，文博展陈与国潮企划优选",
+  "category": "文化/文旅",
+  "aliases": [
+    "文化/文旅",
+    "敦煌壁画",
+    "国潮",
+    "文博展陈",
+    "矿物重彩",
+    "非遗文化"
+  ],
+  "styleCase": "文化/文旅、文博展览、国潮企划、非遗传承",
+  "version": "2.0.0",
+  "source": "builtin"
+}

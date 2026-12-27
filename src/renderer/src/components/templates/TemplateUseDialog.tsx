@@ -23,6 +23,7 @@ import {
 } from '../ui/Dialog'
 import { Input, Textarea } from '../ui/Input'
 import { ScrollArea } from '../ui/ScrollArea'
+import { uploadBrowserFiles } from '@renderer/lib/ipc/core'
 import { ModelSplitButton } from '../model/ModelActionButton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/Tooltip'
 import { useModelAction } from '@renderer/hooks/useModelAction'
@@ -179,22 +180,12 @@ export function TemplateUseDialog({
       return
     }
 
-    const payloadFiles = selectedFiles
-      .map((file) => ({
-        path: window.electron?.getPathForFile?.(file) || '',
-        name: file.name
-      }))
-      .filter((file) => file.path)
-    if (payloadFiles.length === 0) {
-      setDocumentParseError(t('templates.documentPathFailed'))
-      error(t('templates.documentPathFailedTitle'))
-      return
-    }
-
     setParsingDocument(true)
     setDocumentParseError(null)
     setHasParsedSource(false)
     try {
+      const uploaded = await uploadBrowserFiles(selectedFiles)
+      const payloadFiles = uploaded.map((file) => ({ path: file.path, name: file.name }))
       const result = await ipc.prepareReferenceDocument({ files: payloadFiles })
       const referenceFile = result.files[0]
       setAttachedReferenceFile(referenceFile || null)
@@ -499,7 +490,7 @@ export function TemplateUseDialog({
             <input
               ref={documentInputRef}
               type="file"
-              accept=".md,.txt,.text,.csv,.docx"
+              accept=".pdf,.md,.txt,.text,.csv,.docx"
               multiple={false}
               className="hidden"
               onChange={(event) => void handleDocumentFilesSelected(event.target.files)}

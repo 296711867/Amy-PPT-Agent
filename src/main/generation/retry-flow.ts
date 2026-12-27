@@ -4,7 +4,7 @@ import { finalizeGenerationSuccess } from './finalization'
 import { progressText } from '@shared/progress'
 import path from 'path'
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { normalizeLayoutIntent, type LayoutIntent } from '@shared/layout-intent'
 import { normalizeUniversalLayoutId } from '@shared/universal-layouts'
 import { validatePersistedPageHtml } from '../presentation/html/html-utils'
@@ -33,7 +33,7 @@ import { mergeSessionMetadata } from './metadata-parser'
 
 export async function resolveRetryContext(
   ctx: GenerationContext,
-  _event: Electron.IpcMainInvokeEvent,
+  _event: import('@server/rpc-bus').RpcInvokeEvent,
   payload: unknown,
   execution?: RuntimeJobExecutionContext
 ): Promise<RetryContext> {
@@ -75,6 +75,7 @@ export async function resolveRetryContext(
     runId: common.runId,
     styleId: common.styleId,
     styleSkill: common.styleSkill,
+    layoutRules: common.layoutRules,
     layoutRulesPrompt: common.layoutRulesPrompt,
     styleKey: common.styleKey,
     styleName: common.styleName,
@@ -223,7 +224,8 @@ export async function executeRetryFailedPages(
       temperature: DESIGN_CONTRACT_TEMPERATURE,
       styleId: context.styleId,
       styleSkillPrompt: context.styleSkill.prompt,
-      layoutRulesPrompt: context.layoutRulesPrompt,
+      layoutRules: context.layoutRules,
+    layoutRulesPrompt: context.layoutRulesPrompt,
       styleKey: context.styleKey,
       styleName: context.styleName,
       styleVersion: context.styleVersion,
@@ -596,6 +598,7 @@ export async function executeRetryFailedPages(
     pageConcurrency: context.pageConcurrency,
     styleId: context.styleId,
     styleSkillPrompt: context.styleSkill.prompt,
+    layoutRules: context.layoutRules,
     layoutRulesPrompt: context.layoutRulesPrompt,
     styleKey: context.styleKey,
     styleName: context.styleName,

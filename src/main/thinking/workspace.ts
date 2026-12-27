@@ -1,7 +1,7 @@
 import path from 'path'
 import fs from 'fs'
 import { nanoid } from 'nanoid'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { normalizeThinkingAssistantReply, normalizeThinkingMessages } from './reply-normalizer'
 import type {
   ThinkingChatMessage,

@@ -1,0 +1,21 @@
+{
+  "style": "muji-natural-daily",
+  "name": {
+    "zh": "无印良品 · 本色日常 · 暖米朱红",
+    "en": "Muji Natural Editorial"
+  },
+  "description": "复刻无印良品经典双色体系：暖米纸张底 + 莫兰迪深朱红同色阶矩阵，极度克制高级",
+  "category": "商务汇报",
+  "aliases": [
+    "品牌风格",
+    "无印良品",
+    "商务汇报",
+    "暖米",
+    "朱红",
+    "日式极简",
+    "产品复盘"
+  ],
+  "styleCase": "商务汇报、消费品分析、用户体验、产品策略",
+  "version": "2.0.0",
+  "source": "builtin"
+}

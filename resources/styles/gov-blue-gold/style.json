@@ -1,0 +1,20 @@
+{
+  "style": "gov-blue-gold",
+  "name": {
+    "zh": "党政国企 · 成果汇报 · 蓝金大气",
+    "en": "State Enterprise Navy Gold"
+  },
+  "description": "庄重政务蓝配荣光金与浅云灰蓝内页，宏大稳健而不呆板，国央企规划与成果展板首选",
+  "category": "政务/国央企",
+  "aliases": [
+    "热门",
+    "政务/国央企",
+    "蓝金",
+    "成果汇报",
+    "国企",
+    "战略规划"
+  ],
+  "styleCase": "政务/国央企、成果汇报、国企规划、重大工程",
+  "version": "2.0.0",
+  "source": "builtin"
+}

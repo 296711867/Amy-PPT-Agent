@@ -474,6 +474,26 @@ export class GenerationRunRepository {
     return row ? normalizeGenerationRunRow(row as Record<string, unknown>) : undefined
   }
 
+  /** Batch fetch the latest generation run for each session in a single SQL query (eliminates N+1). */
+  async getLatestGenerationRuns(sessionIds: string[]): Promise<Map<string, GenerationRunRecord>> {
+    const result = new Map<string, GenerationRunRecord>()
+    const uniqueIds = Array.from(new Set(sessionIds.map((id) => id.trim()).filter(Boolean)))
+    if (uniqueIds.length === 0) return result
+    const rows = await this.db
+      .select()
+      .from(schema.generationRuns)
+      .where(inArray(schema.generationRuns.sessionId, uniqueIds))
+      .orderBy(desc(schema.generationRuns.createdAt))
+      .all()
+    for (const row of rows) {
+      const normalized = normalizeGenerationRunRow(row as Record<string, unknown>)
+      if (!result.has(normalized.session_id)) {
+        result.set(normalized.session_id, normalized)
+      }
+    }
+    return result
+  }
+
   async upsertGenerationPage(data: UpsertGenerationPageInput): Promise<void> {
     const now = Math.floor(Date.now() / 1000)
     const id = `${data.runId}:${data.pageId}`

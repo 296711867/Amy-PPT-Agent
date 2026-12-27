@@ -78,6 +78,15 @@ Do not pair a standard/tall chart with a two-row bottom card grid. If the slide 
 
 Axis-heavy charts need extra space. For horizontal bars with 6+ categories, long labels, negative+positive ranges, or wide tick labels such as percentages, reserve 40-60px inside the chart options for the x-axis/tick area (`layout.padding.bottom`, tick padding, and a modest `maxTicksLimit`). If that would push support modules into a second row, redesign the support area as a side rail, annotation band, compact table, or in-chart callouts instead of shrinking the plot.
 
+## Chart expression vocabulary (pick by data relationship)
+
+Choose the chart type from the information relationship first rather than defaulting to generic bars or pies:
+- **Change over time**: single trend → `line`; cumulative volume → `line` (filled area); multi-series trend → multi-`line`; sequential +/- bridge → stacked floating `bar` (waterfall).
+- **Category comparison & rank**: 2–8 short labels → vertical `bar`; long labels or 8–15 ranking items → horizontal `bar` (`indexAxis: 'y'`); 2–3 series per category → grouped `bar`.
+- **Part-to-whole**: 2–5 proportions with one headline metric → `doughnut` (headline in center); composition across categories → stacked `bar`.
+- **Multivariable & correlation**: 2 numeric variables → `scatter`; 3 numeric variables → `bubble`; multi-axis profile comparison (1–3 entities) → `radar`.
+- **Target, progress & funnel**: actual vs target / conversion stages → horizontal `bar` (sorted descending or target reference line).
+
 ## Chart pattern library (offline fallback for search_chart_patterns)
 
 - bar-compare (柱状对比, bar): 对比 2-8 个分类上的单一指标; avoid: 分类超过 8 个或时间序列 [tags: category comparison/对比/排名]

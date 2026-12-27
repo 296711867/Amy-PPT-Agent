@@ -1,0 +1,21 @@
+{
+  "style": "energy-nordic-clean",
+  "name": {
+    "zh": "能源电力 · 绿色转型 · 北欧明朗",
+    "en": "Nordic Clean Energy"
+  },
+  "description": "对标北欧能源品牌美学：极简明朗白底 + 澄澈天蓝 + 太阳能明黄，新能源与双碳战略绝配",
+  "category": "能源/制造",
+  "aliases": [
+    "品牌风格",
+    "能源/制造",
+    "北欧明朗",
+    "新能源",
+    "双碳",
+    "电力转型",
+    "ESG"
+  ],
+  "styleCase": "能源/制造、新能源报告、双碳 ESG、电力转型",
+  "version": "2.0.0",
+  "source": "builtin"
+}

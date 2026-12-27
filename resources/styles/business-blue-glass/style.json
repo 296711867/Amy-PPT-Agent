@@ -1,0 +1,20 @@
+{
+  "style": "business-blue-glass",
+  "name": {
+    "zh": "通用商务 · 战略复盘 · 蓝紫玻璃",
+    "en": "Frosted Indigo Glass"
+  },
+  "description": "轻盈冰雾蓝紫微光底面与半透明磨砂白卡，兼具现代 SaaS 与战略咨询精致感",
+  "category": "商务汇报",
+  "aliases": [
+    "商务汇报",
+    "蓝紫玻璃",
+    "毛玻璃",
+    "SaaS",
+    "战略复盘",
+    "产品汇报"
+  ],
+  "styleCase": "商务汇报、战略复盘、互联网产品、商业计划",
+  "version": "2.0.0",
+  "source": "builtin"
+}

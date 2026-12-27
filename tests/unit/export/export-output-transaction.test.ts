@@ -6,7 +6,7 @@ import { createExportOutputTransaction } from '../../../src/main/io/export-outpu
 
 const logState = vi.hoisted(() => ({ warn: vi.fn() }))
 
-vi.mock('electron-log/main.js', () => ({ default: logState }))
+vi.mock('@server/logger', () => ({ default: logState }))
 
 const temporaryDirectories: string[] = []
 

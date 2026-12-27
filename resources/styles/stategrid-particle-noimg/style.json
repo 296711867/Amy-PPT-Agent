@@ -1,0 +1,20 @@
+{
+  "style": "stategrid-particle-noimg",
+  "name": {
+    "zh": "[默认无图] 立体矢量科技汇报",
+    "en": "Vector Tech Particle No-Image"
+  },
+  "description": "默认免配图的硬核矢量科技风格：深翠绿与精密矢量架构图解，电网、通信与工程技术专享",
+  "category": "无图咨询",
+  "aliases": [
+    "默认无图",
+    "无图咨询",
+    "国网风格",
+    "矢量科技",
+    "电网能源",
+    "技术方案"
+  ],
+  "styleCase": "无图咨询、电力能源、技术架构、科研评审",
+  "version": "2.0.0",
+  "source": "builtin"
+}

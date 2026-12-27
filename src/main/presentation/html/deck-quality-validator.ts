@@ -256,7 +256,7 @@ export function evaluateDeckQuality(args: {
         severity: 'error',
         pageIds,
         detail: `${pageIds.length} 个常规内容页的标题带（位置或字号）偏离整套中位基准：${formatPageList(pageIds)}`,
-        fix: '除封面、金句和全图页外，页标题必须回到整套统一的标题带：与相邻页相同的对齐、字号档位、kicker/装饰形态和标题-内容间距；不要逐页更换标题位置、对齐或装饰形态'
+        fix: '除封面、金句和全图页外，页标题必须回到整套统一的干净标题带：与相邻页相同的对齐、字号档位和标题-内容间距；不加眉标或标题下小字，不要逐页更换标题位置或对齐方式'
       })
     }
   }

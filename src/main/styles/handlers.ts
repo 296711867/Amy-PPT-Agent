@@ -1,7 +1,9 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import { getWebExportsRoot } from '@server/env'
+import { registerDownloadToken } from '@server/files/mounts'
+import log from '@server/logger'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import { customAlphabet } from 'nanoid'
 import {
   listStyleCatalog,
@@ -20,11 +22,13 @@ import { parseStyleFile } from './import/file'
 import { parseStyleImage } from './import/image'
 import { parseStylePptx } from './import/pptx'
 import { isSupportedImageMimeType, normalizeImageMimeType } from '@shared/image-mime'
-import { getInstalledStylesPath } from './style-runtime'
+import { getInstalledStylesPath, waitForStylesReady } from './style-runtime'
 import {
   enqueueHtmlThumbnail,
-  getFreshHtmlThumbnailPath
+  getFreshHtmlThumbnailPath,
+  getFreshHtmlThumbnailPaths
 } from '../io/thumbnails/html-thumbnail-service'
+import { recommendStylesForTopic } from './recommendation'
 
 const nanoidLower = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 12)
 const MAX_STYLE_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
@@ -86,6 +90,7 @@ export function registerStyleHandlers(ctx: IpcContext): void {
   }
 
   ipcMain.handle('styles:get', async () => {
+    await waitForStylesReady()
     log.info('[styles:get] requested')
     const styles = listStyleCatalog()
     const categories: Record<
@@ -117,17 +122,43 @@ export function registerStyleHandlers(ctx: IpcContext): void {
   })
 
   ipcMain.handle('styles:getDetail', async (_event, styleId: string) => {
+    await waitForStylesReady()
     return getStyleDetail(styleId)
   })
 
   ipcMain.handle('styles:list', async (_event, payload?: { sessionId?: string }) => {
+    await waitForStylesReady()
     const sessionId = typeof payload?.sessionId === 'string' ? payload.sessionId.trim() : ''
-    const rows = (await db.listStyleRows()).filter((row) => row.active !== false)
+    // Use hydrated in-memory style cache when available to avoid reading 84 full SKILL.md blobs from SQLite
+    const cachedRows =
+      typeof db.listStyleRowsSync === 'function' ? db.listStyleRowsSync() : []
+    const allRows = cachedRows.length > 0 ? cachedRows : await db.listStyleRows()
+    const rows = allRows.filter((row) => row.active !== false)
     rows.sort(
       (a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt || a.id.localeCompare(b.id)
     )
-    const items = await Promise.all(rows.map(async (row) => {
+    const previewPathById = new Map<string, string | null>()
+    const thumbnailRequests: Array<{
+      resourceType: 'style'
+      resourceId: string
+      sourcePath: string
+    }> = []
+    for (const row of rows) {
       const previewPath = resolvePreviewPath(row)
+      previewPathById.set(row.id, previewPath)
+      if (previewPath) {
+        thumbnailRequests.push({
+          resourceType: 'style',
+          resourceId: row.id,
+          sourcePath: previewPath
+        })
+      }
+    }
+    // Single batched DB lookup instead of 84x N+1 queries
+    const freshThumbnails = await getFreshHtmlThumbnailPaths(thumbnailRequests)
+
+    const items = rows.map((row) => {
+      const previewPath = previewPathById.get(row.id) ?? null
       return {
         id: row.id,
         styleKey: row.style,
@@ -146,17 +177,11 @@ export function registerStyleHandlers(ctx: IpcContext): void {
         packageDir: row.packageDir || '',
         favoriteAt: row.favoriteAt ?? null,
         previewPath,
-        thumbnailPath: previewPath
-          ? await getFreshHtmlThumbnailPath({
-              resourceType: 'style',
-              resourceId: row.id,
-              sourcePath: previewPath
-            })
-          : null,
+        thumbnailPath: previewPath ? (freshThumbnails.get(row.id) ?? null) : null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt
       }
-    }))
+    })
 
     if (sessionId) {
       const snapshot = await db.getSessionStyleSnapshot(sessionId)
@@ -349,79 +374,41 @@ export function registerStyleHandlers(ctx: IpcContext): void {
     })
   })
 
-  ipcMain.handle('styles:importPackageZip', async (event) => {
-    const ownerWindow = BrowserWindow.fromWebContents(event.sender)
-    const openResult = ownerWindow
-      ? await dialog.showOpenDialog(ownerWindow, {
-          title: '导入风格包',
-          buttonLabel: '导入',
-          properties: ['openFile'],
-          filters: [
-            { name: 'Style ZIP', extensions: ['zip'] },
-            { name: '所有文件', extensions: ['*'] }
-          ]
-        })
-      : await dialog.showOpenDialog({
-          title: '导入风格包',
-          buttonLabel: '导入',
-          properties: ['openFile'],
-          filters: [
-            { name: 'Style ZIP', extensions: ['zip'] },
-            { name: '所有文件', extensions: ['*'] }
-          ]
-        })
-    if (openResult.canceled || openResult.filePaths.length === 0) {
+  ipcMain.handle('styles:importPackageZip', async (_event, payload?: { filePath?: string }) => {
+    const filePath = typeof payload?.filePath === 'string' ? payload.filePath.trim() : ''
+    if (!filePath) {
       return { success: false, cancelled: true, id: '', source: 'custom' as const }
     }
-    const result = await importStylePackageZip(openResult.filePaths[0])
+    const result = await importStylePackageZip(filePath)
     return completeStylePackageImport(result)
   })
 
-  ipcMain.handle('styles:importPackageDirectory', async (event) => {
-    const ownerWindow = BrowserWindow.fromWebContents(event.sender)
-    const openResult = ownerWindow
-      ? await dialog.showOpenDialog(ownerWindow, {
-          title: '导入风格文件夹',
-          buttonLabel: '导入',
-          properties: ['openDirectory']
-        })
-      : await dialog.showOpenDialog({
-          title: '导入风格文件夹',
-          buttonLabel: '导入',
-          properties: ['openDirectory']
-        })
-    if (openResult.canceled || openResult.filePaths.length === 0) {
+  ipcMain.handle('styles:importPackageDirectory', async (_event, payload?: { dirPath?: string }) => {
+    const dirPath = typeof payload?.dirPath === 'string' ? payload.dirPath.trim() : ''
+    if (!dirPath) {
       return { success: false, cancelled: true, id: '', source: 'custom' as const }
     }
-    const result = await importStylePackageDirectory(openResult.filePaths[0])
+    const result = await importStylePackageDirectory(dirPath)
     return completeStylePackageImport(result)
   })
 
-  ipcMain.handle('styles:exportPackageZip', async (event, payload) => {
+  ipcMain.handle('styles:exportPackageZip', async (_event, payload) => {
     const styleId = typeof payload?.styleId === 'string' ? payload.styleId.trim() : ''
     if (!styleId) throw new Error('styleId 为空')
     const detail = getStyleDetail(styleId)
     const safeName = (detail.styleKey || detail.id).replace(/[^a-z0-9-]/gi, '-').toLowerCase()
-    const ownerWindow = BrowserWindow.fromWebContents(event.sender)
-    const saveResult = ownerWindow
-      ? await dialog.showSaveDialog(ownerWindow, {
-          title: '导出风格包',
-          defaultPath: safeName + '.zip',
-          filters: [{ name: 'Style ZIP', extensions: ['zip'] }]
-        })
-      : await dialog.showSaveDialog({
-          title: '导出风格包',
-          defaultPath: safeName + '.zip',
-          filters: [{ name: 'Style ZIP', extensions: ['zip'] }]
-        })
-    if (saveResult.canceled || !saveResult.filePath) {
-      return { success: false, canceled: true }
-    }
-    const outputPath = saveResult.filePath.toLowerCase().endsWith('.zip')
-      ? saveResult.filePath
-      : saveResult.filePath + '.zip'
+    const fileName = `${safeName}.zip`
+    const outputPath = path.join(getWebExportsRoot(), `${Date.now()}-${fileName}`)
     const result = await exportStylePackageZip(styleId, outputPath)
-    return { success: true, canceled: false, ...result }
+    const dl = registerDownloadToken(outputPath, fileName)
+    return {
+      success: true,
+      canceled: false,
+      cancelled: false,
+      downloadUrl: dl.downloadUrl,
+      fileName: dl.fileName,
+      ...result
+    }
   })
 
   ipcMain.handle('styles:create', async (_event, payload) => {
@@ -441,6 +428,42 @@ export function registerStyleHandlers(ctx: IpcContext): void {
     const parsed = parseUpdatePayload(payload)
     const result = await updateStyleSkill(parsed)
     return { success: true, ...result }
+  })
+
+  ipcMain.handle('styles:recommend', async (_event, payload) => {
+    await waitForStylesReady()
+    const topic = typeof payload?.topic === 'string' ? payload.topic.trim() : ''
+    const context = typeof payload?.context === 'string' ? payload.context.trim() : undefined
+    const rows = (await db.listStyleRows()).filter((row) => row.active !== false)
+    const candidates = rows.map((row) => ({
+      id: row.id,
+      styleKey: row.style,
+      label: row.styleNameZh || row.styleName,
+      description: row.description || '',
+      category: row.category || '',
+      styleCase: row.styleCase || ''
+    }))
+    let modelConfig: Awaited<ReturnType<typeof resolveModelConfigForTask>> | null = null
+    try {
+      modelConfig = await resolveModelConfigForTask(ctx, {
+        modelConfigId: payload?.modelConfigId,
+        purpose: 'styles:recommend'
+      })
+    } catch {
+      modelConfig = null
+    }
+    const recommendations = await recommendStylesForTopic({
+      topic: topic || '通用演示文稿',
+      context,
+      candidates,
+      provider: modelConfig?.provider,
+      apiKey: modelConfig?.apiKey,
+      model: modelConfig?.model,
+      baseUrl: modelConfig?.baseUrl,
+      maxTokens: modelConfig?.maxTokens,
+      modelRuntime: ctx.modelRuntime
+    })
+    return { recommendations }
   })
 
   ipcMain.handle('styles:delete', async (_event, styleId: string) => {

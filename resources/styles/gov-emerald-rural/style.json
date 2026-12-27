@@ -1,0 +1,20 @@
+{
+  "style": "gov-emerald-rural",
+  "name": {
+    "zh": "生态农业 · 乡村振兴 · 翡翠麦金",
+    "en": "Emerald Eco Revitalization"
+  },
+  "description": "生态浅玉底配翡翠深绿与丰收麦金，清新大气，绿色发展、双碳与乡村振兴汇报优选",
+  "category": "政务/国央企",
+  "aliases": [
+    "政务/国央企",
+    "乡村振兴",
+    "农业",
+    "翡翠绿",
+    "生态环保",
+    "绿色发展"
+  ],
+  "styleCase": "政务/国央企、乡村振兴、生态环保、绿色发展",
+  "version": "2.0.0",
+  "source": "builtin"
+}

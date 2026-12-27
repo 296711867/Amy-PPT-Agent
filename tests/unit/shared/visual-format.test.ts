@@ -29,8 +29,9 @@ describe('planned visual format', () => {
     expect(resolvePlannedVisualFormat(undefined, 'comparison')).toBe('diagram-comparison')
     expect(resolvePlannedVisualFormat(undefined, 'quote')).toBe('quote')
     expect(resolvePlannedVisualFormat(undefined, 'cover')).toBe('cover')
-    // data-focus/concept/summary 等无明确映射时交给页面 Agent 自行决定
-    expect(resolvePlannedVisualFormat(undefined, 'data-focus')).toBeUndefined()
+    expect(resolvePlannedVisualFormat(undefined, 'data-focus')).toBe('big-number')
+    expect(resolvePlannedVisualFormat(undefined, 'concept')).toBe('card-grid')
+    expect(resolvePlannedVisualFormat(undefined, 'summary')).toBe('card-grid')
     expect(resolvePlannedVisualFormat(undefined)).toBeUndefined()
   })
 

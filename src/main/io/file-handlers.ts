@@ -1,7 +1,7 @@
-import { ipcMain, shell } from 'electron'
-import fs from 'fs'
-import path from 'path'
-import { pathToFileURL } from 'url'
+import fs from 'node:fs'
+import path from 'node:path'
+import { buildPreviewUrlForFile, registerAllowedWorkspaceRoot } from '@server/files/mounts'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import type { IpcContext } from '../ipc/context'
 import { ensureSessionRuntimeCompatible } from '../session/runtime-assets'
 
@@ -27,8 +27,7 @@ export function registerFileHandlers(ctx: IpcContext): void {
       mode: 'read',
       sessionId
     })
-    shell.showItemInFolder(safePath)
-    return { success: true }
+    return { success: true, path: safePath }
   })
 
   ipcMain.handle(
@@ -44,23 +43,22 @@ export function registerFileHandlers(ctx: IpcContext): void {
         htmlOnly: true
       })
 
-      // Ensure index-runtime.js is up-to-date before opening in browser
+      const projectDir = path.dirname(safePath)
+      registerAllowedWorkspaceRoot(projectDir)
       try {
-        const projectDir = path.dirname(safePath)
         await ensureSessionRuntimeCompatible(ctx, projectDir)
       } catch {
         // ignore
       }
 
-      const baseUrl = pathToFileURL(safePath).toString()
+      const built = buildPreviewUrlForFile(safePath, { bridge: false })
       const hashValue =
         typeof hashRaw === 'string' && hashRaw.trim().length > 0
           ? hashRaw.startsWith('#')
             ? hashRaw
             : `#${hashRaw}`
           : ''
-      await shell.openExternal(`${baseUrl}${hashValue}`)
-      return { success: true }
+      return { success: true, url: `${built.url}${hashValue}` }
     }
   )
 

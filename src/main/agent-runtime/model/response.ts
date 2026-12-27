@@ -241,14 +241,30 @@ export function normalizeModelResponse(response: unknown): unknown {
   const normalizedToolCallChunks = toolCallChunks
     ? normalizeToolCallChunks(toolCallChunks)
     : { toolCalls: [], invalidToolCalls: [] }
-  const toolCalls = [
+  const seenToolCallIds = new Set<string>()
+  const toolCalls: NormalizedToolCall[] = []
+  for (const call of [
     ...(normalizedToolCalls?.toolCalls || []),
     ...normalizedToolCallChunks.toolCalls
-  ]
-  const invalidToolCalls = [
+  ]) {
+    if (call.id) {
+      if (seenToolCallIds.has(call.id)) continue
+      seenToolCallIds.add(call.id)
+    }
+    toolCalls.push(call)
+  }
+  const seenInvalidIds = new Set<string>(seenToolCallIds)
+  const invalidToolCalls: NormalizedInvalidToolCall[] = []
+  for (const invalidCall of [
     ...(normalizedToolCalls?.invalidToolCalls || []),
     ...normalizedToolCallChunks.invalidToolCalls
-  ]
+  ]) {
+    if (invalidCall.id) {
+      if (seenInvalidIds.has(invalidCall.id)) continue
+      seenInvalidIds.add(invalidCall.id)
+    }
+    invalidToolCalls.push(invalidCall)
+  }
 
   if (
     !isAssistantMessage(candidate) ||

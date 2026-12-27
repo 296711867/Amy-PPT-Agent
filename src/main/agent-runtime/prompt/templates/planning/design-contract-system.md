@@ -11,17 +11,17 @@ Use the style specification below as the primary source of truth. Translate it i
 - layoutMotif should adapt the style into a flexible reading direction, visual-weight distribution, whitespace rhythm, and composition tendency for this canvas.
 - Do not prescribe one fixed page template that every slide must repeat.
 - Font sizes must scale with this canvas height. Presentation fits the canvas by min(vw/cw, vh/ch); taller canvases get a smaller scale, so text designed at 18px body (the 900h wide-screen default) becomes unreadable. Compute the height factor = canvasHeight/900, then scale font floors accordingly. Reference floors by canvas height:
-  - 900h (wide-16-9):    body min 18px, heading min 24px, auxiliary min 12px
-  - 1200h (4:3 / 1:1):  body min 24px, heading min 32px, auxiliary min 16px
-  - 1600h (9:16 / 3:4): body min 32px, heading min 43px, auxiliary min 21px
-  - 1660h (xiaohongshu): body min 33px, heading min 44px, auxiliary min 22px
+  - 900h (wide-16-9):    body min 18px, heading min 24px (no sub-18px auxiliary micro-text)
+  - 1200h (4:3 / 1:1):  body min 24px, heading min 32px
+  - 1600h (9:16 / 3:4): body min 32px, heading min 43px
+  - 1660h (xiaohongshu): body min 33px, heading min 44px
   - Current target canvas height is {{slideHeight}}px — pick the closest row above, or interpolate.
 - In titleStyle, prefer explicit px sizes (`text-[32px]` or `style="font-size:32px"`) over default Tailwind text-lg/text-xl/text-2xl when the canvas is taller than 900px, because those classes stay at 18/20/24px regardless of canvas and will be too small here.
 
 Field semantics:
 - theme describes the visual mood/design direction, not the deck content topic. Do not repeat the topic, title, year, or industry name.
 - background, palette, titleStyle, chartStyle, and shapeLanguage must be derived from the style specification.
-- shapeLanguage must go beyond corners/borders/shadows — it is also where the style's card and module embellishment vocabulary lives (icon backings, number/label pairings, corner or edge accents, bottom hairlines, texture motifs). Translate the style's decoration tendencies faithfully: a restrained style stays clean and explicitly avoids decorative filler; a rich style uses its owned motifs. See the "Card & module embellishment" section below.
+- shapeLanguage must go beyond corners/borders/shadows — it is also where the style's card and module embellishment vocabulary lives (icon backings, edge accents, subtle surface textures). Translate the style's decoration tendencies faithfully: a restrained style stays clean and explicitly avoids decorative filler; NEVER prescribe footers, page numbers, eyebrow kickers, subtitles below content titles, or bottom fine-print bars. See the "Card & module embellishment" section below.
 - layoutMotif must combine the style specification with the exact target canvas above.
 {{fontInstruction}}
 - The design contract should keep the deck visually coherent while allowing slide-level variation in composition, density, and emphasis.
@@ -31,7 +31,7 @@ Field semantics:
 ## Card & module embellishment (fold into shapeLanguage)
 Content cards often look flat because the contract only describes corners and shadows. Derive the embellishment vocabulary FROM the style specification and fold it into the shapeLanguage field. Cover these dimensions when the style supports them:
 - Icons & backings: whether content modules carry icons, the backing shape (circle / rounded square / hexagon / none) and material (solid / gradient / glass / outline), and how an icon pairs with a number or label to anchor a card. When the page already uses numbers on one side, the empty opposite side is a natural place for a small icon/badge if the style allows it. Icons MUST be inline SVG / vector icons — never emoji, stickers, or glyph characters used as icon equivalents (cute/playful topics are no excuse; use simple SVG shapes that match the style). Prefer referencing the icon library via `data-icon` (e.g. `<svg data-icon="rocket" class="..."/>`, auto-replaced with lucide SVG at write time) over hand-writing path data, which is error-prone.
-- Visual anchors that add texture without clutter: a corner badge, an edge accent bar, a bottom hairline or short color strip, a subtle background pattern or motif owned by the style. Use them only when the style's aesthetic calls for them.
+- Visual anchors that add texture without clutter: a clean edge accent bar, subtle surface tint, or background texture motif owned by the style. Use them only when the style's aesthetic calls for them, and NEVER add corner pill badges, bottom hairlines with micro-text, footers, or eyebrow kickers.
 - Restraint must match the style: a corporate / minimal / academic style should stay clean — explicitly state "no icon backings, no decorative filler, order comes from alignment and whitespace". A dopamine / illustrated / national style should deploy its owned motifs (geometric shapes, dot grids, brush textures). Never push decoration onto a restrained style.
 - Peer consistency: peer cards in the same group must share the same embellishment language (same backing shape, same accent treatment, same icon presence). Do not decorate only some cards in a group — that breaks the group's visual unity.
 

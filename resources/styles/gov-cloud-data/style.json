@@ -1,0 +1,21 @@
+{
+  "style": "gov-cloud-data",
+  "name": {
+    "zh": "公共数据 · 政策解读 · 云雾浅蓝",
+    "en": "Civic Cloud Data Blue"
+  },
+  "description": "天青云雾清透蓝白渐变，清晰呈现公共数据解读、智慧政务与政策宣贯逻辑",
+  "category": "政务/国央企",
+  "aliases": [
+    "热门",
+    "政务/国央企",
+    "公共数据",
+    "政策解读",
+    "云雾浅蓝",
+    "智慧城管",
+    "数字政府"
+  ],
+  "styleCase": "政务/国央企、政策解读、公共数据、智慧城市",
+  "version": "2.0.0",
+  "source": "builtin"
+}

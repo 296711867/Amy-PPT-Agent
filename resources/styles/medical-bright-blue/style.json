@@ -1,0 +1,21 @@
+{
+  "style": "medical-bright-blue",
+  "name": {
+    "zh": "医疗医药 · 产品推介 · 亮蓝洁净",
+    "en": "Clinical Bright Blue"
+  },
+  "description": "临床级洁净冰白画布配专业医疗亮蓝与冰青点缀，传递严谨可信与现代生命科学感",
+  "category": "医疗/医药",
+  "aliases": [
+    "热门",
+    "医疗/医药",
+    "医疗",
+    "临床",
+    "医药推介",
+    "亮蓝",
+    "学术推广"
+  ],
+  "styleCase": "医疗/医药、临床汇报、医药推介、医疗器械",
+  "version": "2.0.0",
+  "source": "builtin"
+}

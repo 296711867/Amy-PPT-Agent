@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import {
   extractModelText,
   resolveModel,
@@ -11,6 +11,7 @@ import { resolvePlannedVisualFormat } from '@shared/generation'
 import { normalizeLayoutIntent } from '@shared/layout-intent'
 import {
   diversifyUniversalLayoutSequence,
+  getUniversalLayoutImageCount,
   normalizeContentDensity,
   normalizeContentStructure,
   normalizeVisualAspect,
@@ -81,6 +82,7 @@ export const planDeckWithLLM = async (args: {
   hasSourceMaterials?: boolean
   visualElementPreferences?: import('@shared/generation').VisualElementPreferences
   imagePolicy?: ImagePolicy
+  layoutRulesDigest?: string
   emit?: (chunk: GenerateChunkEvent) => void
   runId?: string
   signal?: AbortSignal
@@ -96,7 +98,7 @@ export const planDeckWithLLM = async (args: {
       args.modelRuntime
     )
   )
-  const systemPrompt = buildPlanningSystemPrompt(args.totalPages)
+  const systemPrompt = buildPlanningSystemPrompt(args.totalPages, args.layoutRulesDigest)
   const userPrompt = buildPlanningUserPrompt({
     topic: args.topic,
     totalPages: args.totalPages,
@@ -138,7 +140,7 @@ export const planDeckWithLLM = async (args: {
       const contentDensity = normalizeContentDensity(item.contentDensity)
       const layoutIntent = normalizeLayoutIntent(item.layoutIntent)
       const visualFormat = resolvePlannedVisualFormat(item.visualFormat, layoutIntent)
-      const audienceMove = normalizeAudienceMove(item.audienceMove)
+      const rawAudienceMove = normalizeAudienceMove(item.audienceMove)
       if (!title) {
         throw new Error(
           uiText(
@@ -166,15 +168,37 @@ export const planDeckWithLLM = async (args: {
           )
         )
       }
-      if (!audienceMove || !audienceMove.includes('→')) {
-        throw new Error(
-          uiText(
-            args.appLocale,
-            `LLM plan_deck 第 ${index + 1} 页缺少有效的 audienceMove（before → after）。`,
-            `LLM plan_deck item ${index + 1} is missing a valid audienceMove (before → after).`
-          )
-        )
-      }
+      // Avoid throwing away a valid multi-slide plan (costing 100s+ on reasoning models) when a
+      // cover/divider or single slide omits the "→" transition arrow in audienceMove.
+      const audienceMove =
+        rawAudienceMove && rawAudienceMove.includes('→')
+          ? rawAudienceMove
+          : rawAudienceMove
+            ? uiText(args.appLocale, `了解前 → ${rawAudienceMove}`, `Before → ${rawAudienceMove}`)
+            : uiText(
+                args.appLocale,
+                `初步了解主题 → 把握「${title.slice(0, 28)}」核心结论`,
+                `Initial context → grasps key takeaway of "${title.slice(0, 40)}"`
+              )
+      const resolvedLayoutId = resolveUniversalLayoutId({
+        value: item.layoutId,
+        moduleCount,
+        intent: layoutIntent,
+        contentStructure,
+        visualAspect,
+        contentDensity
+      })
+      // Chart, inline-SVG diagram, table, and big-number slides carry their own primary visual;
+      // prevent conflicting image-slot layouts from forcing empty placeholder boxes onto them.
+      const forbidsImageSlots =
+        visualFormat === 'chart' ||
+        visualFormat === 'table' ||
+        visualFormat === 'big-number' ||
+        visualFormat.startsWith('diagram-')
+      const layoutId =
+        forbidsImageSlots && getUniversalLayoutImageCount(resolvedLayoutId) > 0
+          ? undefined
+          : resolvedLayoutId
       return {
         title,
         contentOutline: normalizeOutlineText(keyPoints.join('；')),
@@ -187,14 +211,7 @@ export const planDeckWithLLM = async (args: {
         contentDensity,
         visualFormat,
         audienceMove,
-        layoutId: resolveUniversalLayoutId({
-          value: item.layoutId,
-          moduleCount,
-          intent: layoutIntent,
-          contentStructure,
-          visualAspect,
-          contentDensity
-        })
+        layoutId
       }
     })
     if (items.length === 0) {

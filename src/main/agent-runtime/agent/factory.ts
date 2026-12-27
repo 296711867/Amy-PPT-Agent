@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { createDeepAgent } from 'deepagents'
 import { buildDeckAgentSystemPrompt } from '../prompt/composers/deck-system'
 import { buildEditAgentSystemPrompt } from '../prompt/composers/edit-system'
@@ -223,7 +223,34 @@ export function createSessionDeckAgent(args: CreateSessionDeckAgentArgs): DeepAg
       ? '当前模板生成任务禁止使用 edit_file。请使用 update_template_page_file(pageId, content)。'
       : '当前生成/全局编辑任务禁止使用 edit_file。请使用 update_single_page_file(pageId, content) 或 update_page_file(pageId, content)。'
   })
-  const requiredSkillNames = getRequiredProductSkillNamesForSlideSize(context.slideSize)
+  const allCanvasSkills = getRequiredProductSkillNamesForSlideSize(context.slideSize)
+  const isCreativeSingleWideSlide =
+    !context.templatePageReadRequired &&
+    Boolean(context.selectedPageId) &&
+    context.outlineItems.length === 1 &&
+    context.slideSize.id === 'wide-16-9'
+  const singlePageFormat = context.outlineItems[0]?.visualFormat
+  const hasSourceDocs = Boolean(context.sourceDocumentPaths?.length)
+  // On creative 16:9 single-page workers, core layout/anti-habit/style rules are already inline in
+  // systemPrompt. Only expose page-matched specialized skills (chart / diagram / source-reading)
+  // so reasoning models don't burn 4-6 extra turns reading 36KB of redundant layout/anim SKILL.md.
+  const requiredSkillNames = isCreativeSingleWideSlide
+    ? allCanvasSkills.filter((skill) => {
+        if (skill === 'amy-ppt-chart') return singlePageFormat === 'chart'
+        if (skill === 'amy-ppt-diagram') return Boolean(singlePageFormat?.startsWith('diagram-'))
+        if (skill === 'amy-ppt-source-reading') return hasSourceDocs
+        return false
+      })
+    : allCanvasSkills
+  const promptContext: SessionDeckGenerationContext = {
+    ...context,
+    layoutRuleSource: context.templatePageReadRequired
+      ? 'template'
+      : isCreativeSingleWideSlide
+        ? 'inline'
+        : 'skill',
+    exposedSkillNames: [...requiredSkillNames]
+  }
   const agentBackend = attachProductSkillsBackend(backend, 'session-deck', requiredSkillNames)
   const getToolName = (tool: unknown): string => {
     const maybe = tool as { name?: unknown; lc_kwargs?: { name?: unknown } }
@@ -231,10 +258,10 @@ export function createSessionDeckAgent(args: CreateSessionDeckAgentArgs): DeepAg
     if (typeof maybe.lc_kwargs?.name === 'string') return maybe.lc_kwargs.name
     return ''
   }
-  const tools = createSessionBoundDeckTools(context)
-  const enableGeneralPurposeSubagent = shouldEnableGeneralPurposeSubagent(context)
+  const tools = createSessionBoundDeckTools(promptContext)
+  const enableGeneralPurposeSubagent = shouldEnableGeneralPurposeSubagent(promptContext)
   const systemPrompt = [
-    buildDeckAgentSystemPrompt(args.styleId, context),
+    buildDeckAgentSystemPrompt(args.styleId, promptContext),
     args.systemPromptAddendum?.trim() || ''
   ]
     .filter(Boolean)

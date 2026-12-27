@@ -5,15 +5,12 @@ export function TokenUsagePage(): React.JSX.Element {
   const { t } = useLang()
 
   return (
-    <div className="mx-auto w-full max-w-6xl p-6">
+    <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-8">
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-          {t('settings.usagePageEyebrow')}
-        </p>
-        <h1 className="organic-serif mt-2 text-[32px] font-semibold leading-none text-foreground">
+        <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
           {t('settings.usagePageTitle')}
         </h1>
-        <p className="mt-2 text-[12px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {t('settings.usagePageDescription')}
         </p>
       </div>

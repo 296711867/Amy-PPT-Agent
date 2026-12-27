@@ -55,8 +55,8 @@ const state = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({ ipcMain: state.ipcMain }))
-vi.mock('electron-log/main.js', () => ({ default: state.log }))
+vi.mock('@server/rpc-bus', () => ({ rpcBus: state.ipcMain }))
+vi.mock('@server/logger', () => ({ default: state.log }))
 vi.mock('../../../src/main/agent-runtime/model', () => ({
   resolveModel: state.resolveModel,
   extractModelText: state.extractModelText

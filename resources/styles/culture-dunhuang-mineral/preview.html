@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>国潮文旅 · 文博展陈 · 敦煌重彩</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:1600px;height:900px;overflow:hidden;background:#E7ECF2;-webkit-font-smoothing:antialiased}
+.board{position:relative;width:1600px;height:900px;overflow:hidden;background:#E7ECF2}
+.slot{position:absolute;overflow:hidden;border-radius:12px;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.10);background:#F8F2E7}
+.slot-1{left:14px;top:14px;width:1023px;height:575.5px;--s:0.639375}
+.slot-2{left:1049px;top:14px;width:537px;height:302px;--s:0.335625}
+.slot-3{left:1049px;top:328px;width:537px;height:302px;--s:0.335625}
+.slot-4{left:14px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slot-5{left:531.5px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slide-canvas{position:relative;width:1600px;height:900px;overflow:hidden;transform-origin:top left;transform:scale(var(--s))}
+.bg-svg{position:absolute;inset:0;width:1600px;height:900px;display:block}
+.cover-content{position:absolute;z-index:2}
+.dna-card{position:absolute;left:1049px;top:642px;width:537px;height:244px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.07);padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;color:#0F172A}
+.dna-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dna-title{font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dna-cat{flex-shrink:0;padding:5px 12px;border-radius:999px;background:#E5F0F2;color:#1C5B6A;font-size:15px;font-weight:700}
+.dna-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.swatch{display:flex;flex-direction:column;gap:6px}
+.swatch-chip{height:58px;border-radius:10px;border:1px solid rgba(15,23,42,0.08)}
+.swatch-meta{display:flex;justify-content:space-between;font-size:13px;color:#64748B;font-weight:600}
+.dna-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(15,23,42,0.08);font-size:14px;color:#64748B;font-weight:600}
+/* Pure-CSS full-slide focus via URL hash (#slide-1 .. #slide-5) */
+.board:has(.slot:target){background:transparent}
+.board:has(.slot:target) .slot:not(:target),
+.board:has(.slot:target) .dna-card{display:none}
+.board:has(.slot:target) .slot:target{left:0;top:0;width:1600px;height:900px;border-radius:0;border:none;box-shadow:none;z-index:20}
+.board:has(.slot:target) .slot:target .slide-canvas{transform:scale(1)}
+</style>
+</head>
+<body>
+<main class="board">
+  <section id="slide-1" class="slot slot-1">
+      <div class="slide-canvas" style="background:linear-gradient(180deg,#F4EBDC 0%,#E7D5BA 100%);color:#2D2118;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;">
+        <svg class="bg-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gMtn1culturedunhuangmineral" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1C5B6A" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#F4EBDC" stop-opacity="0.03"/>
+            </linearGradient>
+            <linearGradient id="gMtn2culturedunhuangmineral" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#B64938" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#E7D5BA" stop-opacity="0.06"/>
+            </linearGradient>
+          </defs>
+          <!-- Misty layered Song mountains / Dunhuang dunes -->
+          <path d="M0 645 Q240 470 500 580 T1060 530 T1600 590 L1600 900 L0 900 Z" fill="url(#gMtn1culturedunhuangmineral)"/>
+          <path d="M0 720 Q360 595 720 670 T1400 615 T1600 660 L1600 900 L0 900 Z" fill="url(#gMtn2culturedunhuangmineral)"/>
+          <!-- Tranquil water surface & minimalist ceramic vessel or Dunhuang halo -->
+          <line x1="0" y1="745" x2="1600" y2="745" stroke="#1C5B6A" stroke-opacity="0.22" stroke-width="1.5"/>
+          <circle cx="800" cy="450" r="290" fill="none" stroke="#B64938" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="10 8"/>
+                 <circle cx="800" cy="450" r="245" fill="none" stroke="#1C5B6A" stroke-opacity="0.22" stroke-width="1.5"/>
+        </svg>
+        <div class="cover-content" style="left:110px;right:110px;top:178px;text-align:center;">
+          <h1 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:80px;line-height:1.2;font-weight:700;margin:0;letter-spacing:0.04em;color:#2D2118;">丝路华彩 · 数字文博特展企划</h1>
+          <p style="font-size:30px;line-height:1.6;margin:28px auto 0;max-width:860px;color:#725E4C;">传统矿物美学与沉浸式数字展陈跨界融合方案</p>
+        </div>
+      </div></section>
+  <section id="slide-2" class="slot slot-2">
+    <div class="slide-canvas" style="background:#F8F2E7;color:#2C2017;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;display:flex;">
+      <div style="width:510px;height:900px;background:#1C5B6A;color:#FFFFFF;padding:110px 64px;display:flex;flex-direction:column;justify-content:center;border-right:none;">
+        <div style="width:68px;height:6px;border-radius:3px;background:#B64938;margin-bottom:36px;"></div>
+        <div style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;font-weight:800;line-height:1.15;color:#FFFFFF;">核心目录</div>
+        <div style="margin-top:26px;font-size:24px;line-height:1.6;color:rgba(255,255,255,0.78);">丝路华彩 · 数字文博特展企划</div>
+      </div>
+      <div style="flex:1;padding:135px 96px;display:flex;flex-direction:column;justify-content:center;">
+        
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E2D4BF;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#1C5B6A;min-width:78px;line-height:1;">01</span>
+        <span style="font-size:34px;font-weight:700;color:#2C2017;letter-spacing:-0.01em;">丝路色彩美学溯源</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E2D4BF;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#B64938;min-width:78px;line-height:1;">02</span>
+        <span style="font-size:34px;font-weight:700;color:#2C2017;letter-spacing:-0.01em;">四大主题展厅动线</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E2D4BF;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#B64938;min-width:78px;line-height:1;">03</span>
+        <span style="font-size:34px;font-weight:700;color:#2C2017;letter-spacing:-0.01em;">数字光影交互亮点</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#B64938;min-width:78px;line-height:1;">04</span>
+        <span style="font-size:34px;font-weight:700;color:#2C2017;letter-spacing:-0.01em;">文创衍生与传播矩阵</span>
+      </div>
+      </div>
+    </div></section>
+  <section id="slide-3" class="slot slot-3">
+    <div class="slide-canvas" style="background:#FDFBF6;color:#2C2017;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;position:relative;display:flex;align-items:center;padding:0 120px;">
+      <div style="position:absolute;right:90px;top:50%;transform:translateY(-50%);font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:340px;font-weight:900;line-height:1;color:#1C5B6A;opacity:0.07;user-select:none;">02</div>
+      <div style="position:relative;z-index:2;max-width:1080px;">
+        <div style="display:flex;align-items:center;gap:28px;margin-bottom:34px;">
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#1C5B6A;">02</span>
+          <span style="display:block;width:96px;height:5px;border-radius:3px;background:#B64938;"></span>
+        </div>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;font-weight:800;line-height:1.18;margin:0;color:#2C2017;letter-spacing:-0.02em;">千年矿物色在当代空间焕新</h2>
+        <p style="font-size:30px;line-height:1.6;margin:30px 0 0;color:#6F5D4D;max-width:880px;">提炼石青、朱砂与泥金三大典藏色系，打通展陈与文创统一视觉</p>
+      </div>
+    </div></section>
+  <section id="slide-4" class="slot slot-4">
+    <div class="slide-canvas" style="background:#F8F2E7;color:#2C2017;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#1C5B6A;flex-shrink:0;"></span>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#2C2017;letter-spacing:-0.015em;">Z 世代观众与亲子研学群体构成特展核心观展力量</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:0.85fr 1.15fr;gap:64px;align-items:center;flex:1;">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FDFBF6;border:1.5px solid #E2D4BF;border-radius:20px;padding:42px;">
+          <svg viewBox="0 0 360 360" style="width:320px;height:320px;" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="180" cy="180" r="140" fill="none" stroke="#E5F0F2" stroke-width="34"/>
+            <circle cx="180" cy="180" r="140" fill="none" stroke="#1C5B6A" stroke-width="34" stroke-dasharray="360.7 879.6" stroke-linecap="round" transform="rotate(-90 180 180)"/>
+            <text x="180" y="178" text-anchor="middle" fill="#2C2017" font-size="68" font-weight="900">41%</text>
+            <text x="180" y="222" text-anchor="middle" fill="#6F5D4D" font-size="24" font-weight="600">年轻白领</text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;">
+          
+          <div style="margin-bottom:28px;">
+            <div style="display:flex;justify-content:space-between;font-size:25px;margin-bottom:10px;">
+              <span style="font-weight:700;color:#2C2017;">年轻白领</span>
+              <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:800;color:#1C5B6A;">41</span>
+            </div>
+            <div style="height:22px;background:#E5F0F2;border-radius:11px;overflow:hidden;">
+              <div style="height:100%;width:37%;background:#1C5B6A;border-radius:11px;"></div>
+            </div>
+          </div>
+          <div style="margin-bottom:28px;">
+            <div style="display:flex;justify-content:space-between;font-size:25px;margin-bottom:10px;">
+              <span style="font-weight:700;color:#2C2017;">高校群体</span>
+              <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:800;color:#2C2017;">28</span>
+            </div>
+            <div style="height:22px;background:#E5F0F2;border-radius:11px;overflow:hidden;">
+              <div style="height:100%;width:25%;background:#B64938;border-radius:11px;"></div>
+            </div>
+          </div>
+          <div style="margin-bottom:28px;">
+            <div style="display:flex;justify-content:space-between;font-size:25px;margin-bottom:10px;">
+              <span style="font-weight:700;color:#2C2017;">亲子研学</span>
+              <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:800;color:#2C2017;">21</span>
+            </div>
+            <div style="height:22px;background:#E5F0F2;border-radius:11px;overflow:hidden;">
+              <div style="height:100%;width:19%;background:#6F5D4D;border-radius:11px;"></div>
+            </div>
+          </div>
+          <div style="margin-bottom:28px;">
+            <div style="display:flex;justify-content:space-between;font-size:25px;margin-bottom:10px;">
+              <span style="font-weight:700;color:#2C2017;">艺术藏家</span>
+              <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:800;color:#2C2017;">10</span>
+            </div>
+            <div style="height:22px;background:#E5F0F2;border-radius:11px;overflow:hidden;">
+              <div style="height:100%;width:18%;background:#6F5D4D;border-radius:11px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></section>
+  <section id="slide-5" class="slot slot-5">
+    <div class="slide-canvas" style="background:#F8F2E7;color:#2C2017;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#1C5B6A;flex-shrink:0;"></span>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#2C2017;letter-spacing:-0.015em;">四大展陈与文创亮点打造现象级城市文化大展</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:36px;align-items:stretch;flex:1;">
+        
+          <div style="background:#FDFBF6;border-top:4px solid #1C5B6A;border-bottom:1.5px solid #E2D4BF;padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:24px;font-weight:700;color:#6F5D4D;">01</div>
+            <div>
+              <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:74px;font-weight:800;line-height:1.05;color:#1C5B6A;">62万人</div>
+              <div style="font-size:30px;font-weight:700;color:#2C2017;margin-top:24px;">展期观展总量</div>
+              <div style="font-size:23px;line-height:1.55;color:#6F5D4D;margin-top:14px;">创馆史新纪录</div>
+            </div>
+          </div>
+          <div style="background:#FDFBF6;border-top:4px solid #B64938;border-bottom:1.5px solid #E2D4BF;padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:24px;font-weight:700;color:#6F5D4D;">02</div>
+            <div>
+              <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:74px;font-weight:800;line-height:1.05;color:#2C2017;">120件</div>
+              <div style="font-size:30px;font-weight:700;color:#2C2017;margin-top:24px;">数字复原壁画</div>
+              <div style="font-size:23px;line-height:1.55;color:#6F5D4D;margin-top:14px;">8K 超清细节</div>
+            </div>
+          </div>
+          <div style="background:#FDFBF6;border-top:4px solid #B64938;border-bottom:1.5px solid #E2D4BF;padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:24px;font-weight:700;color:#6F5D4D;">03</div>
+            <div>
+              <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:74px;font-weight:800;line-height:1.05;color:#2C2017;">¥168</div>
+              <div style="font-size:30px;font-weight:700;color:#2C2017;margin-top:24px;">文创客单均值</div>
+              <div style="font-size:23px;line-height:1.55;color:#6F5D4D;margin-top:14px;">高颜值衍生品</div>
+            </div>
+          </div>
+      </div>
+    </div></section>
+  <aside class="dna-card">
+    <div class="dna-top">
+      <div class="dna-title">国潮文旅 · 文博展陈 · 敦煌重彩</div>
+      <span class="dna-cat">文化/文旅</span>
+    </div>
+    <div class="dna-swatches">
+      <div class="swatch"><div class="swatch-chip" style="background:#1C5B6A"></div><div class="swatch-meta"><span>主色</span><span>#1C5B6A</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#B64938"></div><div class="swatch-meta"><span>强调</span><span>#B64938</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F8F2E7"></div><div class="swatch-meta"><span>内页底</span><span>#F8F2E7</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F4EBDC"></div><div class="swatch-meta"><span>封面底</span><span>#F4EBDC</span></div></div>
+    </div>
+    <div class="dna-foot">
+      <span>衬线人文 · Serif + Sans</span>
+      <span>Aa 5 页全套视觉范式</span>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

@@ -8,7 +8,7 @@ import {
   type FileDownloadResponse,
   type WriteResult
 } from 'deepagents'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import {
   PRODUCT_SKILLS_ROUTE,
   REQUIRED_PRODUCT_SKILL_NAMES,
@@ -157,6 +157,15 @@ const createSkillsReadyMiddleware = (
   })
 }
 
+export const createResponseNormalizationMiddleware = () =>
+  createMiddleware({
+    name: 'AmyPptResponseNormalizationMiddleware',
+    async wrapModelCall(request, handler) {
+      const response = await handler(request)
+      return normalizeAgentModelResponse(response) as Awaited<ReturnType<typeof handler>>
+    }
+  })
+
 export const createProductSkillsMiddlewareSet = (
   backend: CompositeBackend,
   skillSource: string,
@@ -177,6 +186,14 @@ export const attachProductSkillsBackend = (
   skillSource: string
   enabled: boolean
 } => {
+  if (requiredSkillNames.length === 0) {
+    return {
+      backend: projectBackend,
+      middleware: [createResponseNormalizationMiddleware()],
+      skillSource: '',
+      enabled: false
+    }
+  }
   const installedSkillsPath = getInstalledSkillsPath()
   if (!installedSkillsPath) {
     throw new Error('产品 skill 运行时路径未初始化，无法创建生成/编辑 Agent。')

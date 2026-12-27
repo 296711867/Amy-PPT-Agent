@@ -34,7 +34,7 @@ Use the canvas dimensions from the prompt. If custom dimensions are supplied, pr
 - Keep side margins and gutters generous enough for projection readability.
 - Use row-based tables and grouped insight rows when information has several dimensions.
 - Use grid/flex document flow for text-bearing modules. Absolute positioning is only for background accents, connector lines, and non-text decoration.
-- Body copy, ordinary labels, and card descriptions must be at least **24px** (Tailwind `text-2xl` is 24px, or use `style="font-size:24px"` / `text-[24px]`); headings must be at least **32px** (`text-3xl` or larger); auxiliary source/footer text must be at least **16px** (`text-base` or `text-[16px]`). These floors compensate for the smaller fit-scale a 1200h canvas gets in presentation mode — `text-lg`/`text-xl` (18px/20px) are too small here, do not use them for body copy.
+- Body copy, ordinary labels, and card descriptions must be at least **24px** (Tailwind `text-2xl` is 24px, or use `style="font-size:24px"` / `text-[24px]`); headings must be at least **32px** (`text-3xl` or larger); do NOT add bottom footers, page numbers, or small source/copyright micro-text. These floors compensate for the smaller fit-scale a 1200h canvas gets in presentation mode — `text-lg`/`text-xl` (18px/20px) are too small here, do not use them for body copy.
 
 ## Pattern Quick Lookup
 
@@ -53,9 +53,9 @@ Calculate before writing:
 
 1. Canvas: usually 1600px wide x 1200px tall.
 2. Outer padding: commonly 64-112px total per axis.
-3. Title/subtitle: usually 80-140px after wrapping.
+3. Single assertion title: usually 72-120px after wrapping (no subtitle micro-text).
 4. Gaps between zones.
-5. Footer/source/reserve: 40-72px when present.
+5. Safety reserve: 40-64px (no footer or bottom micro-text).
 6. Remaining area is the body slot.
 
 Then budget width: subtract horizontal padding and gaps, then check whether each column, chart label, table cell, or matrix quadrant has enough readable width.

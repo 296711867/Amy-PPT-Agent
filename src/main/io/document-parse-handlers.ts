@@ -1,8 +1,8 @@
 /** 文档解析 IPC 注册：参考文档准备、图片参考解析、文档→创建表单计划。 */
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { IpcContext } from '../ipc/context'
 import type {
   ParseDocumentPlanPayload,

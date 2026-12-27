@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import crypto from 'crypto'
 import { unzipSync } from 'fflate'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { IpcContext } from '../ipc/context'
 import {
   buildProjectIndexHtml,

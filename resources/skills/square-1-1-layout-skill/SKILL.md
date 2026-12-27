@@ -35,7 +35,7 @@ Use the canvas dimensions from the prompt. If custom dimensions are supplied, pr
 - Use at most two real columns or a 2x2 grid.
 - Corners matter. Fill them only with meaningful support, not decorative leftovers.
 - Use grid/flex document flow for text-bearing modules. Absolute positioning is only for background accents, connector lines, and non-text decoration.
-- Body copy, ordinary labels, and card descriptions must be at least **24px** (Tailwind `text-2xl` is 24px, or use `style="font-size:24px"` / `text-[24px]`); headings must be at least **32px** (`text-3xl` or larger); auxiliary source/footer text must be at least **16px** (`text-base` or `text-[16px]`). These floors compensate for the smaller fit-scale a 1200h canvas gets in presentation mode — `text-lg`/`text-xl` (18px/20px) are too small here, do not use them for body copy.
+- Body copy, ordinary labels, and card descriptions must be at least **24px** (Tailwind `text-2xl` is 24px, or use `style="font-size:24px"` / `text-[24px]`); headings must be at least **32px** (`text-3xl` or larger); do NOT add bottom footers, page numbers, or small source/copyright micro-text. These floors compensate for the smaller fit-scale a 1200h canvas gets in presentation mode — `text-lg`/`text-xl` (18px/20px) are too small here, do not use them for body copy.
 
 ## Pattern Quick Lookup
 
@@ -56,7 +56,7 @@ Calculate before writing:
 2. Outer padding: commonly 64-112px per axis.
 3. Title/claim wrapping.
 4. Gaps between zones.
-5. Bottom takeaway/source/reserve: 40-96px when present.
+5. Safety reserve: 40-80px (no footer or bottom micro-text).
 6. Remaining width and height define the focal zone.
 
 For charts, reserve a specific frame height and keep the `@ppt-chart-height=N` marker aligned with the `h-[Npx]` class. Prefer one clear chart, hero number, compact bars, rank list, or small 2x2 data matrix.

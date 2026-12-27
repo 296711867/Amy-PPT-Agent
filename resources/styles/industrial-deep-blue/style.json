@@ -1,0 +1,21 @@
+{
+  "style": "industrial-deep-blue",
+  "name": {
+    "zh": "工业制造 · 教学培训 · 深蓝精工",
+    "en": "Precision Industrial Navy"
+  },
+  "description": "精工深蓝配科技蓝与冷钢灰内页，规范严密、工艺步骤清晰，制造培训与安全作业爆款",
+  "category": "能源/制造",
+  "aliases": [
+    "热门",
+    "能源/制造",
+    "工业制造",
+    "深蓝",
+    "教学培训",
+    "安全生产",
+    "工艺流程"
+  ],
+  "styleCase": "能源/制造、生产培训、安全作业、工程管理",
+  "version": "2.0.0",
+  "source": "builtin"
+}

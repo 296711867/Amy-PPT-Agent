@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import {
@@ -17,7 +17,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '../components/ui/DropdownMenu'
-import { ipc, type HtmlThumbnailTask } from '@renderer/lib/ipc'
+import { ipc } from '@renderer/lib/ipc'
+import type { StyleListItem } from '@renderer/lib/ipc/types'
 import { useStylePreviewStore, useToastStore } from '../store'
 import {
   ChevronDown,
@@ -35,27 +36,14 @@ import {
   X
 } from 'lucide-react'
 import { useT } from '../i18n'
-import { useThumbnailUpdates } from '../hooks/useThumbnailUpdates'
+import { filterStyleCatalog, useStyleCatalog } from '../hooks/useStyleCatalog'
 import { useVisibleItemIds } from '../hooks/useVisibleItemIds'
-import { filterByStyleCase, filterByStyleKeyword, parseStyleCases } from '@renderer/lib/style-case'
+import { parseStyleCases } from '@renderer/lib/style-case'
 import { StyleCaseFilter } from '../components/style/StyleCaseFilter'
 import { cn } from '@renderer/lib/utils'
 import { localAssetUrl } from '@shared/local-asset'
 
-type StyleSummary = {
-  id: string
-  label: string
-  description: string
-  source?: 'builtin' | 'custom' | 'override'
-  editable?: boolean
-  category: string
-  styleCase?: string
-  previewPath?: string | null
-  thumbnailPath?: string | null
-  favoriteAt?: number | null
-  createdAt?: number
-  updatedAt?: number
-}
+type StyleSummary = StyleListItem
 
 const MAX_VISIBLE_IFRAMES = 8
 const OFFICIAL_STYLE_SKILL_URL =
@@ -72,13 +60,11 @@ const compareStylesByFavorite = (a: StyleSummary, b: StyleSummary): number =>
 
 export function StylesPage(): React.JSX.Element {
   const navigate = useNavigate()
-  const [styles, setStyles] = useState<StyleSummary[]>([])
   const [importingPackageType, setImportingPackageType] = useState<'zip' | 'directory' | ''>('')
   const [exportingStyleId, setExportingStyleId] = useState('')
   const [selectedStyleCase, setSelectedStyleCase] = useState('')
   const [query, setQuery] = useState('')
   const [favoriteOnly, setFavoriteOnly] = useState(false)
-  const [favoriteUpdatingStyleId, setFavoriteUpdatingStyleId] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<StyleSummary | null>(null)
   const [deletingStyleId, setDeletingStyleId] = useState('')
   const { error, info, success, warning } = useToastStore()
@@ -87,18 +73,43 @@ export function StylesPage(): React.JSX.Element {
   const generatePreview = useStylePreviewStore((state) => state.generatePreview)
   const t = useT()
 
+  const {
+    styles,
+    reload: loadStyles,
+    toggleFavorite: handleToggleFavorite,
+    favoriteUpdatingStyleId
+  } = useStyleCatalog({
+    sort: compareStylesByUpdated,
+    refreshKey: previewCompletionVersion,
+    onLoadError: (e) => {
+      error(t('styles.loadFailed'), {
+        description: e instanceof Error ? e.message : t('common.retryLater')
+      })
+    },
+    onFavoriteError: (e) => {
+      error(t('styles.favoriteFailed'), {
+        description: e instanceof Error ? e.message : t('common.retryLater')
+      })
+    }
+  })
+
   const favoriteCount = useMemo(
     () => styles.filter((style) => style.favoriteAt != null).length,
     [styles]
   )
-  const styleCaseAvailableStyles = useMemo(() => {
-    const byKeyword = filterByStyleKeyword(styles, query)
-    return favoriteOnly ? byKeyword.filter((style) => style.favoriteAt != null) : byKeyword
-  }, [favoriteOnly, query, styles])
-  const filteredStyles = useMemo(() => {
-    const byCase = filterByStyleCase(styleCaseAvailableStyles, selectedStyleCase)
-    return favoriteOnly ? [...byCase].sort(compareStylesByFavorite) : byCase
-  }, [favoriteOnly, selectedStyleCase, styleCaseAvailableStyles])
+  const styleCaseAvailableStyles = useMemo(
+    () => filterStyleCatalog(styles, { query, favoriteOnly }),
+    [favoriteOnly, query, styles]
+  )
+  const filteredStyles = useMemo(
+    () =>
+      filterStyleCatalog(styleCaseAvailableStyles, {
+        styleCase: selectedStyleCase,
+        favoriteOnly,
+        sortWhenFavoriteOnly: compareStylesByFavorite
+      }),
+    [favoriteOnly, selectedStyleCase, styleCaseAvailableStyles]
+  )
   const emptyStylesText =
     favoriteOnly && favoriteCount === 0
       ? t('styles.noFavoriteStyles')
@@ -124,36 +135,6 @@ export function StylesPage(): React.JSX.Element {
     fallbackStyleIds,
     MAX_VISIBLE_IFRAMES
   )
-
-  const loadStyles = useCallback(async (): Promise<void> => {
-    try {
-      const { items } = await ipc.listStyles()
-      const sorted = [...items].sort(compareStylesByUpdated)
-      setStyles(sorted)
-    } catch (e) {
-      error(t('styles.loadFailed'), {
-        description: e instanceof Error ? e.message : t('common.retryLater')
-      })
-    }
-  }, [error, t])
-
-  const applyThumbnail = useCallback((task: HtmlThumbnailTask): void => {
-    if (!task.thumbnailPath) return
-    setStyles((current) =>
-      current.map((style) =>
-        style.id === task.resourceId ? { ...style, thumbnailPath: task.thumbnailPath } : style
-      )
-    )
-  }, [])
-
-  useThumbnailUpdates('style', applyThumbnail)
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadStyles()
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [loadStyles, previewCompletionVersion])
 
   const handleDelete = useCallback(async (): Promise<void> => {
     if (!deleteTarget || deletingStyleId) return
@@ -243,70 +224,32 @@ export function StylesPage(): React.JSX.Element {
     [error, generatePreview, success, t]
   )
 
-  const handleToggleFavorite = useCallback(
-    async (style: StyleSummary): Promise<void> => {
-      if (favoriteUpdatingStyleId) return
-      const nextFavorite = style.favoriteAt == null
-      const previousFavoriteAt = style.favoriteAt ?? null
-      const optimisticFavoriteAt = nextFavorite ? Math.floor(Date.now() / 1000) : null
-      setFavoriteUpdatingStyleId(style.id)
-      setStyles((current) =>
-        current.map((item) =>
-          item.id === style.id ? { ...item, favoriteAt: optimisticFavoriteAt } : item
-        )
-      )
-      try {
-        const result = await ipc.setStyleFavorite({ styleId: style.id, favorite: nextFavorite })
-        if (!result.success) {
-          throw new Error(t('common.retryLater'))
-        }
-        setStyles((current) =>
-          current.map((item) =>
-            item.id === style.id ? { ...item, favoriteAt: result.favoriteAt } : item
-          )
-        )
-      } catch (e) {
-        setStyles((current) =>
-          current.map((item) =>
-            item.id === style.id ? { ...item, favoriteAt: previousFavoriteAt } : item
-          )
-        )
-        error(t('styles.favoriteFailed'), {
-          description: e instanceof Error ? e.message : t('common.retryLater')
-        })
-      } finally {
-        setFavoriteUpdatingStyleId('')
-      }
-    },
-    [error, favoriteUpdatingStyleId, t]
-  )
-
   return (
     <TooltipProvider delayDuration={180}>
-      <div className="mx-auto w-full max-w-6xl p-6">
+      <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-8">
         <div className="mb-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-            {t('styles.eyebrow')}
-          </p>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h1 className="organic-serif text-[32px] font-semibold leading-none text-foreground">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
                 {t('styles.title')}
               </h1>
+              <span className="rounded-full border border-primary/15 bg-accent/70 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                {styles.length}
+              </span>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     size="sm"
-                    variant="secondary"
-                    className="min-w-[112px]"
+                    variant="outline"
+                    className="h-9 rounded-full px-4 text-xs"
                     disabled={Boolean(importingPackageType)}
                     title={t('styles.importMenuTooltip')}
                   >
-                    <Upload className="mr-2 h-4 w-4" />
+                    <Upload className="mr-1.5 h-3.5 w-3.5" />
                     {importingPackageType ? t('styles.importingPackage') : t('styles.importMenu')}
-                    <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-75" />
+                    <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-70" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-[300px]">
@@ -363,10 +306,10 @@ export function StylesPage(): React.JSX.Element {
                 <TooltipTrigger asChild>
                   <Button
                     size="sm"
-                    className="min-w-[112px]"
+                    className="h-9 rounded-full px-4 text-xs font-semibold"
                     onClick={() => navigate('/styles/new')}
                   >
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="mr-1.5 h-3.5 w-3.5" />
                     {t('styles.newStyle')}
                   </Button>
                 </TooltipTrigger>
@@ -376,7 +319,7 @@ export function StylesPage(): React.JSX.Element {
               </Tooltip>
             </div>
           </div>
-          <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {t('styles.description', {
               builtin: builtinStyleCount,
               custom: customStyleCount
@@ -384,22 +327,22 @@ export function StylesPage(): React.JSX.Element {
           </p>
         </div>
 
-        <div className="mb-5 rounded-lg border border-border bg-card/75 p-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-h-9 flex-1 items-center gap-2 rounded-md border border-border bg-[var(--ui-surface-solid)]/80 px-2.5">
+        <div className="mb-6 space-y-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex h-10 flex-1 items-center gap-2 rounded-full border border-border/80 bg-[var(--ui-surface-elevated)] px-4 shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04)] transition-colors focus-within:border-primary/50">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 type="text"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('styles.searchPlaceholder')}
-                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/80"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                  className="shrink-0 rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-[var(--ui-hover)] hover:text-foreground"
                   aria-label={t('styles.clearSearch')}
                   title={t('styles.clearSearch')}
                 >
@@ -411,10 +354,10 @@ export function StylesPage(): React.JSX.Element {
               type="button"
               onClick={() => setFavoriteOnly((current) => !current)}
               className={cn(
-                'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors',
+                'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-medium shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04)] transition-colors',
                 favoriteOnly
-                  ? 'border-primary bg-accent text-foreground'
-                  : 'border-border bg-card/70 text-muted-foreground hover:bg-accent'
+                  ? 'border-primary/40 bg-accent/80 font-semibold text-primary'
+                  : 'border-border/80 bg-[var(--ui-surface-elevated)] text-muted-foreground hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-hover)] hover:text-foreground'
               )}
               aria-pressed={favoriteOnly}
             >
@@ -423,7 +366,6 @@ export function StylesPage(): React.JSX.Element {
             </button>
           </div>
           <StyleCaseFilter
-            className="mt-3"
             items={styles}
             availableItems={styleCaseAvailableStyles}
             selected={selectedStyleCase}
@@ -434,21 +376,28 @@ export function StylesPage(): React.JSX.Element {
         </div>
 
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
-          {filteredStyles.map((style) => (
+          {filteredStyles.map((style) => {
+            const sourceLabel =
+              style.source === 'custom'
+                ? t('fonts.schemeCustomTag')
+                : style.source === 'override'
+                  ? t('fonts.schemeCustomTag')
+                  : t('styles.sourceBuiltin')
+            return (
             <div
               key={style.id}
               ref={!style.thumbnailPath && style.previewPath ? setItemRef(style.id) : undefined}
               data-style-card-id={style.id}
-              className="group overflow-hidden rounded-lg border border-border bg-card/80 text-left shadow-[0_4px_16px_rgb(var(--ui-shadow-color)/0.08)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgb(var(--ui-shadow-color)/0.15)]"
+              className="group overflow-hidden rounded-2xl border border-border/75 bg-[var(--ui-surface-elevated)] text-left shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04),0_6px_18px_-6px_rgb(var(--ui-shadow-color)/0.07)] transition-all duration-200 hover:-translate-y-1 hover:border-[var(--ui-border-strong)] hover:shadow-[0_16px_34px_-10px_rgb(var(--ui-shadow-color)/0.14)]"
             >
-              <div className="relative aspect-video overflow-hidden bg-secondary">
+              <div className="relative aspect-video overflow-hidden border-b border-border/45 bg-[var(--ui-surface-muted)]">
                 {style.thumbnailPath ? (
                   <img
                     src={stylePreviewUrl(style.thumbnailPath)}
                     loading="lazy"
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
                   />
                 ) : style.previewPath && visibleFallbackIds.has(style.id) ? (
                   <iframe
@@ -475,7 +424,7 @@ export function StylesPage(): React.JSX.Element {
                       size="sm"
                       variant="outline"
                       className={cn(
-                        'absolute left-3 top-3 z-20 h-8 w-8 rounded-md bg-[var(--ui-surface-solid)]/95 p-0 text-muted-foreground shadow-[0_3px_10px_rgb(var(--ui-shadow-color)/0.16)]',
+                        'absolute left-2.5 top-2.5 z-20 h-8 w-8 rounded-full border-border/70 bg-[var(--ui-surface-elevated)]/92 p-0 text-muted-foreground shadow-sm backdrop-blur-md',
                         style.favoriteAt != null
                           ? 'text-primary opacity-100'
                           : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
@@ -511,14 +460,14 @@ export function StylesPage(): React.JSX.Element {
                       : t('styles.favoriteStyleTooltip')}
                   </TooltipContent>
                 </Tooltip>
-                <div className="absolute inset-x-0 top-0 flex items-start justify-end gap-1.5 bg-gradient-to-b from-black/30 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <div className="absolute inset-x-0 top-0 flex items-start justify-end gap-1.5 bg-gradient-to-b from-black/30 to-transparent p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
                   {!style.previewPath && (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-8 w-8 rounded-md bg-[var(--ui-surface-solid)]/95 p-0 text-foreground shadow-[0_3px_10px_rgb(var(--ui-shadow-color)/0.16)]"
+                          className="h-8 w-8 rounded-full border-border/70 bg-[var(--ui-surface-elevated)]/92 p-0 text-foreground shadow-sm backdrop-blur-md"
                           disabled={Boolean(generatingPreviewStyleId)}
                           onClick={() => void handleGeneratePreview(style)}
                           aria-label={
@@ -551,7 +500,7 @@ export function StylesPage(): React.JSX.Element {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 w-8 rounded-md bg-[var(--ui-surface-solid)]/95 p-0 text-foreground shadow-[0_3px_10px_rgb(var(--ui-shadow-color)/0.16)]"
+                        className="h-8 w-8 rounded-full border-border/70 bg-[var(--ui-surface-elevated)]/92 p-0 text-foreground shadow-sm backdrop-blur-md"
                         onClick={() => navigate(`/styles/${style.id}`)}
                         aria-label={t('common.edit')}
                         title={t('styles.editTooltip')}
@@ -568,7 +517,7 @@ export function StylesPage(): React.JSX.Element {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 w-8 rounded-md bg-[var(--ui-surface-solid)]/95 p-0 text-foreground shadow-[0_3px_10px_rgb(var(--ui-shadow-color)/0.16)]"
+                        className="h-8 w-8 rounded-full border-border/70 bg-[var(--ui-surface-elevated)]/92 p-0 text-foreground shadow-sm backdrop-blur-md"
                         disabled={exportingStyleId === style.id}
                         onClick={() => void handleExportPackage(style)}
                         aria-label={t('styles.exportPackage')}
@@ -590,7 +539,7 @@ export function StylesPage(): React.JSX.Element {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 w-8 rounded-md bg-[var(--ui-surface-solid)]/95 p-0 text-destructive shadow-[0_3px_10px_rgb(var(--ui-shadow-color)/0.16)] hover:text-[var(--ui-danger-hover)]"
+                        className="h-8 w-8 rounded-full border-border/70 bg-[var(--ui-surface-elevated)]/92 p-0 text-destructive shadow-sm backdrop-blur-md hover:text-[var(--ui-danger-hover)]"
                         onClick={() => setDeleteTarget(style)}
                         aria-label={t('common.delete')}
                         title={t('styles.deleteTooltip')}
@@ -604,24 +553,26 @@ export function StylesPage(): React.JSX.Element {
                   </Tooltip>
                 </div>
               </div>
-              <div className="p-3">
+              <div className="p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">{style.label}</p>
-                    <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-                      {style.category} · {style.source || t('styles.sourceBuiltin')}
+                    <p className="truncate text-[14px] font-semibold text-foreground">
+                      {style.label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-medium text-muted-foreground/85">
+                      {style.category} · {sourceLabel}
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                <p className="mt-1.5 line-clamp-2 min-h-[2.25rem] text-xs leading-[1.45] text-muted-foreground">
                   {style.description || style.id}
                 </p>
                 {style.styleCase && (
-                  <div className="mt-2 flex flex-wrap gap-1">
+                  <div className="mt-2.5 flex flex-wrap gap-1">
                     {parseStyleCases(style.styleCase).map((styleCase) => (
                       <span
                         key={styleCase}
-                        className="rounded-md border border-border bg-secondary px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted-foreground"
+                        className="rounded-full bg-[var(--ui-surface-muted)]/85 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground"
                       >
                         {styleCase}
                       </span>
@@ -630,10 +581,11 @@ export function StylesPage(): React.JSX.Element {
                 )}
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
         {filteredStyles.length === 0 && (
-          <div className="rounded-lg border border-dashed border-border bg-card/40 py-12 text-center text-sm text-muted-foreground">
+          <div className="rounded-2xl border border-dashed border-border bg-card/40 py-12 text-center text-sm text-muted-foreground">
             {emptyStylesText}
           </div>
         )}

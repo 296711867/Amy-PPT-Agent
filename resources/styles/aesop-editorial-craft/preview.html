@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>伊索美学 · 质朴精致 · 燕麦炭黑</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:1600px;height:900px;overflow:hidden;background:#E7ECF2;-webkit-font-smoothing:antialiased}
+.board{position:relative;width:1600px;height:900px;overflow:hidden;background:#E7ECF2}
+.slot{position:absolute;overflow:hidden;border-radius:12px;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.10);background:#F4F1EA}
+.slot-1{left:14px;top:14px;width:1023px;height:575.5px;--s:0.639375}
+.slot-2{left:1049px;top:14px;width:537px;height:302px;--s:0.335625}
+.slot-3{left:1049px;top:328px;width:537px;height:302px;--s:0.335625}
+.slot-4{left:14px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slot-5{left:531.5px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slide-canvas{position:relative;width:1600px;height:900px;overflow:hidden;transform-origin:top left;transform:scale(var(--s))}
+.bg-svg{position:absolute;inset:0;width:1600px;height:900px;display:block}
+.cover-content{position:absolute;z-index:2}
+.dna-card{position:absolute;left:1049px;top:642px;width:537px;height:244px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.07);padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;color:#0F172A}
+.dna-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dna-title{font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dna-cat{flex-shrink:0;padding:5px 12px;border-radius:999px;background:#E7E3D9;color:#2B2B2B;font-size:15px;font-weight:700}
+.dna-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.swatch{display:flex;flex-direction:column;gap:6px}
+.swatch-chip{height:58px;border-radius:10px;border:1px solid rgba(15,23,42,0.08)}
+.swatch-meta{display:flex;justify-content:space-between;font-size:13px;color:#64748B;font-weight:600}
+.dna-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(15,23,42,0.08);font-size:14px;color:#64748B;font-weight:600}
+/* Pure-CSS full-slide focus via URL hash (#slide-1 .. #slide-5) */
+.board:has(.slot:target){background:transparent}
+.board:has(.slot:target) .slot:not(:target),
+.board:has(.slot:target) .dna-card{display:none}
+.board:has(.slot:target) .slot:target{left:0;top:0;width:1600px;height:900px;border-radius:0;border:none;box-shadow:none;z-index:20}
+.board:has(.slot:target) .slot:target .slide-canvas{transform:scale(1)}
+</style>
+</head>
+<body>
+<main class="board">
+  <section id="slide-1" class="slot slot-1">
+      <div class="slide-canvas" style="background:#F4F1EA;color:#252422;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;">
+        <svg class="bg-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gEdaesopeditorialcraft" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#E9E4D8"/>
+              <stop offset="100%" stop-color="#2B2B2B" stop-opacity="0.16"/>
+            </linearGradient>
+          </defs>
+          <!-- Right fine-art editorial frame (sharp 0px corners, warm architectural window shadow) -->
+          <rect x="930" y="76" width="590" height="748" fill="url(#gEdaesopeditorialcraft)" stroke="#D9D4C8" stroke-width="1.5"/>
+          <!-- Sunlit architectural window light beams + quiet minimalist horizon & botanical stem -->
+          <polygon points="930,190 1520,76 1520,390 930,520" fill="#FFFFFF" fill-opacity="0.34"/>
+          <polygon points="930,575 1520,445 1520,824 930,824" fill="#2B2B2B" fill-opacity="0.09"/>
+          <rect x="1028" y="210" width="394" height="474" fill="none" stroke="#2B2B2B" stroke-opacity="0.22" stroke-width="1.5"/>
+          <line x1="1225" y1="210" x2="1225" y2="684" stroke="#2B2B2B" stroke-opacity="0.16" stroke-width="1.2"/>
+          <line x1="1028" y1="490" x2="1422" y2="490" stroke="#2B2B2B" stroke-opacity="0.18" stroke-width="1.2"/>
+          <!-- Refined botanical branch & minimalist sculpture plinth -->
+          <path d="M1110 684 Q1185 520 1320 330" fill="none" stroke="#2B2B2B" stroke-width="3.2" stroke-opacity="0.72"/>
+          <ellipse cx="1222" cy="462" rx="44" ry="15" transform="rotate(-34 1222 462)" fill="#2B2B2B" fill-opacity="0.58"/>
+          <ellipse cx="1276" cy="390" rx="38" ry="13" transform="rotate(-18 1276 390)" fill="#7A7872" fill-opacity="0.62"/>
+          <ellipse cx="1186" cy="528" rx="48" ry="16" transform="rotate(24 1186 528)" fill="#2B2B2B" fill-opacity="0.44"/>
+          <rect x="1064" y="646" width="132" height="38" fill="#2B2B2B" fill-opacity="0.78"/>
+          <!-- Left structural accent line -->
+          <rect x="92" y="216" width="76" height="5" fill="#2B2B2B"/>
+          <line x1="92" y1="740" x2="840" y2="740" stroke="#D9D4C8" stroke-width="1.5"/>
+        </svg>
+        <div class="cover-content" style="left:92px;top:270px;max-width:810px;">
+          <h1 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;line-height:1.18;font-weight:700;margin:0;letter-spacing:-0.015em;text-wrap:balance;color:#252422;">悦己消费与当代生活态度</h1>
+          <p style="font-size:28px;line-height:1.6;margin:32px 0 0;color:#726F68;max-width:720px;">2026 都市高线人群消费观念与品牌心智研究</p>
+        </div>
+      </div></section>
+  <section id="slide-2" class="slot slot-2">
+    <div class="slide-canvas" style="background:#F4F1EA;color:#252422;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;display:flex;">
+      <div style="width:510px;height:900px;background:#2B2B2B;color:#FFFFFF;padding:110px 64px;display:flex;flex-direction:column;justify-content:center;border-right:none;">
+        <div style="width:68px;height:6px;border-radius:3px;background:#7A7872;margin-bottom:36px;"></div>
+        <div style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;font-weight:800;line-height:1.15;color:#FFFFFF;">核心目录</div>
+        <div style="margin-top:26px;font-size:24px;line-height:1.6;color:rgba(255,255,255,0.78);">悦己消费与当代生活态度</div>
+      </div>
+      <div style="flex:1;padding:135px 96px;display:flex;flex-direction:column;justify-content:center;">
+        
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #D9D4C8;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#2B2B2B;min-width:78px;line-height:1;">01</span>
+        <span style="font-size:34px;font-weight:700;color:#252422;letter-spacing:-0.01em;">人群画像与代际变迁</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #D9D4C8;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#7A7872;min-width:78px;line-height:1;">02</span>
+        <span style="font-size:34px;font-weight:700;color:#252422;letter-spacing:-0.01em;">情感价值驱动决策</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #D9D4C8;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#7A7872;min-width:78px;line-height:1;">03</span>
+        <span style="font-size:34px;font-weight:700;color:#252422;letter-spacing:-0.01em;">线下空间叙事体验</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#7A7872;min-width:78px;line-height:1;">04</span>
+        <span style="font-size:34px;font-weight:700;color:#252422;letter-spacing:-0.01em;">品牌长期主义建议</span>
+      </div>
+      </div>
+    </div></section>
+  <section id="slide-3" class="slot slot-3">
+    <div class="slide-canvas" style="background:#FAF8F3;color:#252422;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;position:relative;display:flex;align-items:center;padding:0 120px;">
+      <div style="position:absolute;right:90px;top:50%;transform:translateY(-50%);font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:340px;font-weight:900;line-height:1;color:#2B2B2B;opacity:0.07;user-select:none;">03</div>
+      <div style="position:relative;z-index:2;max-width:1080px;">
+        <div style="display:flex;align-items:center;gap:28px;margin-bottom:34px;">
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#2B2B2B;">03</span>
+          <span style="display:block;width:96px;height:5px;border-radius:3px;background:#7A7872;"></span>
+        </div>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;font-weight:800;line-height:1.18;margin:0;color:#252422;letter-spacing:-0.02em;">从功能满足走向精神共鸣</h2>
+        <p style="font-size:30px;line-height:1.6;margin:30px 0 0;color:#737069;max-width:880px;">审美克制与真实故事力成为赢得高阶用户的核心分水岭</p>
+      </div>
+    </div></section>
+  <section id="slide-4" class="slot slot-4">
+    <div class="slide-canvas" style="background:#F4F1EA;color:#252422;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:0px;background:#2B2B2B;flex-shrink:0;"></span>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#252422;letter-spacing:-0.015em;">近五年高线消费者对“成分透明与审美克制”关注度持续攀升</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1.35fr 0.65fr;gap:54px;align-items:center;flex:1;">
+        <div>
+          <svg viewBox="0 0 840 480" style="width:100%;height:480px;" xmlns="http://www.w3.org/2000/svg">
+            <line x1="45" y1="400" x2="800" y2="400" stroke="#D9D4C8" stroke-width="2"/>
+            <polyline fill="none" stroke="#2B2B2B" stroke-width="4.5" points="90,239 255,214 420,184 585,159 750,129"/>
+            <polyline fill="none" stroke="#7A7872" stroke-width="3.5" stroke-dasharray="9 7" points="90,283 255,276 420,265 585,258 750,250"/>
+            <circle cx="90" cy="239" r="8" fill="#2B2B2B"/><text x="90" y="221" text-anchor="middle" fill="#252422" font-size="24" font-weight="800">41</text><text x="90" y="446" text-anchor="middle" fill="#737069" font-size="23">2022</text><circle cx="255" cy="214" r="8" fill="#2B2B2B"/><text x="255" y="196" text-anchor="middle" fill="#252422" font-size="24" font-weight="800">48</text><text x="255" y="446" text-anchor="middle" fill="#737069" font-size="23">2023</text><circle cx="420" cy="184" r="8" fill="#2B2B2B"/><text x="420" y="166" text-anchor="middle" fill="#252422" font-size="24" font-weight="800">56</text><text x="420" y="446" text-anchor="middle" fill="#737069" font-size="23">2024</text><circle cx="585" cy="159" r="8" fill="#2B2B2B"/><text x="585" y="141" text-anchor="middle" fill="#252422" font-size="24" font-weight="800">63</text><text x="585" y="446" text-anchor="middle" fill="#737069" font-size="23">2025</text><circle cx="750" cy="129" r="8" fill="#2B2B2B"/><text x="750" y="111" text-anchor="middle" fill="#252422" font-size="24" font-weight="800">71</text><text x="750" y="446" text-anchor="middle" fill="#737069" font-size="23">2026</text>
+            <circle cx="90" cy="283" r="7" fill="#7A7872"/><text x="90" y="313" text-anchor="middle" fill="#737069" font-size="21" font-weight="600">29</text><circle cx="255" cy="276" r="7" fill="#7A7872"/><text x="255" y="306" text-anchor="middle" fill="#737069" font-size="21" font-weight="600">31</text><circle cx="420" cy="265" r="7" fill="#7A7872"/><text x="420" y="295" text-anchor="middle" fill="#737069" font-size="21" font-weight="600">34</text><circle cx="585" cy="258" r="7" fill="#7A7872"/><text x="585" y="288" text-anchor="middle" fill="#737069" font-size="21" font-weight="600">36</text><circle cx="750" cy="250" r="7" fill="#7A7872"/><text x="750" y="280" text-anchor="middle" fill="#737069" font-size="21" font-weight="600">38</text>
+            <circle cx="56" cy="24" r="8" fill="#2B2B2B"/>
+            <text x="76" y="32" fill="#252422" font-size="23" font-weight="600">重视克制美学(%)</text>
+            <circle cx="330" cy="24" r="8" fill="#7A7872"/>
+            <text x="350" y="32" fill="#737069" font-size="23">价格敏感型(%)</text>
+          </svg>
+        </div>
+        <div style="border-left:1.5px solid #D9D4C8;padding-left:46px;display:flex;flex-direction:column;justify-content:center;">
+          <div style="font-size:24px;font-weight:700;color:#737069;margin-bottom:24px;">最新期关键对比</div>
+          <svg viewBox="0 0 380 410" style="width:100%;height:390px;" xmlns="http://www.w3.org/2000/svg">
+            <line x1="20" y1="355" x2="360" y2="355" stroke="#D9D4C8" stroke-width="2"/>
+            <rect x="60" y="211" width="96" height="144" rx="0" fill="#7A7872" fill-opacity="0.55"/>
+            <text x="108" y="192" text-anchor="middle" fill="#737069" font-size="28" font-weight="700">38</text>
+            <rect x="214" y="85" width="96" height="270" rx="0" fill="#2B2B2B"/>
+            <text x="262" y="66" text-anchor="middle" fill="#2B2B2B" font-size="30" font-weight="800">71</text>
+            <text x="108" y="395" text-anchor="middle" fill="#737069" font-size="22">基线组</text>
+            <text x="262" y="395" text-anchor="middle" fill="#252422" font-size="22" font-weight="700">目标组</text>
+          </svg>
+        </div>
+      </div>
+    </div></section>
+  <section id="slide-5" class="slot slot-5">
+    <div class="slide-canvas" style="background:#F4F1EA;color:#252422;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:0px;background:#2B2B2B;flex-shrink:0;"></span>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#252422;letter-spacing:-0.015em;">四大消费心理转向重塑高端生活品牌增长范式</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:36px;align-items:stretch;flex:1;">
+        
+          <div style="background:#FAF8F3;border-top:4px solid #2B2B2B;border-bottom:1.5px solid #D9D4C8;padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:24px;font-weight:700;color:#737069;">01</div>
+            <div>
+              <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:74px;font-weight:800;line-height:1.05;color:#2B2B2B;">71.4%</div>
+              <div style="font-size:30px;font-weight:700;color:#252422;margin-top:24px;">偏好极简质感</div>
+              <div style="font-size:23px;line-height:1.55;color:#737069;margin-top:14px;">同比 +8.2pp</div>
+            </div>
+          </div>
+          <div style="background:#FAF8F3;border-top:4px solid #7A7872;border-bottom:1.5px solid #D9D4C8;padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:24px;font-weight:700;color:#737069;">02</div>
+            <div>
+              <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:74px;font-weight:800;line-height:1.05;color:#252422;">2.4x</div>
+              <div style="font-size:30px;font-weight:700;color:#252422;margin-top:24px;">线下空间停留时长</div>
+              <div style="font-size:23px;line-height:1.55;color:#737069;margin-top:14px;">沉浸式感官体验</div>
+            </div>
+          </div>
+          <div style="background:#FAF8F3;border-top:4px solid #7A7872;border-bottom:1.5px solid #D9D4C8;padding:44px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:24px;font-weight:700;color:#737069;">03</div>
+            <div>
+              <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:74px;font-weight:800;line-height:1.05;color:#252422;">64%</div>
+              <div style="font-size:30px;font-weight:700;color:#252422;margin-top:24px;">愿为环保理念溢价</div>
+              <div style="font-size:23px;line-height:1.55;color:#737069;margin-top:14px;">Z世代主导</div>
+            </div>
+          </div>
+      </div>
+    </div></section>
+  <aside class="dna-card">
+    <div class="dna-top">
+      <div class="dna-title">伊索美学 · 质朴精致 · 燕麦炭黑</div>
+      <span class="dna-cat">商务汇报</span>
+    </div>
+    <div class="dna-swatches">
+      <div class="swatch"><div class="swatch-chip" style="background:#2B2B2B"></div><div class="swatch-meta"><span>主色</span><span>#2B2B2B</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#7A7872"></div><div class="swatch-meta"><span>强调</span><span>#7A7872</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F4F1EA"></div><div class="swatch-meta"><span>内页底</span><span>#F4F1EA</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F4F1EA"></div><div class="swatch-meta"><span>封面底</span><span>#F4F1EA</span></div></div>
+    </div>
+    <div class="dna-foot">
+      <span>衬线人文 · Serif + Sans</span>
+      <span>Aa 5 页全套视觉范式</span>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

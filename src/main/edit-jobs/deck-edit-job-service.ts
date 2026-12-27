@@ -1,6 +1,6 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain, type RpcInvokeEvent } from '@server/rpc-bus'
 import crypto from 'crypto'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { GenerateStartPayload } from '@shared/generation'
 import type { IpcContext } from '../ipc/context'
 import { executeDeckAllPageEditGeneration } from '../generation/edit-deck-allpage-flow'
@@ -79,7 +79,7 @@ export class DeckEditJobService {
 
   constructor(private ctx: IpcContext, private coordinator: JobCoordinator) {}
 
-  async start(event: Electron.IpcMainInvokeEvent, payload: unknown): Promise<{
+  async start(event: RpcInvokeEvent, payload: unknown): Promise<{
     success: boolean
     runId?: string
     alreadyRunning?: boolean
@@ -189,7 +189,7 @@ export class DeckEditJobService {
     }
   }
 
-  async retry(event: Electron.IpcMainInvokeEvent, payload: unknown): Promise<{
+  async retry(event: RpcInvokeEvent, payload: unknown): Promise<{
     success: boolean
     runId?: string
     alreadyRunning?: boolean

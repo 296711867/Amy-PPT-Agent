@@ -1,8 +1,8 @@
 /**
  * 会话事件日志 + Profile IPC 处理器。
  */
-import { ipcMain } from 'electron'
-import log from 'electron-log/main.js'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
+import log from '@server/logger'
 import { replaySessionSummary, type SessionEvent } from './session-event-log'
 import { loadProfile, resolveProfilePath, createDefaultProfileTemplate } from '../config/profile'
 import fs from 'fs'

@@ -4,11 +4,13 @@
 import React, { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
 import { TooltipProvider } from '../../../src/renderer/src/components/ui/Tooltip'
 import { SessionToolbar } from '../../../src/renderer/src/components/session-detail/toolbar/SessionToolbar'
 import { useSessionDetailRuntimeStore } from '../../../src/renderer/src/store'
 
 vi.mock('../../../src/renderer/src/i18n', () => ({
+  useLang: () => ({ lang: 'zh', t: (key: string) => key }),
   useT: () => (key: string) => key
 }))
 
@@ -58,15 +60,19 @@ async function renderToolbar(): Promise<{ container: HTMLDivElement; root: Root 
   await act(async () => {
     root.render(
       React.createElement(
-        TooltipProvider,
-        { delayDuration: 0 },
+        MemoryRouter,
+        null,
         React.createElement(
-          'header',
-          { className: 'app-drag-region app-titlebar' },
+          TooltipProvider,
+          { delayDuration: 0 },
           React.createElement(
-            'div',
-            { className: 'flex-1' },
-            React.createElement(SessionToolbar, { sessionId: 'session-1' })
+            'header',
+            null,
+            React.createElement(
+              'div',
+              { className: 'flex-1' },
+              React.createElement(SessionToolbar, { sessionId: 'session-1' })
+            )
           )
         )
       )
@@ -83,13 +89,13 @@ async function cleanupRoot(root: Root, container: HTMLDivElement): Promise<void>
   container.remove()
 }
 
-describe('SessionToolbar titlebar drag region', () => {
+describe('SessionToolbar pure-Web header controls', () => {
   afterEach(() => {
     useSessionDetailRuntimeStore.getState().setWorkspaceRibbonActions(null)
     document.body.innerHTML = ''
   })
 
-  it('keeps title and empty toolbar space draggable while controls opt out', async () => {
+  it('renders session title, linear mode switcher, unified rules link, and presentation button', async () => {
     useSessionDetailRuntimeStore.getState().setWorkspaceRibbonActions({
       onUndo: vi.fn(),
       onRedo: vi.fn(),
@@ -106,17 +112,22 @@ describe('SessionToolbar titlebar drag region', () => {
     try {
       const title = container.querySelector('.truncate')
       expect(title?.textContent).toBe('Quarterly Plan')
-      expect(title?.closest('.app-no-drag')).toBeNull()
+      expect(container.textContent).toContain('单页视图')
+      expect(container.textContent).toContain('网格浏览')
+      expect(container.textContent).toContain('换风格')
+      expect(container.textContent).toContain('sessionDetail.toolbarExport')
+      expect(container.querySelector('.app-no-drag')).toBeNull()
 
-      const toolbarHost = title?.closest('.flex-1')
-      expect(toolbarHost).toBeTruthy()
-      expect(toolbarHost?.classList.contains('app-no-drag')).toBe(false)
-
-      const buttons = container.querySelectorAll('button')
-      expect(buttons.length).toBeGreaterThan(0)
-      for (const button of buttons) {
-        expect(button.classList.contains('app-no-drag')).toBe(true)
-      }
+      // Unified rules entry is tucked cleanly inside the More dropdown to keep toolbar uncluttered
+      const buttons = Array.from(container.querySelectorAll('button'))
+      const moreButton = buttons[buttons.length - 1]
+      await act(async () => {
+        moreButton?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+      })
+      await act(async () => {
+        await Promise.resolve()
+      })
+      expect(document.body.textContent).toContain('统一创作规则')
     } finally {
       await cleanupRoot(root, container)
     }

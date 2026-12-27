@@ -59,7 +59,7 @@ export function shouldUseTemplateDeckFlow(sessionRecord: Record<string, unknown>
 
 export async function resolveTemplateDeckContext(
   ctx: GenerationContext,
-  event: Electron.IpcMainInvokeEvent,
+  event: import('@server/rpc-bus').RpcInvokeEvent,
   payload: unknown,
   execution?: RuntimeJobExecutionContext
 ): Promise<TemplateDeckContext> {
@@ -280,6 +280,7 @@ export async function executeTemplateDeckGeneration(
           userMessage: context.userMessage,
           sourceDocumentPaths: context.sourceDocumentPaths,
           imagePolicy: context.imagePolicy,
+          layoutRulesDigest: context.layoutRulesPlanningDigest,
           emit: (chunk) => emitDeckChunk(chunk),
           runId: context.runId,
           signal: context.abortSignal
@@ -577,6 +578,7 @@ export async function executeTemplateDeckGeneration(
     pageConcurrency: context.pageConcurrency,
     styleId: context.styleId,
     styleSkillPrompt: context.styleSkill.prompt,
+    layoutRules: context.layoutRules,
     layoutRulesPrompt: context.layoutRulesPrompt,
     styleKey: context.styleKey,
     styleName: context.styleName,

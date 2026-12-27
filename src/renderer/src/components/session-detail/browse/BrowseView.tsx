@@ -47,19 +47,21 @@ const VISIBLE_CACHE = 20
 const BrowseCard = memo(function BrowseCard({
   page,
   previewVersion,
-  renderPreview
+  renderPreview,
+  onOpenPage
 }: {
   page: SessionPreviewPage
   previewVersion: number
   renderPreview: boolean
+  onOpenPage: (page: SessionPreviewPage) => void
 }): React.JSX.Element {
   const currentSession = useSessionStore((state) => state.currentSession)
   const slideSize = trySessionSlideSize(currentSession)
   const isGeneratingPlaceholder = page.status === 'generating' || page.status === 'pending'
   if (!slideSize) {
     return (
-      <div className="group overflow-hidden rounded-[4px] bg-white/60 shadow-[0_4px_16px_rgba(93,107,77,0.08)]">
-        <div className="relative flex h-[220px] w-full items-center justify-center overflow-hidden rounded-t-[4px] bg-background/88" />
+      <div className="group overflow-hidden rounded-2xl border border-border/75 bg-[var(--ui-surface-elevated)] shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04)]">
+        <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-[var(--ui-surface-muted)]/50" />
       </div>
     )
   }
@@ -68,12 +70,26 @@ const BrowseCard = memo(function BrowseCard({
       ? { width: '100%', aspectRatio: `${slideSize.width}/${slideSize.height}` }
       : { height: '100%', aspectRatio: `${slideSize.width}/${slideSize.height}` }
   return (
-    <div className="group overflow-hidden rounded-[4px] bg-white/60 shadow-[0_4px_16px_rgba(93,107,77,0.08)] transition-shadow hover:shadow-[0_8px_24px_rgba(93,107,77,0.14)]">
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpenPage(page)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpenPage(page)
+        }
+      }}
+      className="group cursor-pointer overflow-hidden rounded-2xl border border-border/75 bg-[var(--ui-surface-elevated)] shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04),0_6px_18px_-6px_rgb(var(--ui-shadow-color)/0.07)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ui-border-strong)] hover:shadow-[0_16px_32px_-10px_rgb(var(--ui-shadow-color)/0.14)]"
+    >
       <div
-        className="relative flex h-[220px] w-full items-center justify-center overflow-hidden rounded-t-[4px] bg-background/88"
+        className="relative flex h-[220px] w-full items-center justify-center overflow-hidden border-b border-border/45 bg-[var(--ui-surface-muted)]/45 p-2.5"
         style={{ contain: 'paint' }}
       >
-        <div className="relative max-h-full max-w-full overflow-hidden" style={thumbnailFitStyle}>
+        <div
+          className="relative max-h-full max-w-full overflow-hidden rounded-[6px] shadow-[0_4px_14px_-4px_rgb(var(--ui-shadow-color)/0.16)] ring-1 ring-black/[0.06]"
+          style={thumbnailFitStyle}
+        >
           {isGeneratingPlaceholder ? (
             <div
               className="flex h-full w-full items-center justify-center bg-[var(--ui-surface-elevated)] text-primary"
@@ -99,12 +115,12 @@ const BrowseCard = memo(function BrowseCard({
           )}
         </div>
       </div>
-      <div className="px-3 py-2.5">
-        <span className="inline-block rounded-full bg-[var(--ui-action-soft)]/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-primary">
+      <div className="px-3.5 py-3">
+        <span className="inline-block rounded-full border border-border/70 bg-[var(--ui-surface-muted)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.06em] text-muted-foreground">
           P{page.pageNumber}
         </span>
         <p
-          className="mt-1 text-[12px] font-medium leading-4 text-primary"
+          className="mt-1.5 text-[12.5px] font-medium leading-4 text-foreground"
           style={{
             display: '-webkit-box',
             WebkitLineClamp: 2,
@@ -139,6 +155,7 @@ function SortableBrowseCard({
   onRenamePage,
   onDuplicatePage,
   onDeletePage,
+  onOpenPage,
   registerRef,
   renameLabel,
   duplicateLabel,
@@ -160,6 +177,7 @@ function SortableBrowseCard({
   onRenamePage: (page: SessionPreviewPage) => void
   onDuplicatePage: (page: SessionPreviewPage) => void
   onDeletePage: (page: SessionPreviewPage) => void
+  onOpenPage: (page: SessionPreviewPage) => void
   registerRef: (el: HTMLElement | null) => void
   renameLabel: string
   duplicateLabel: string
@@ -198,13 +216,13 @@ function SortableBrowseCard({
       }}
       className="group relative"
     >
-      <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div className="absolute inset-x-2.5 top-2.5 z-10 flex items-start justify-between opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
         <button
           type="button"
           ref={setActivatorNodeRef}
           disabled={structureDisabled}
           onClick={(event) => event.stopPropagation()}
-          className={`inline-flex h-8 w-8 items-center justify-center rounded bg-white/90 p-1 text-primary shadow-sm transition-colors hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-[var(--ui-surface-elevated)]/92 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--ui-surface-elevated)] hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           aria-label={dragHandleLabel}
@@ -212,7 +230,7 @@ function SortableBrowseCard({
           {...attributes}
           {...listeners}
         >
-          <Move className={`h-4 w-4 ${isDragging ? 'opacity-60' : ''}`} />
+          <Move className={`h-3.5 w-3.5 ${isDragging ? 'opacity-60' : ''}`} />
         </button>
         <div className="flex items-center gap-1">
           {canExportPptx ? (
@@ -224,7 +242,7 @@ function SortableBrowseCard({
                       type="button"
                       disabled={disabled || isExportingPptx}
                       onClick={(event) => event.stopPropagation()}
-                      className="rounded bg-white/90 p-1 text-primary shadow-sm transition-colors hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-[var(--ui-surface-elevated)]/92 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--ui-surface-elevated)] hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
                       aria-label={exportLabel}
                     >
                       <Presentation className="h-3.5 w-3.5" />
@@ -257,7 +275,7 @@ function SortableBrowseCard({
               event.stopPropagation()
               onRenamePage(page)
             }}
-            className="rounded bg-white/90 p-1 text-primary shadow-sm transition-colors hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-[var(--ui-surface-elevated)]/92 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--ui-surface-elevated)] hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={renameLabel}
             title={renameLabel}
           >
@@ -270,7 +288,7 @@ function SortableBrowseCard({
               event.stopPropagation()
               onDuplicatePage(page)
             }}
-            className="rounded bg-white/90 p-1 text-primary shadow-sm transition-colors hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-[var(--ui-surface-elevated)]/92 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--ui-surface-elevated)] hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={duplicateLabel}
             title={duplicateLabel}
           >
@@ -283,15 +301,20 @@ function SortableBrowseCard({
               event.stopPropagation()
               onDeletePage(page)
             }}
-            className="rounded bg-white/90 p-1 shadow-sm transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-[var(--ui-surface-elevated)]/92 text-destructive shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--ui-surface-elevated)] disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={deleteLabel}
             title={deleteLabel}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
-      <BrowseCard page={page} previewVersion={previewVersion} renderPreview={renderPreview} />
+      <BrowseCard
+        page={page}
+        previewVersion={previewVersion}
+        renderPreview={renderPreview}
+        onOpenPage={onOpenPage}
+      />
     </div>
   )
 }
@@ -315,6 +338,15 @@ export function BrowseView(props: { sessionId: string }): React.JSX.Element {
   const isRetryingSinglePage = useSessionDetailUiStore((state) => state.isRetryingSinglePage)
   const retryingSinglePageId = useSessionDetailUiStore((state) => state.retryingSinglePageId)
   const isManagingPages = useSessionDetailUiStore((state) => state.isManagingPages)
+  const setSelectedPageId = useSessionDetailUiStore((state) => state.setSelectedPageId)
+  const setWorkspaceTab = useSessionDetailUiStore((state) => state.setWorkspaceTab)
+  const handleOpenPage = useCallback(
+    (page: SessionPreviewPage): void => {
+      setSelectedPageId(page.id)
+      setWorkspaceTab('preview')
+    },
+    [setSelectedPageId, setWorkspaceTab]
+  )
   const { reorder: reorderSessionPages } = useSessionReorderPages(sessionId)
   const pageActions = useSessionPageActions(sessionId)
 
@@ -476,6 +508,7 @@ export function BrowseView(props: { sessionId: string }): React.JSX.Element {
                       onRenamePage={pageActions.renamePage}
                       onDuplicatePage={pageActions.duplicatePage}
                       onDeletePage={pageActions.deletePage}
+                      onOpenPage={handleOpenPage}
                       registerRef={getCardRef(page.id)}
                       renameLabel={t('pageManagement.editPageTitle')}
                       duplicateLabel={t('pageManagement.duplicatePage')}

@@ -1,4 +1,4 @@
-import type { BrowserWindow } from 'electron'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
 import type { GenerateChunkEvent } from '@shared/generation'
 import type { AppLocale } from '@shared/progress'
 import type { PPTDatabase } from '../../db/database'
@@ -53,7 +53,6 @@ export interface IpcContext
     RuntimeCredentials,
     SessionScaffold,
     PageExport {
-  mainWindow: BrowserWindow
   db: PPTDatabase
   agentManager: AgentManager
   modelRuntime: ModelRuntimeConfig
@@ -100,7 +99,6 @@ const PAGE_EDIT_WITH_SELECTOR_TEMPERATURE = 0.15
 const PAGE_EDIT_DEFAULT_TEMPERATURE = 0.45
 
 export function createIpcContext(
-  mainWindow: BrowserWindow,
   db: PPTDatabase,
   agentManager: AgentManager,
   runtimeEvents = new TypedEventBus(),
@@ -109,10 +107,15 @@ export function createIpcContext(
   const sessionProject = createSessionProjectResolver({ db })
   const localFiles = createRuntimeLocalFiles({ db, sessionProject })
   const sessionRuns = createSessionRunStateStore()
-  const runtimeEmitters = createRuntimeEmitters({ mainWindow, runtimeEvents, sessionRuns })
+  const runtimeEmitters = createRuntimeEmitters({ runtimeEvents, sessionRuns })
   const credentials = createRuntimeCredentials()
   const scaffold = createSessionScaffold()
   const pageExport = createPageExport({ db, localFiles, sessionProject })
+
+  void localFiles
+    .resolveStoragePath()
+    .then((storagePath) => registerAllowedWorkspaceRoot(storagePath))
+    .catch(() => {})
 
   const beginSessionRunState = (args: BeginSessionRunStateArgs): void => {
     const state = sessionRuns.beginSessionRunState(args)
@@ -120,7 +123,6 @@ export function createIpcContext(
   }
 
   return {
-    mainWindow,
     db,
     agentManager,
     modelRuntime,

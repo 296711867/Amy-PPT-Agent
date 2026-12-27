@@ -24,7 +24,9 @@ export default defineConfig({
       '@arcsin1/html2pptx/node': resolveHtml2pptx('node', 'node'),
       '@arcsin1/html2pptx': resolveHtml2pptx('index', 'index'),
       '@renderer': fileURLToPath(new URL('./src/renderer/src', import.meta.url)),
-      '@shared': fileURLToPath(new URL('./src/shared', import.meta.url))
+      '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)),
+      '@server': fileURLToPath(new URL('./src/server', import.meta.url)),
+      '@main': fileURLToPath(new URL('./src/main', import.meta.url))
     }
   },
   test: {

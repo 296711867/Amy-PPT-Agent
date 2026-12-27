@@ -6,7 +6,7 @@
 import fs from 'fs'
 import path from 'path'
 import { createHash } from 'crypto'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 
 const MAX_LONG_EDGE = 2048
 const RASTER_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp'])

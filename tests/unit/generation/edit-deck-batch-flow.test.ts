@@ -9,7 +9,7 @@ const logMocks = vi.hoisted(() => ({
   error: vi.fn()
 }))
 
-vi.mock('electron-log/main.js', () => ({ default: logMocks }))
+vi.mock('@server/logger', () => ({ default: logMocks }))
 
 import {
   BATCH_EDIT_CHUNK_SIZE,

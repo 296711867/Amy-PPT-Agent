@@ -4,7 +4,7 @@
 
 - Content exceeds 1200x1200 or is clipped.
 - Text-bearing modules use absolute/fixed positioning instead of grid/flex flow.
-- Body text is below 18px, headings below 24px, or auxiliary text below 12px.
+- Visible text is below the canvas body floor (18px+ on 16:9, scaled on tall canvases), headings below floor, or slide contains banned PPT habits (footers, page numbers, bottom micro-text, content subtitles under title, eyebrow kickers).
 - The card has no dominant focal anchor.
 - A chart/table/list is unreadable at square-card scale.
 
@@ -22,4 +22,4 @@
 - Support chips can be grouped closer to the focal anchor.
 - The bottom takeaway could be shorter and more memorable.
 - A side-by-side pair could become stacked for stronger square balance.
-- Source/footer text could be simplified into one auxiliary line.
+- Remove any bottom footer, page number, or source micro-text line.

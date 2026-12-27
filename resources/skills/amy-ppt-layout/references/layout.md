@@ -98,7 +98,7 @@ Do not add a second row of summary cards under this layout. When a data-focus sl
 ```
 900px total height
 - p-6 (24px top + 24px bottom) = 48px -> 852px remaining
-- Title + subtitle = 70px -> 782px
+- Title = 64px -> 788px
 - Gap = 16px -> 766px
 - Safety reserve = 32px -> 734px
 - Two comparison zones (grid-cols-2) -> each gets 734px height

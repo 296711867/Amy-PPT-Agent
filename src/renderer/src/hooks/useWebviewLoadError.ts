@@ -6,55 +6,38 @@ export interface WebviewLoadErrorState {
   retry: () => void
 }
 
-const DEFAULT_LOAD_ERROR = 'Webview failed to load'
-
-/** Keep webview navigation failures visible without treating aborted reloads as errors. */
+/** Track iframe preview resolution or loading errors in pure Web mode. */
 export function useWebviewLoadError(
-  webview: Electron.WebviewTag | null,
-  source: string | undefined
+  iframe: HTMLIFrameElement | null,
+  source: string | undefined,
+  resolveError?: string | null,
+  onRetry?: () => void
 ): WebviewLoadErrorState {
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const clearError = useCallback((): void => {
-    setError(null)
+    setLoadError(null)
   }, [])
 
   useEffect(() => {
-    setError(null)
-    if (!webview) return
+    setLoadError(null)
+    if (!iframe || !source) return
 
-    const handleStartLoading = (): void => {
-      setError(null)
-    }
-    const handleDomReady = (): void => {
-      setError(null)
-    }
-    const handleFailLoad = (rawEvent: Event): void => {
-      const event = rawEvent as Electron.DidFailLoadEvent
-      if (event.isMainFrame === false || event.errorCode === -3) return
-      setError(event.errorDescription?.trim() || DEFAULT_LOAD_ERROR)
-    }
+    const handleLoad = (): void => setLoadError(null)
+    const handleError = (): void => setLoadError('预览页面加载失败，请点击重试')
 
-    webview.addEventListener('did-start-loading', handleStartLoading as EventListener)
-    webview.addEventListener('dom-ready', handleDomReady as EventListener)
-    webview.addEventListener('did-fail-load', handleFailLoad as EventListener)
-
+    iframe.addEventListener('load', handleLoad)
+    iframe.addEventListener('error', handleError)
     return () => {
-      webview.removeEventListener('did-start-loading', handleStartLoading as EventListener)
-      webview.removeEventListener('dom-ready', handleDomReady as EventListener)
-      webview.removeEventListener('did-fail-load', handleFailLoad as EventListener)
+      iframe.removeEventListener('load', handleLoad)
+      iframe.removeEventListener('error', handleError)
     }
-  }, [source, webview])
+  }, [iframe, source])
 
   const retry = useCallback((): void => {
-    setError(null)
-    if (!webview) return
-    try {
-      webview.reload()
-    } catch {
-      // The webview can be detached between the click and reload call.
-    }
-  }, [webview])
+    setLoadError(null)
+    onRetry?.()
+  }, [onRetry])
 
-  return { error, clearError, retry }
+  return { error: resolveError || loadError, clearError, retry }
 }

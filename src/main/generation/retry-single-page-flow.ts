@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { progressText } from '@shared/progress'
 import path from 'path'
 import fs from 'fs'
@@ -19,6 +19,7 @@ import {
 import type { GenerationModelControl } from './context'
 import { normalizeVisualFormat, type DesignContract, type VisualFormat } from '@shared/generation'
 import type { ModelTimeoutProfile } from '@shared/model-timeout'
+import type { LayoutRulesProfile } from '@shared/layout-rules'
 import { normalizeLayoutIntent, type LayoutIntent } from '@shared/layout-intent'
 import { normalizeUniversalLayoutId, type UniversalLayoutId } from '@shared/universal-layouts'
 import { CHART_SKILL_NAME, formatSkillUsageRequirement } from '../product-skills/contract'
@@ -47,11 +48,13 @@ export type RetrySinglePageContext = {
   modelControl: GenerationModelControl
   runModel?: string
   providerBaseUrl: string
+  maxTokens: number
   modelTimeouts: Record<ModelTimeoutProfile, number>
   projectDir: string
   abortSignal: AbortSignal
   styleId: string
   styleSkillPrompt: string
+  layoutRules: LayoutRulesProfile
   layoutRulesPrompt: string
   styleKey: string
   styleName: string
@@ -201,14 +204,27 @@ export async function executeRetrySinglePageGeneration(
     }
   })
 
-  // Write scaffold before generation
-  await fs.promises.writeFile(
-    context.htmlPath,
-    `<section data-page-scaffold="${context.pageId}" data-page-number="${context.pageNumber}">
+  // Preserve any existing valid page HTML so write rollback and failed retries never destroy it.
+  // Only create a placeholder scaffold if the target file does not exist yet.
+  if (!fs.existsSync(context.htmlPath)) {
+    await fs.promises.writeFile(
+      context.htmlPath,
+      `<section data-page-scaffold="${context.pageId}" data-page-number="${context.pageNumber}">
 <main data-role="content"><p>Regenerating...</p></main>
 </section>`,
-    'utf-8'
-  )
+      'utf-8'
+    )
+  }
+
+  let isTemplateSession = false
+  if (typeof sessionRecord.metadata === 'string' && sessionRecord.metadata.trim()) {
+    try {
+      const parsedMeta = JSON.parse(sessionRecord.metadata) as { source?: unknown }
+      isTemplateSession = parsedMeta?.source === 'template'
+    } catch {
+      // ignore malformed metadata
+    }
+  }
 
   // Create run + page records
   await db.createGenerationRun({
@@ -259,11 +275,14 @@ export async function executeRetrySinglePageGeneration(
       apiKey: context.apiKey,
       model: context.model,
       baseUrl: context.providerBaseUrl,
+      maxTokens: context.maxTokens,
       modelControl: context.modelControl,
       modelTimeoutMs: context.modelTimeouts.agent,
       temperature: PAGE_GENERATION_TEMPERATURE,
+      requireTemplatePageRead: isTemplateSession,
       styleId: context.styleId,
       styleSkillPrompt: context.styleSkillPrompt,
+      layoutRules: context.layoutRules,
       layoutRulesPrompt: context.layoutRulesPrompt,
       styleKey: context.styleKey,
       styleName: context.styleName,
@@ -322,15 +341,6 @@ export async function executeRetrySinglePageGeneration(
     appLocale: context.appLocale,
     runId: context.runId,
     totalPages: 1,
-    beforeRetry: async () => {
-      await fs.promises.writeFile(
-        context.htmlPath,
-        `<section data-page-scaffold="${context.pageId}" data-page-number="${context.pageNumber}">
-<main data-role="content"><p>Retrying...</p></main>
-</section>`,
-        'utf-8'
-      )
-    },
     buildRetryRunArgs: (runArgs) => ({
       ...runArgs,
       userMessage: `重新生成第 ${context.pageNumber} 页「${context.title}」。如果需要图表，先 ${formatSkillUsageRequirement(CHART_SKILL_NAME)}`
@@ -440,9 +450,10 @@ export async function executeRetrySinglePageGeneration(
   })
   await db.updateProjectStatus(context.projectId, 'draft')
 
-  // Check if there are still failed pages in the session
   const remainingSessionPages = await db.listSessionPages(context.sessionId)
-  const hasFailedPages = remainingSessionPages.some((page) => page.status !== 'completed')
+  const completedPageCount = remainingSessionPages.filter((page) => page.status === 'completed').length
+  const failedPageCount = remainingSessionPages.filter((page) => page.status !== 'completed').length
+  const hasFailedPages = failedPageCount > 0
   // If other pages are still failed, session must NOT be 'completed'
   const targetStatus = hasFailedPages ? 'failed' : 'completed'
 
@@ -463,6 +474,8 @@ export async function executeRetrySinglePageGeneration(
     sessionId: context.sessionId,
     pageId: context.pageId,
     hasFailedPages,
+    completedPageCount,
+    failedPageCount,
     targetStatus
   })
 
@@ -470,7 +483,10 @@ export async function executeRetrySinglePageGeneration(
     type: 'run_completed',
     payload: {
       runId: context.runId,
-      totalPages: updatedSessionPages.length
+      totalPages: updatedSessionPages.length,
+      completedPageCount,
+      failedPageCount,
+      activityKind: 'single-page-retry'
     }
   })
 }

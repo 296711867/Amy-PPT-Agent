@@ -41,6 +41,7 @@ export interface PlanNewPageArgs {
   topic?: string
   existingTitles?: string[]
   sourceDocumentPaths?: string[]
+  layoutRulesPlanningDigest?: string
   signal?: AbortSignal
 }
 
@@ -83,6 +84,7 @@ export const planNewPage = async (args: PlanNewPageArgs): Promise<PlannedNewPage
     '- The title must state the slide conclusion rather than name a generic topic.',
     '- audienceMove must describe the purpose as one concise "before → after" transition.',
     args.topic ? `- Deck topic: ${args.topic}` : '',
+    args.layoutRulesPlanningDigest ? `\n${args.layoutRulesPlanningDigest}` : '',
     args.sourceDocumentPaths?.length
       ? [
           '',

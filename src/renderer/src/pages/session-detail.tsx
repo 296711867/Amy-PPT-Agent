@@ -152,7 +152,7 @@ export function SessionDetailPage(): React.JSX.Element {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const t = useT()
-  const isMac = window.electron?.process?.platform === 'darwin'
+  const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent)
   const {
     currentSession,
     currentGeneratedPages,
@@ -1165,12 +1165,8 @@ export function SessionDetailPage(): React.JSX.Element {
   return (
     <TooltipProvider delayDuration={180}>
       <div className="flex h-full min-h-0 flex-col bg-background text-foreground outline-none">
-        <header className="app-drag-region app-titlebar relative shrink-0 bg-background/95 shadow-[0_10px_26px_rgb(var(--ui-shadow-color)/0.08)] backdrop-blur-xl">
-          <div
-            className={`relative flex h-full items-center ${
-              isMac ? '' : 'pr-[calc(var(--app-titlebar-control-safe-area)+16px)]'
-            }`}
-          >
+        <header className="app-titlebar relative shrink-0 border-b border-border/75 bg-background/95 backdrop-blur-xl">
+          <div className="relative flex h-full items-center">
             <div className="flex-1">
               <SessionToolbar sessionId={id} isSavingEdits={isSavingEdits} />
             </div>

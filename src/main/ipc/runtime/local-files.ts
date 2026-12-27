@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
 import { nanoid } from 'nanoid'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
 import type { UploadedAsset } from '@shared/generation'
 import type { PPTDatabase } from '../../db/database'
 import type { SessionProjectResolver } from './session-project'
@@ -68,6 +69,7 @@ export function createRuntimeLocalFiles(args: {
     const saved = await db.getSetting<string>('storage_path')
     if (typeof saved === 'string' && saved.trim().length > 0) {
       const normalized = saved.trim()
+      registerAllowedWorkspaceRoot(normalized)
       await db.setStoragePath(normalized)
       return normalized
     }

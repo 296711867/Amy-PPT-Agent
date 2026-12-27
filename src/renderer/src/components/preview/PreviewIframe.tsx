@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import {
-  buildEditModeCleanupScript,
-  buildEditModeInjectScript,
-  buildEditModeSetPreviewScaleScript,
-  buildInspectorCleanupScript,
-  buildInspectorInjectScript,
-  buildPresentationEditorRuntimeInjectScript
-} from '@arcsin1/presentation-editor-runtime'
+import type { EditModeMovePayload, EditSelectionPayload } from '@arcsin1/presentation-editor-runtime'
 import type { InteractionMode } from '@renderer/store'
 import type { SelectedElementRuntimeContext } from '@shared/generation'
 import { requireSlideSize, type SlideSizePreset } from '@shared/slide-size'
@@ -15,9 +8,8 @@ import { useT } from '@renderer/i18n'
 import { Button } from '../ui/Button'
 import { useWebviewLoadError } from '../../hooks/useWebviewLoadError'
 import {
-  applyPreviewUrlParams,
   resolvePageHtmlPath,
-  toPreviewFileUrl
+  useResolvedPreviewUrl
 } from '../presentation-webview/webview-utils'
 import { usePresentationWebviewRuntime } from '../presentation-webview/usePresentationWebviewRuntime'
 import {
@@ -27,7 +19,6 @@ import {
 } from './webview-commands'
 import { usePreviewConsoleRouter } from './usePreviewConsoleRouter'
 import { isCurrentInspectorSelectionRequest } from './PreviewIframeHelpers'
-import type { EditModeMovePayload, EditSelectionPayload } from '@arcsin1/presentation-editor-runtime'
 
 export type { PreviewIframeHandle } from './webview-commands'
 export { isCurrentInspectorSelectionRequest }
@@ -39,6 +30,7 @@ export const PreviewIframe = forwardRef<
     src?: string
     title: string
     htmlPath?: string
+    sessionId?: string
     pageId?: string
     inspecting?: boolean
     inspectable?: boolean
@@ -64,6 +56,7 @@ export const PreviewIframe = forwardRef<
     src,
     title,
     htmlPath,
+    sessionId,
     pageId,
     inspecting = false,
     inspectable = false,
@@ -88,35 +81,51 @@ export const PreviewIframe = forwardRef<
   const inspectorSelectionRequestRef = useRef(0)
   const inspectorActiveRef = useRef(inspecting)
   const previewScaleRef = useRef(1)
-  const {
-    webviewRef,
-    webviewElement,
-    webviewReady,
-    handleWebviewRef: handleRuntimeWebviewRef,
-    canExecuteJavaScript,
-    safeExecuteJavaScript,
-    safeExecuteHostScript,
-    reloadIgnoringCache
-  } = usePresentationWebviewRuntime('PreviewIframe', () => {
-    inspectorSelectionRequestRef.current += 1
-  })
-  const [transform, setTransform] = useState('scale(1)')
   const [previewScale, setPreviewScale] = useState(1)
+  const [frameBox, setFrameBox] = useState({ offsetX: 0, offsetY: 0, width: 0, height: 0 })
 
   useEffect(() => {
     previewScaleRef.current = previewScale
   }, [previewScale])
 
-
-  // Always preview concrete page file (<pageId>.html). index.html is only for external full-deck preview.
   const pageHtmlPath = resolvePageHtmlPath(htmlPath, pageId)
-  const previewUrlOptions = { thumbnail, pageId }
-  const webviewSrc = pageHtmlPath
-    ? toPreviewFileUrl(pageHtmlPath, previewUrlOptions)
-    : src
-      ? applyPreviewUrlParams(src, previewUrlOptions)
-      : undefined
-  const webviewLoad = useWebviewLoadError(webviewElement, webviewSrc)
+  const [revisionKey, setRevisionKey] = useState(0)
+
+  const resolvedPreview = useResolvedPreviewUrl({
+    pageHtmlPath,
+    src,
+    sessionId,
+    pageId,
+    thumbnail,
+    revision: revisionKey,
+    bridge: !thumbnail
+  })
+
+  const {
+    iframeRef,
+    iframeElement,
+    iframeReady,
+    handleIframeRef: handleRuntimeIframeRef,
+    sendCommand,
+    postCommand,
+    subscribeConsoleMessage,
+    reloadIgnoringCache: runtimeReload
+  } = usePresentationWebviewRuntime('PreviewIframe', resolvedPreview.origin, () => {
+    inspectorSelectionRequestRef.current += 1
+  })
+
+  const reloadIgnoringCache = useCallback((): void => {
+    setRevisionKey((n) => n + 1)
+    runtimeReload()
+  }, [runtimeReload])
+
+  const previewLoad = useWebviewLoadError(
+    iframeElement,
+    resolvedPreview.url,
+    resolvedPreview.error,
+    reloadIgnoringCache
+  )
+
   const currentInteractionMode: InteractionMode =
     interactionMode || (editMode ? 'edit' : inspecting ? 'ai-inspect' : 'preview')
   const inspectorInteractionModeRef = useRef(currentInteractionMode)
@@ -124,47 +133,47 @@ export const PreviewIframe = forwardRef<
   inspectorInteractionModeRef.current = currentInteractionMode
   const pointerEnabled = inspectable
 
-  const handleWebviewRef = useCallback((node: Electron.WebviewTag | null): void => {
-    inspectorSelectionRequestRef.current += 1
-    inspectorInjectedRef.current = false
-    editModeInjectedRef.current = false
-    handleRuntimeWebviewRef(node)
-  }, [handleRuntimeWebviewRef])
+  const handleIframeRef = useCallback(
+    (node: HTMLIFrameElement | null): void => {
+      inspectorSelectionRequestRef.current += 1
+      inspectorInjectedRef.current = false
+      editModeInjectedRef.current = false
+      handleRuntimeIframeRef(node)
+    },
+    [handleRuntimeIframeRef]
+  )
 
-  const inspectElementInWebview = useCallback(
-    (webview: Electron.WebviewTag, selector: string) =>
-      inspectPresentationElement(webview, selector, canExecuteJavaScript),
-    [canExecuteJavaScript]
+  const inspectElementInIframe = useCallback(
+    (selector: string) => inspectPresentationElement(sendCommand, selector),
+    [sendCommand]
   )
 
   const commands = useMemo(
-    () => createWebviewCommands({ webviewRef, canExecuteJavaScript, safeExecuteJavaScript }),
-    [webviewRef, canExecuteJavaScript, safeExecuteJavaScript]
+    () => createWebviewCommands({ sendCommand, postCommand }),
+    [sendCommand, postCommand]
   )
 
   useImperativeHandle(
     ref,
     () => ({
-      reloadIgnoringCache(): void {
-        reloadIgnoringCache()
-      },
+      reloadIgnoringCache,
       ...commands
     }),
     [commands, reloadIgnoringCache]
   )
 
   usePreviewConsoleRouter({
-    webviewElement,
+    iframeElement,
     inspectable,
     pageHtmlPath,
     pageId,
-    webviewRef,
-    safeExecuteJavaScript,
-    canExecuteJavaScript,
+    iframeRef,
+    postCommand,
+    subscribeConsoleMessage,
     inspectorSelectionRequestRef,
     inspectorActiveRef,
     inspectorInteractionModeRef,
-    inspectPresentationElement: inspectElementInWebview,
+    inspectPresentationElement: inspectElementInIframe,
     onSelectorSelected,
     onElementMoved,
     onElementSelected,
@@ -172,87 +181,61 @@ export const PreviewIframe = forwardRef<
     onDeleteRequest
   })
 
-  // Selection overlay effect: handles AI inspect and animation-select.
   useEffect(() => {
-    const webview = webviewElement
-    if (!webview || !inspectable || !webviewReady) return
+    if (!iframeElement || !inspectable || !iframeReady) return
 
-    const runInspectorLifecycle = (): void => {
-      if (inspecting) {
-        safeExecuteHostScript(
-          webview,
-          'presentation-editor-runtime-inject',
-          buildPresentationEditorRuntimeInjectScript({
-            rootSelector: '[data-ppt-guard-root="1"], .ppt-page-root',
-            interaction: false
-          })
-        )
-        safeExecuteHostScript(
-          webview,
-          'inspector-inject',
-          buildInspectorInjectScript({ mode: currentInteractionMode === 'animation-select' ? 'animation-select' : 'inspect' })
-        )
-        inspectorInjectedRef.current = true
-      } else {
-        if (!inspectorInjectedRef.current) return
-        safeExecuteHostScript(webview, 'inspector-cleanup', buildInspectorCleanupScript())
-        inspectorInjectedRef.current = false
-      }
+    if (inspecting) {
+      postCommand('runtime:initInspector', {
+        mode: currentInteractionMode === 'animation-select' ? 'animation-select' : 'inspect'
+      })
+      inspectorInjectedRef.current = true
+    } else if (inspectorInjectedRef.current) {
+      postCommand('runtime:cleanupInspector')
+      inspectorInjectedRef.current = false
     }
-
-    runInspectorLifecycle()
 
     return () => {
       inspectorSelectionRequestRef.current += 1
       if (!inspectorInjectedRef.current) return
-      safeExecuteHostScript(webview, 'inspector-cleanup', buildInspectorCleanupScript())
+      postCommand('runtime:cleanupInspector')
       inspectorInjectedRef.current = false
     }
-  }, [inspectable, inspecting, currentInteractionMode, webviewReady, webviewSrc, webviewElement])
+  }, [
+    inspectable,
+    inspecting,
+    currentInteractionMode,
+    iframeReady,
+    resolvedPreview.url,
+    iframeElement,
+    postCommand
+  ])
 
-  // Unified edit mode effect: handles click-to-select, drag, and resize.
-  // Use ref for onDidReload to avoid re-running effect on every parent re-render.
   const onDidReloadRef = useRef(onDidReload)
   onDidReloadRef.current = onDidReload
 
   useEffect(() => {
-    const webview = webviewElement
-    if (!webview || !inspectable || !webviewReady) return
+    if (!iframeElement || !inspectable || !iframeReady) return
 
-    const runEditModeLifecycle = (): void => {
-      if (editMode) {
-        safeExecuteHostScript(
-          webview,
-          'edit-inject',
-          buildEditModeInjectScript(previewScaleRef.current)
-        )
-        editModeInjectedRef.current = true
-      } else {
-        if (!editModeInjectedRef.current) return
-        safeExecuteHostScript(webview, 'edit-cleanup', buildEditModeCleanupScript())
-        editModeInjectedRef.current = false
-      }
+    if (editMode) {
+      postCommand('runtime:initEditMode', { previewScale: previewScaleRef.current })
+      editModeInjectedRef.current = true
+      onDidReloadRef.current?.()
+    } else if (editModeInjectedRef.current) {
+      postCommand('runtime:cleanupEditMode')
+      editModeInjectedRef.current = false
     }
-
-    runEditModeLifecycle()
-    if (editMode) onDidReloadRef.current?.()
 
     return () => {
       if (!editModeInjectedRef.current) return
-      safeExecuteHostScript(webview, 'edit-cleanup', buildEditModeCleanupScript())
+      postCommand('runtime:cleanupEditMode')
       editModeInjectedRef.current = false
     }
-  }, [inspectable, editMode, webviewReady, webviewSrc, webviewElement])
+  }, [inspectable, editMode, iframeReady, resolvedPreview.url, iframeElement, postCommand])
 
   useEffect(() => {
-    const webview = webviewElement
-    if (!webview || !inspectable || !editMode || !webviewReady) return
-    safeExecuteHostScript(
-      webview,
-      'edit-set-preview-scale',
-      buildEditModeSetPreviewScaleScript(previewScale)
-    )
-  }, [editMode, inspectable, previewScale, webviewReady, webviewElement])
+    if (!iframeElement || !inspectable || !editMode || !iframeReady) return
+    postCommand('runtime:setPreviewScale', { previewScale })
+  }, [editMode, inspectable, previewScale, iframeReady, iframeElement, postCommand])
 
   useEffect(() => {
     const el = containerRef.current
@@ -265,7 +248,12 @@ export const PreviewIframe = forwardRef<
       const offsetX = Math.max(0, (width - slideSize.width * nextScale) / 2)
       const offsetY = Math.max(0, (height - slideSize.height * nextScale) / 2)
       setPreviewScale(nextScale)
-      setTransform(`translate(${offsetX}px, ${offsetY}px) scale(${nextScale})`)
+      setFrameBox({
+        offsetX,
+        offsetY,
+        width: slideSize.width * nextScale,
+        height: slideSize.height * nextScale
+      })
     }
 
     updateScale()
@@ -277,35 +265,58 @@ export const PreviewIframe = forwardRef<
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden rounded-[inherit] bg-[#f5f1e8]"
+      className={
+        thumbnail
+          ? 'relative h-full w-full overflow-hidden rounded-[inherit] bg-[var(--ui-surface-muted)]/40'
+          : 'relative h-full w-full overflow-visible bg-transparent'
+      }
     >
-      {webviewSrc ? (
-        <webview
-          ref={handleWebviewRef}
-          src={webviewSrc}
-          tabIndex={thumbnail ? -1 : 0}
-          title={title}
-          className={`absolute left-0 top-0 origin-top-left ${
-            pointerEnabled ? 'pointer-events-auto' : 'pointer-events-none'
-          } ${editMode ? 'cursor-move' : inspecting ? 'cursor-crosshair' : ''}`}
-          style={{ width: slideSize.width, height: slideSize.height, transform }}
-        />
-      ) : null}
-      {webviewSrc && webviewLoad.error ? (
+      {resolvedPreview.url ? (
         <div
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#f5f1e8]/95 px-6 text-center text-[#7c786b]"
+          className={
+            thumbnail
+              ? 'absolute overflow-hidden bg-white'
+              : 'absolute overflow-hidden rounded-[6px] bg-white ring-1 ring-black/[0.08] shadow-[0_20px_50px_-14px_rgb(var(--ui-shadow-color)/0.22),0_4px_14px_-4px_rgb(var(--ui-shadow-color)/0.08)]'
+          }
+          style={{
+            left: frameBox.offsetX,
+            top: frameBox.offsetY,
+            width: frameBox.width || '100%',
+            height: frameBox.height || '100%'
+          }}
+        >
+          <iframe
+            ref={handleIframeRef}
+            src={resolvedPreview.url}
+            tabIndex={thumbnail ? -1 : 0}
+            title={title}
+            sandbox="allow-scripts allow-same-origin"
+            className={`absolute left-0 top-0 origin-top-left border-0 ${
+              pointerEnabled ? 'pointer-events-auto' : 'pointer-events-none'
+            } ${editMode ? 'cursor-move' : inspecting ? 'cursor-crosshair' : ''}`}
+            style={{
+              width: slideSize.width,
+              height: slideSize.height,
+              transform: `scale(${previewScale})`
+            }}
+          />
+        </div>
+      ) : null}
+      {previewLoad.error ? (
+        <div
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-[var(--ui-surface-solid)]/95 px-6 text-center text-muted-foreground"
           role="alert"
         >
-          <AlertTriangle className="h-5 w-5 text-[#a86d52]" aria-hidden="true" />
-          <p className="text-sm font-medium text-[#514d43]">{t('sessionDetail.previewLoadFailed')}</p>
-          <p className="max-w-[min(78%,520px)] text-xs leading-5 text-[#7c786b]">
-            {webviewLoad.error}
+          <AlertTriangle className="h-5 w-5 text-warning" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">{t('sessionDetail.previewLoadFailed')}</p>
+          <p className="max-w-[min(78%,520px)] text-xs leading-5 text-muted-foreground">
+            {previewLoad.error}
           </p>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={webviewLoad.retry}
+            onClick={previewLoad.retry}
             className="gap-2"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

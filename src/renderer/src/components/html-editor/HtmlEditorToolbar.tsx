@@ -28,7 +28,7 @@ const iconBtnClass =
 export function HtmlEditorToolbar({ onOpenHistory }: { onOpenHistory: () => void }): ReactElement {
   const t = useT()
   const navigate = useNavigate()
-  const isMac = window.electron?.process?.platform === 'darwin'
+  const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent)
 
   const docId = useHtmlEditorStore((s) => s.docId)
   const title = useHtmlEditorStore((s) => s.title)

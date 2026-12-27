@@ -54,9 +54,9 @@ export function ModelSettingsTab({
               <PopoverContent
                 side="bottom"
                 align="start"
-                className="w-auto max-w-xs border-[#d8cfbc]/80 bg-[#fffdf8] p-3"
+                className="w-auto max-w-xs border-border bg-[var(--ui-surface-elevated)] p-3"
               >
-                <p className="mb-2 text-[11px] font-semibold text-[#3e4a32]">
+                <p className="mb-2 text-[11px] font-semibold text-foreground">
                   {t('settings.modelHelpTitle')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -66,7 +66,7 @@ export function ModelSettingsTab({
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-md border border-[#d8cfbc]/80 bg-[#f5efe2]/60 px-2 py-1 text-[11px] text-[#5b6b4d] transition-colors hover:border-[#96b77f]/60 hover:bg-[#e8f0de] hover:text-[#3e4a32]"
+                      className="rounded-md border border-border bg-[var(--ui-surface-muted)] px-2 py-1 text-[11px] text-foreground transition-colors hover:border-[var(--ui-border-strong)] hover:bg-accent hover:text-primary"
                     >
                       {item.label}
                     </a>
@@ -78,13 +78,13 @@ export function ModelSettingsTab({
               href="https://github.com/296711867/Amy-PPT#模型配置"
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1 text-xs font-medium text-[#2f7f8f] underline-offset-4 transition-colors hover:text-[#1f6472] hover:underline"
+              className="ml-1 text-xs font-medium text-primary underline-offset-4 transition-colors hover:underline"
             >
               {t('settings.modelHelpDocs')}
             </a>
           </CardTitle>
           {activeModelConfig && (
-            <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-[#96b77f]/55 bg-[#eef6e8] px-2.5 py-1 text-xs font-medium text-[#4f6b45]">
+            <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-primary/30 bg-accent px-2.5 py-1 text-xs font-medium text-primary">
               {t('settings.currentActiveModel', { name: activeModelConfig.name })}
             </span>
           )}
@@ -96,7 +96,7 @@ export function ModelSettingsTab({
       </CardHeader>
       <CardContent className="space-y-2.5 p-5 pt-0">
         {modelConfigs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#d8ccb5]/85 bg-[#fff9ef]/70 p-6 text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-border bg-[var(--ui-surface-muted)]/60 p-6 text-sm text-muted-foreground">
             {t('settings.noModels')}
           </div>
         ) : (
@@ -105,15 +105,15 @@ export function ModelSettingsTab({
               key={config.id}
               className={
                 config.active
-                  ? 'flex flex-col gap-3 rounded-lg border border-[#96b77f]/80 bg-[#eef6e8] p-3 shadow-[inset_3px_0_0_#6f8f64] sm:flex-row sm:items-center sm:justify-between'
-                  : 'flex flex-col gap-3 rounded-lg border border-[#d8ccb5]/80 bg-[#fffdf8]/78 p-3 sm:flex-row sm:items-center sm:justify-between'
+                  ? 'flex flex-col gap-3 rounded-xl border border-primary/45 bg-accent/65 p-3.5 shadow-[inset_3px_0_0_var(--ui-action)] sm:flex-row sm:items-center sm:justify-between'
+                  : 'flex flex-col gap-3 rounded-xl border border-border bg-[var(--ui-surface-elevated)]/80 p-3.5 sm:flex-row sm:items-center sm:justify-between'
               }
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  {config.active && <CheckCircle2 className="h-4 w-4 text-[#5d7b4d]" />}
-                  <p className="font-medium text-[#33402a]">{config.name}</p>
-                  <span className="rounded-full bg-[#e9efde] px-2 py-0.5 text-[11px] uppercase text-[#506141]">
+                  {config.active && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                  <p className="font-medium text-foreground">{config.name}</p>
+                  <span className="rounded-full bg-[var(--ui-surface-inset)] px-2 py-0.5 text-[11px] uppercase text-muted-foreground">
                     {config.provider}
                   </span>
                 </div>

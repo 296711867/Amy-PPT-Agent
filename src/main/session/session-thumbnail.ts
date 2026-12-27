@@ -76,7 +76,11 @@ export async function warmSessionFirstPageThumbnails(
   }
   const missing = requests.filter((request) => !freshMap.has(request.resourceId))
   if (missing.length > 0) {
-    void enqueueHtmlThumbnails(missing).catch((error) => {
+    // Defer thumbnail capture slightly in production so it never contends with initial /sessions render
+    const enqueuePromise = process.env.VITEST
+      ? enqueueHtmlThumbnails(missing)
+      : enqueueHtmlThumbnails(missing, { delayMs: 600 })
+    void enqueuePromise.catch((error) => {
       console.warn('[session-thumbnail] background warmup failed', error)
     })
   }

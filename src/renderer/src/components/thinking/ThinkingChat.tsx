@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import { useT } from '@renderer/i18n'
 import { useToastStore } from '@renderer/store'
 import { ipc } from '@renderer/lib/ipc'
+import { uploadBrowserFiles } from '@renderer/lib/ipc/core'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/Tooltip'
 import {
   Bot,
@@ -37,11 +38,11 @@ import type {
 import { ModelSelectButton } from '../model/ModelActionButton'
 import { useModelAction } from '@renderer/hooks/useModelAction'
 
-const MAX_DOCUMENT_SIZE_MB = 10
+const MAX_DOCUMENT_SIZE_MB = 15
 const MAX_DOCUMENT_SIZE_BYTES = MAX_DOCUMENT_SIZE_MB * 1024 * 1024
 const MAX_IMAGE_SIZE_MB = 5
 const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
-const SUPPORTED_DOCUMENT_EXTENSIONS = new Set(['.md', '.txt', '.text', '.csv', '.docx'])
+const SUPPORTED_DOCUMENT_EXTENSIONS = new Set(['.pdf', '.md', '.txt', '.text', '.csv', '.docx'])
 const SUPPORTED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
 
 const getFileExtension = (name: string): string => {
@@ -282,17 +283,10 @@ export function ThinkingChat({
       return
     }
 
-    const payloadFiles = selectedFiles
-      .map((file) => ({
-        path: window.electron?.getPathForFile?.(file) || '',
-        name: file.name
-      }))
-      .filter((file) => file.path)
-
-    if (payloadFiles.length === 0) return
-
     setUploading(true)
     try {
+      const uploaded = await uploadBrowserFiles(selectedFiles)
+      const payloadFiles = uploaded.map((file) => ({ path: file.path, name: file.name }))
       const result = await ipc.thinkingUploadSources({
         thinkingId,
         files: payloadFiles
@@ -603,7 +597,7 @@ export function ThinkingChat({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".md,.txt,.text,.csv,.docx,.png,.jpg,.jpeg,.webp"
+          accept=".pdf,.md,.txt,.text,.csv,.docx,.png,.jpg,.jpeg,.webp"
           multiple
           className="hidden"
           onChange={(event) => void handleFilesSelected(event.target.files)}

@@ -1,5 +1,5 @@
 import type { IpcContext } from '../ipc/context'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import * as fs from 'fs'
 import path from 'path'
 import * as cheerio from 'cheerio'

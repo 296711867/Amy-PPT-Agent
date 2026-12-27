@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import path from 'path'
 import fs from 'fs'
 import { extractPagesDataFromIndex } from './template-builder'

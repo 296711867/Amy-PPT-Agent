@@ -5,7 +5,7 @@ const { finalizeGenerationFailureMock, logErrorMock } = vi.hoisted(() => ({
   logErrorMock: vi.fn()
 }))
 
-vi.mock('electron-log/main.js', () => ({ default: { error: logErrorMock } }))
+vi.mock('@server/logger', () => ({ default: { error: logErrorMock } }))
 vi.mock('../../../src/main/generation/finalization', () => ({
   finalizeGenerationFailure: finalizeGenerationFailureMock,
   resolveGenerationFailureSessionStatus: () => 'failed'

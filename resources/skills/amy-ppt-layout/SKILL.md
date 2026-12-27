@@ -33,7 +33,7 @@ Before writing HTML, answer these in order. The first three decide the role and 
 4. **Density** — low (generous whitespace, one hero), medium (main + 1–2 support), or high (grid/table/matrix only when the content truly demands it)?
 5. **Pattern + skeleton** — pick a named layout pattern from `references/catalog.md`; if the page risks becoming top-heavy, also pick one canonical 1600×900 zone skeleton. Do not invent a layout from zero when a pattern fits.
 6. **Height budget** — calculate the height budget so the chart and modules fit within 900px with intentional whitespace (see §4).
-7. **Self-check width/height**: Before calling the write tool, estimate the final layout. Width must fit 1600px and height must fit 900px, including padding, title/subtitle, rows, gaps, chart frames, footnotes, and likely text wrapping. If either dimension exceeds the canvas, redesign the composition and check again.
+7. **Self-check width/height**: Before calling the write tool, estimate the final layout. Width must fit 1600px and height must fit 900px, including padding, title, rows, gaps, chart frames, and likely text wrapping. If either dimension exceeds the canvas, redesign the composition and check again.
 
 Then **sketch the layout before writing** (kept in your head, not emitted to the page). Picture the page as zones — what sits in each zone, roughly how tall, and how the zones balance across the full 1600×900. Confirm the sketch has a clear primary focus, readable whitespace, and no accidental large empty band; only then write the HTML. A quick shape for the sketch:
 
@@ -42,7 +42,7 @@ role: data-focus
 density: medium
 pattern: trend-exhibit
 skeleton: chart-plus-insight-stack
-zones: title/claim (~80, top) · dominant chart/visual middle (~420-500) · 1-2 metric chips or one insight band attached to chart · optional footnote — balanced, no accidental empty band
+zones: title/claim (~70, top) · dominant chart/visual middle (~440-520) · 1-2 metric chips or one insight band attached to chart — balanced, no accidental empty band, no footer or micro-text
 balance check: 3-second message visible, clear primary focus, readable whitespace, no crowded second support row
 density check: if the source has too many facts, summarize before writing; do not turn every fact into a visible card
 image policy: use existing assets; add a replaceable semantic placeholder only when the User PPT Composition Profile explicitly allows it and the composition truly requires an image
@@ -77,9 +77,9 @@ The same role and density can produce several valid patterns — pick the one wh
 - Background fills the entire canvas, defined on the outermost container.
 - Body copy, ordinary labels, and card descriptions must be at least `text-lg` (18px).
 - Every heading must be at least `text-2xl` (24px); this is a floor, not a fixed heading size or maximum. Use the User Layout Profile typography targets when present, including larger explicit pixel sizes for cover titles and emphasis text.
-- Annotations, footers, page numbers, source/citation lines, and other genuinely auxiliary text may be smaller than 18px, but must remain at least 12px. Use semantic `<footer>`, `<small>`, or `<figcaption>` elements, or mark a non-semantic wrapper with `data-ppt-text-role="auxiliary"`. Do not use this exemption for body copy, ordinary labels, or card descriptions.
-- Keep slide subtitles and module titles semantically distinct. A slide subtitle or lead explains the whole page; a module second-level title names one step, stage, point, or evidence block. Follow the User PPT Composition Profile targets when present; otherwise keep module titles at or above the 24px heading floor.
-- Decorative chips, badges, status tags, and compact KPI units that intentionally use the 12–17px auxiliary range must carry `data-ppt-text-role="auxiliary"`; otherwise they are ordinary labels and the 18px body floor applies.
+- **Unified Anti-Habit Rules (Zero Tolerance)**: Do NOT add page footers, copyright/date/presenter lines, bottom-right page numbers, bottom source/footnote micro-text, or bottom disclaimer lines. Never shrink any visible text below the User Layout Profile body font floor (18px on 16:9) — there is NO 12px auxiliary loophole.
+- **No Title Subtext / No Eyebrow Kickers**: Content slides use one clean assertion `<h1>` without a secondary subtitle, English translation, or lead-in micro-line beneath it, and without eyebrow/kicker tags (`PART 01` / `01 / OVERVIEW`) above it. Module titles (`<h2>`/`<h3>`) name one step or block at >= 24px without decorative sub-caption lines below them.
+- All chips, badges, KPI units, and labels follow the 18px minimum body floor unless the user explicitly disables `strictFontFloor` in Unified Rules.
 - The visual center can sit slightly above the geometric center for projection comfort. This is a balance correction, not permission to stack all modules in the top half.
 
 ### Body content uses grid/flex flow
@@ -99,7 +99,7 @@ For code comparison of collision-prone vs reliable structures, read `references/
 Total canvas: **1600px wide × 900px tall**. Before writing HTML, calculate the height budget in order — you run this calc yourself per page, there is no preset module size to copy:
 
 1. Outer padding (e.g. `p-6` = 48px, `p-8` = 64px)
-2. Title + subtitle area (~60–80px including gap)
+2. Single assertion title area (~56–72px including gap; no subtitle line)
 3. Gaps between modules (each `gap-4` = 16px, `gap-6` = 24px)
 4. Safety reserve (24–40px; use 40px for dense chart/table slides)
 5. Remaining = maximum space for chart/data modules. Size the primary module so the page feels intentional, while preserving readable whitespace. Do not leave modules small at the top with a large accidental empty band, and do not fill the slot by adding unnecessary cards.
@@ -119,21 +119,21 @@ Do not treat the missing runtime padding as permission to add more content. The 
 - A `grid-cols-3` support row may contain at most 3 cards. If there are 4–6 facts, choose a density-appropriate structure: bento grid, metric band, compact comparison, annotated chart, or table/list.
 - Content expansion does not override density. When the page already has enough facts, charts, cards, or paragraphs, stop adding modules and instead group, merge, or translate details into labels, annotations, compact rows, or in-chart callouts.
 - Avoid `flex-1 min-h-0` main content followed by an uncapped bottom grid. Give rows explicit budgeted heights (`grid-rows-[auto_1fr_auto]`, `max-h-*`) or redesign the support area as part of the main composition.
-- Footnotes are optional on crowded data slides. If kept, they must be a single short line included in the height budget.
+- Do NOT add footnotes, bottom source lines, or bottom takeaway bars on data slides; keep essential source attributions inline with the chart legend or spoken notes.
 
 For chart slides, decide the chart role before choosing layout density:
 
 - If the chart is the main evidence, give it one dominant zone and keep support modules to 1-2 compact blocks.
 - If the chart is supporting evidence, keep it compact and let the primary claim or comparison own the visual hierarchy.
 - If the page needs more than one chart, use equal chart frames only when the charts are truly comparable; otherwise make one primary and one compact.
-- Do not pair a tall chart with a full metric row, long subtitle, summary cards, and footnotes in full card form. Redesign the relationship between chart and evidence so one element is primary and the others are visibly supporting.
+- Do not pair a tall chart with a full metric row, summary cards, or extra bottom bars. Redesign the relationship between chart and evidence so one element is primary and the others are visibly supporting.
 
 ## 6. Title readability
 
 Titles are part of the reading path, not a fixed header decoration.
 
 - Cover/summary slides: title can be at visual center.
-- Conventional content slides: keep one consistent title band across the whole deck — same alignment, same title size tier, same kicker/rule treatment, and the same title-to-content gap on every page.
+- Conventional content slides: keep one consistent title band across the whole deck — same alignment, same title size tier, no eyebrow kicker or subtitle line, and the same title-to-content gap on every page.
 - Within one deck, vary the main visual, card grid, and content rhythm instead of the title position.
 - Vertical title text: only for short Chinese labels of 2–6 characters.
 - Titles with English, numbers, years, mixed text, or long phrases must be horizontal.
@@ -189,7 +189,7 @@ Amy-PPT separates two concerns:
 
 The current style may include its own "layout" advice and composition tendencies; that is expected. When style and this skill interact:
 
-- **Structural safety has priority.** Collision, overflow, content overload, body text below 18px, headings below 24px, or auxiliary text below 12px are backed by this skill and override the style's composition tendency. Auxiliary annotations, footers, page numbers, and source/citation lines are exempt from the 18px body floor, not from the 12px auxiliary floor. A style suggestion that would push text into absolute positioning, shrink text below its semantic floor, or overflow the canvas loses to this skill.
+- **Structural safety & Unified Rules have priority.** Collision, overflow, content overload, body text below 18px, headings below 24px, and the Amy-PPT Unified Anti-Habit Rules (no footers/page-numbers/bottom micro-text, no content-slide subtitle under `<h1>`, no eyebrow kickers) strictly override any style suggestion.
 - **Visual language is the style's alone.** Do not let any pattern in the catalog pull the page toward a fixed external look. Run the style-swap self-check: the same pattern must hold under any other style without pointing at one fixed visual.
 
 When a style's "layout" section conflicts with a structural rule here, follow the structural rule and keep the style's visual treatment.

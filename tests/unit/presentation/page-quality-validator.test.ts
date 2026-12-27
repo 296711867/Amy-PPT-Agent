@@ -133,11 +133,12 @@ describe('validatePageQuality', () => {
       expect(violations.map((item) => item.detail).join(' ')).toContain('正文下限 18px')
     })
 
-    it('allows auxiliary text below the body floor', () => {
+    it('enforces strict font floor on auxiliary text by default (Unified Rules v4)', () => {
       const html = wrap(
         '<div class="px-24"><h2 class="text-4xl">主要结论</h2><p class="text-lg">正文保持清晰可读。</p><footer class="text-xs">来源：示例数据</footer><svg viewBox="0 0 10 10"></svg></div>'
       )
-      expect(codes(validatePageQuality(html, wide))).not.toContain('font-below-floor')
+      expect(codes(validatePageQuality(html, wide))).toContain('font-below-floor')
+      expect(codes(validatePageQuality(html, wide))).toContain('anti-habit-footer-microtext')
     })
 
     it('scales explicit font floors for a tall canvas', () => {
@@ -148,16 +149,16 @@ describe('validatePageQuality', () => {
       expect(codes(validatePageQuality(html, vertical))).toContain('font-below-floor')
     })
 
-    it('keeps the heading floor off subtitle and kicker text inside the title band', () => {
+    it('keeps the heading floor off body text inside the title band while blocking sub-floor micro kickers', () => {
       const html = wrap(
         '<div class="px-24"><header data-role="title"><p class="text-[13px] tracking-[0.3em]" data-ppt-text-role="auxiliary">SECTION KICKER</p><h1 class="text-5xl">统一标题带</h1><p class="mt-5 text-[22px]">副标题按正文下限处理，22px 不再被误判为标题。</p></header><h3 class="text-[20px]">模块标题</h3><svg viewBox="0 0 10 10"></svg></div>'
       )
       const violations = validatePageQuality(html, wide).filter(
         (item) => item.code === 'font-below-floor'
       )
-      expect(violations).toHaveLength(1)
-      expect(violations[0].detail).toContain('20px')
-      expect(violations[0].detail).toContain('标题下限 24px')
+      expect(violations).toHaveLength(2)
+      expect(violations.some((v) => v.detail.includes('13px') && v.detail.includes('正文下限 18px'))).toBe(true)
+      expect(violations.some((v) => v.detail.includes('20px') && v.detail.includes('标题下限 24px'))).toBe(true)
     })
 
     it('still applies the heading floor to the element carrying data-role="title"', () => {
@@ -208,19 +209,19 @@ describe('validatePageQuality', () => {
       expect(codes(validatePageQuality(repaired.html, wide))).not.toContain('font-below-floor')
     })
 
-    it('leaves auxiliary text and above-floor text untouched', () => {
+    it('raises auxiliary micro-text under strictFontFloor while leaving above-floor text untouched', () => {
       const html = wrap(
         '<div class="px-24"><h1 class="text-5xl">页面标题</h1><p class="text-lg">正文保持清晰。</p><footer class="text-xs">来源：示例数据</footer><span class="text-[13px]" data-ppt-text-role="auxiliary">眉标</span></div>'
       )
       const repaired = repairExplicitFontFloors(html, wide)
-      expect(repaired.fixes).toHaveLength(0)
-      expect(repaired.html).toContain('text-xs')
-      expect(repaired.html).toContain('text-[13px]')
+      expect(repaired.fixes).toHaveLength(2)
+      expect(repaired.html).toContain('text-[18px]">来源：示例数据')
+      expect(repaired.html).toContain('text-[18px]" data-ppt-text-role="auxiliary">眉标')
     })
   })
 
   describe('web UI advisories', () => {
-    it('warns rather than errors for interactive controls and a card wall', () => {
+    it('errors on interactive web controls under forbidWebUiClutter and warns on card walls', () => {
       const cards = Array.from(
         { length: 6 },
         (_, index) =>
@@ -232,7 +233,7 @@ describe('validatePageQuality', () => {
       const violations = validatePageQuality(html, wide)
       expect(violations).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ code: 'interactive-ui-controls', severity: 'warn' }),
+          expect.objectContaining({ code: 'interactive-ui-controls', severity: 'error' }),
           expect.objectContaining({ code: 'card-wall-density', severity: 'warn' })
         ])
       )
@@ -362,6 +363,22 @@ describe('validatePageQuality', () => {
         '本页面展示本季度核心运营指标的完整分析，涵盖日活跃用户、平均使用时长、内容产出量与互动率四项关键数据，并附有环比与同比变化趋势，文字量充足，足以证明这是一个内容充实的数据分析页，不应被孤页兜底规则误判打回。'
       const html = wrap(`<div class="px-24"><h2 class="text-2xl">标题</h2><p class="text-lg">${longText}</p></div>`)
       expect(codes(validatePageQuality(html, wide))).not.toContain('under-fill-orphan')
+    })
+  })
+
+  describe('Rule 12: box-horizontal-overflow-risk', () => {
+    it('flags w-full combined with positive left margin (e.g. w-full ml-[13%])', () => {
+      const html = wrap(
+        '<div class="px-24"><div class="w-full ml-[13%] p-6"><h2 class="text-2xl">阶段三</h2><p class="text-lg">核心流程智能化覆盖率达到85%以上的全面推广阶段说明。</p></div></div>'
+      )
+      expect(codes(validatePageQuality(html, wide))).toContain('box-horizontal-overflow-risk')
+    })
+
+    it('allows narrowed staircase cards (e.g. w-[84%] ml-auto)', () => {
+      const html = wrap(
+        '<div class="px-24"><div class="w-[84%] ml-auto p-6"><h2 class="text-2xl">阶段三</h2><p class="text-lg">核心流程智能化覆盖率达到85%以上的全面推广阶段说明。</p></div></div>'
+      )
+      expect(codes(validatePageQuality(html, wide))).not.toContain('box-horizontal-overflow-risk')
     })
   })
 })

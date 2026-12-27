@@ -33,12 +33,12 @@ export function ImageModelSettingsTab({
       <CardHeader className="flex-row items-center justify-between p-5 pb-3">
         <div>
           <CardTitle className="flex items-center gap-1.5 text-base">
-            <ImageIcon className="h-4 w-4 text-[#5d7b4d]" />
+            <ImageIcon className="h-4 w-4 text-primary" />
             {t('settings.imageModelAccess')}
           </CardTitle>
-          <p className="mt-1 text-xs text-[#6f8f64]">{t('settings.imageModelUsageHint')}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('settings.imageModelUsageHint')}</p>
           {activeImageModelConfig && (
-            <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-[#96b77f]/55 bg-[#eef6e8] px-2.5 py-1 text-xs font-medium text-[#4f6b45]">
+            <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-primary/30 bg-accent px-2.5 py-1 text-xs font-medium text-primary">
               {t('settings.currentActiveImageModel', { name: activeImageModelConfig.name })}
             </span>
           )}
@@ -50,7 +50,7 @@ export function ImageModelSettingsTab({
       </CardHeader>
       <CardContent className="space-y-2.5 p-5 pt-0">
         {imageModelConfigs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#d8ccb5]/85 bg-[#fff9ef]/70 p-6 text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-border bg-[var(--ui-surface-muted)]/60 p-6 text-sm text-muted-foreground">
             {t('settings.noImageModels')}
           </div>
         ) : (
@@ -59,15 +59,15 @@ export function ImageModelSettingsTab({
               key={config.id}
               className={
                 config.active
-                  ? 'flex flex-col gap-3 rounded-lg border border-[#96b77f]/80 bg-[#eef6e8] p-3 shadow-[inset_3px_0_0_#6f8f64] sm:flex-row sm:items-center sm:justify-between'
-                  : 'flex flex-col gap-3 rounded-lg border border-[#d8ccb5]/80 bg-[#fffdf8]/78 p-3 sm:flex-row sm:items-center sm:justify-between'
+                  ? 'flex flex-col gap-3 rounded-xl border border-primary/45 bg-accent/65 p-3.5 shadow-[inset_3px_0_0_var(--ui-action)] sm:flex-row sm:items-center sm:justify-between'
+                  : 'flex flex-col gap-3 rounded-xl border border-border bg-[var(--ui-surface-elevated)]/80 p-3.5 sm:flex-row sm:items-center sm:justify-between'
               }
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  {config.active && <CheckCircle2 className="h-4 w-4 text-[#5d7b4d]" />}
-                  <p className="font-medium text-[#33402a]">{config.name}</p>
-                  <span className="rounded-full bg-[#e9efde] px-2 py-0.5 text-[11px] uppercase text-[#506141]">
+                  {config.active && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                  <p className="font-medium text-foreground">{config.name}</p>
+                  <span className="rounded-full bg-[var(--ui-surface-inset)] px-2 py-0.5 text-[11px] uppercase text-muted-foreground">
                     {config.provider}
                   </span>
                 </div>

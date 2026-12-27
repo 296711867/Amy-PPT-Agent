@@ -146,18 +146,28 @@ describe('buildOpenAIModelOptions', () => {
     }
   )
 
-  it.each(['glm-4.6', 'GLM-4.5', 'glm-4-plus'])(
-    'keeps thinking:disabled for GLM-4.x models that support it: %s',
+  it.each(['glm-4.6', 'GLM-4.5', 'glm-4-plus', 'glm-5.3-flash', 'GLM-5.3-Flash'])(
+    'keeps thinking:disabled for GLM-4.x and GLM-5.x-Flash models that support it: %s',
     (model) => {
       expect(
         buildOpenAIModelOptions({
           model,
           apiKey: 'secret',
-          baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+          baseUrl: 'https://open.bigmodel.cn/api/coding/paas/v4',
           temperatureOptions: {},
-          maxTokens: 8192
+          maxTokens: 16384
         }).modelKwargs
       ).toEqual({ thinking: { type: 'disabled' } })
+      expect(
+        buildOpenAIModelOptions({
+          model,
+          apiKey: 'secret',
+          baseUrl: 'https://open.bigmodel.cn/api/coding/paas/v4',
+          temperatureOptions: {},
+          maxTokens: 16384,
+          thinkingParameterMode: 'omit'
+        }).modelKwargs
+      ).toEqual({})
     }
   )
 })

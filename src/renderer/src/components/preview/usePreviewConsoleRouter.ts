@@ -1,4 +1,4 @@
-/** PreviewIframe 的 console 消息路由：选中/移动/删除事件锚定后分发给回调。 */
+/** PreviewIframe 的事件消息路由：通过隔离预览源受控消息接收选中/移动/删除事件并锚定分发。 */
 import { useEffect, useRef } from 'react'
 import {
   EDIT_MODE_CONSOLE_PREFIX,
@@ -6,8 +6,10 @@ import {
   type EditableElementSnapshot,
   type EditModeMovePayload,
   type EditTextTarget,
-  type EditSelectionPayload
+  type EditSelectionPayload,
+  type PresentationElementSnapshot
 } from '@arcsin1/presentation-editor-runtime'
+import type { PreviewCommandType } from '@shared/preview-protocol'
 import { ipc } from '@renderer/lib/ipc'
 import { buildSelectedElementRuntimeContext } from '@renderer/lib/presentation-element-context'
 import { normalizeEditModeLayoutIsland } from '@renderer/lib/presentation-layout-island'
@@ -16,20 +18,17 @@ import type { SelectedElementRuntimeContext } from '@shared/generation'
 import { isCurrentInspectorSelectionRequest } from './PreviewIframeHelpers'
 
 export type PreviewConsoleRouterArgs = {
-  webviewElement: Electron.WebviewTag | null
+  iframeElement: HTMLIFrameElement | null
   inspectable: boolean
   pageHtmlPath?: string
   pageId?: string
-  webviewRef: { current: Electron.WebviewTag | null }
-  safeExecuteJavaScript: (webview: Electron.WebviewTag, script: string) => void
-  canExecuteJavaScript: (webview: Electron.WebviewTag) => boolean
+  iframeRef: { current: HTMLIFrameElement | null }
+  postCommand: (command: PreviewCommandType, payload?: Record<string, unknown>) => void
+  subscribeConsoleMessage: (listener: (message: string) => void) => () => void
   inspectorSelectionRequestRef: { current: number }
   inspectorActiveRef: { current: boolean }
   inspectorInteractionModeRef: { current: InteractionMode }
-  inspectPresentationElement: (
-    webview: Electron.WebviewTag,
-    selector: string
-  ) => Promise<import('@arcsin1/presentation-editor-runtime').PresentationElementSnapshot | null>
+  inspectPresentationElement: (selector: string) => Promise<PresentationElementSnapshot | null>
   onSelectorSelected?: (
     selector: string,
     label: string,
@@ -45,30 +44,23 @@ export type PreviewConsoleRouterArgs = {
 
 export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void => {
   const {
-    webviewElement,
+    iframeElement,
     inspectable,
     pageHtmlPath,
     pageId,
-    webviewRef,
-    safeExecuteJavaScript,
-    canExecuteJavaScript,
+    iframeRef,
+    postCommand,
+    subscribeConsoleMessage,
     inspectorSelectionRequestRef,
     inspectorActiveRef,
     inspectorInteractionModeRef,
     inspectPresentationElement
   } = args
 
-  // Use refs for callback props to avoid re-registering listener on every parent re-render
   const onSelectorSelectedRef = useRef(args.onSelectorSelected)
   onSelectorSelectedRef.current = args.onSelectorSelected
   const onElementMovedRef = useRef(args.onElementMoved)
   onElementMovedRef.current = args.onElementMoved
-  // Serialize 'moved' events per webview: each event awaits ensureAnchoredAnchor
-  // before dispatching handleMoved. Without serialization, a slow anchor (first
-  // edit on an unanchored element, or any IPC scheduling jitter) can let a later
-  // 'moved' resolve before an earlier one, so a stale drag's x/y (or null
-  // width/height) overwrites a fresh resize. The promise chain guarantees
-  // emission order === dispatch order.
   const movedChainRef = useRef<Promise<unknown>>(Promise.resolve())
   const onElementSelectedRef = useRef(args.onElementSelected)
   onElementSelectedRef.current = args.onElementSelected
@@ -78,8 +70,8 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
   onDeleteRequestRef.current = args.onDeleteRequest
 
   useEffect(() => {
-    const webview = webviewElement
-    if (!webview || !inspectable) return
+    const iframe = iframeElement
+    if (!iframe || !inspectable) return
 
     const ensureAnchoredAnchor = async (anchorArgs: {
       selector: string
@@ -104,37 +96,11 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
           formula: anchorArgs.formula
         })
         if (result.changed && result.blockId) {
-          const wv = webviewRef.current
-          if (wv) {
-            safeExecuteJavaScript(
-              wv,
-              `(() => {
-                var __selector = ${JSON.stringify(anchorArgs.selector)};
-                var __blockId = ${JSON.stringify(result.blockId)};
-                var __latex = ${JSON.stringify(anchorArgs.formula?.latex || '')};
-                var __normalize = function(value) { return String(value || '').replace(/\\s+/g, ' ').trim(); };
-                var __nodes = [];
-                try { __nodes = Array.prototype.slice.call(document.querySelectorAll(__selector)); } catch (_error) {}
-                var __el = __nodes.length === 1 ? __nodes[0] : null;
-                if (!__el && __latex) {
-                  var __formulaNodes = Array.prototype.slice.call(document.querySelectorAll('.katex'));
-                  var __matches = __formulaNodes.filter(function(node) {
-                    if (!(node instanceof Element) || node.getAttribute('data-block-id')) return false;
-                    var annotation = node.querySelector('annotation[encoding="application/x-tex"]');
-                    var latex = node.getAttribute('data-ppt-formula-latex') || (annotation ? annotation.textContent : '');
-                    return __normalize(latex) === __normalize(__latex);
-                  });
-                  if (__matches.length === 1) __el = __matches[0];
-                }
-                if (__el instanceof Element) {
-                  var __target = __el.classList.contains('katex-display') && !__el.classList.contains('katex')
-                    ? (__el.querySelector('.katex') || __el)
-                    : __el;
-                  if (!__target.getAttribute('data-block-id')) __target.setAttribute('data-block-id', __blockId);
-                }
-              })();`
-            )
-          }
+          postCommand('cmd:ensureBlockAnchor', {
+            selector: anchorArgs.selector,
+            blockId: result.blockId,
+            latex: anchorArgs.formula?.latex || ''
+          })
         }
         return { selector: result.selector || anchorArgs.selector, blockId: result.blockId }
       } catch {
@@ -142,15 +108,8 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
       }
     }
 
-    const handleConsoleMessage = (event: Event): void => {
-      const payloadText = (event as { message?: unknown }).message
-      if (typeof payloadText !== 'string') {
-        return
-      }
-      if (payloadText.startsWith('[PreviewIframe:')) {
-        console.error(payloadText)
-        return
-      }
+    const handleConsoleMessage = (payloadText: string): void => {
+      if (typeof payloadText !== 'string') return
       const isInspectorMessage = payloadText.startsWith(INSPECTOR_CONSOLE_PREFIX)
       const isEditModeMessage = payloadText.startsWith(EDIT_MODE_CONSOLE_PREFIX)
       if (!isInspectorMessage && !isEditModeMessage) return
@@ -200,7 +159,6 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
           editability?: EditSelectionPayload['editability']
         }
 
-        // Inspector / animation-select: element selected
         if (isInspectorMessage && parsed.type === 'selected' && parsed.selector) {
           const selectedSelector = parsed.selector
           const requestId = ++inspectorSelectionRequestRef.current
@@ -215,7 +173,7 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
                 formula: parsed.formula
               })
               if (
-                webviewRef.current !== webview ||
+                iframeRef.current !== iframe ||
                 !isCurrentInspectorSelectionRequest({
                   requestId,
                   latestRequestId: inspectorSelectionRequestRef.current,
@@ -236,9 +194,9 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
             return
           }
           void (async () => {
-            const snapshot = await inspectPresentationElement(webview, selectedSelector)
+            const snapshot = await inspectPresentationElement(selectedSelector)
             if (
-              webviewRef.current !== webview ||
+              iframeRef.current !== iframe ||
               !isCurrentInspectorSelectionRequest({
                 requestId,
                 latestRequestId: inspectorSelectionRequestRef.current,
@@ -260,7 +218,6 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
           return
         }
 
-        // Edit mode: element selected (click)
         if (isEditModeMessage && parsed.type === 'selected' && parsed.selector) {
           void (async () => {
             const anchor = await ensureAnchoredAnchor({
@@ -270,7 +227,7 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
               reason: 'drag',
               formula: parsed.snapshot?.formula
             })
-            if (webviewRef.current !== webview) return
+            if (iframeRef.current !== iframe) return
             const textTarget =
               parsed.textTarget && parsed.textTarget.parentSelector === parsed.selector
                 ? { ...parsed.textTarget, parentSelector: anchor.selector }
@@ -305,7 +262,6 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
           return
         }
 
-        // Edit mode: pre-anchor request
         if (isEditModeMessage && parsed.type === 'pre-anchor' && parsed.selector) {
           void (async () => {
             let anchorResult: { selector: string; blockId?: string }
@@ -319,24 +275,12 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
             } catch {
               return
             }
-            if (webviewRef.current !== webview) return
-            const wv = webviewRef.current
-            if (wv) {
-              safeExecuteJavaScript(
-                wv,
-                `if (window.__pptResolveEditModeAnchor) window.__pptResolveEditModeAnchor(${JSON.stringify(anchorResult)});`
-              )
-            }
+            if (iframeRef.current !== iframe) return
+            postCommand('cmd:resolveEditModeAnchor', { anchorResult })
           })().catch(() => {})
           return
         }
 
-        // Edit mode: element moved/resized.
-        // Serialized via movedChainRef: each event must finish ensureAnchoredAnchor
-        // → handleMoved before the next one starts, so emission order === dispatch
-        // order. Without this, a stale 'moved' (e.g. a drag whose anchor IPC was
-        // slow) can resolve after a fresh resize and clobber the resize's x/y or
-        // null-out its width/height in upsertDragEdit.
         if (isEditModeMessage && parsed.type === 'moved' && parsed.selector) {
           movedChainRef.current = movedChainRef.current
             .catch(() => {})
@@ -348,7 +292,7 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
                   reason: 'drag',
                   formula: parsed.snapshot?.formula
                 })
-                if (webviewRef.current !== webview) return
+                if (iframeRef.current !== iframe) return
                 onElementMovedRef.current?.({
                   selector: anchor.selector,
                   blockId: anchor.blockId || parsed.blockId,
@@ -388,12 +332,10 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
           return
         }
 
-        // Exit from either mode
         if (parsed.type === 'exit') {
           onInspectExitRef.current?.()
         }
 
-        // Edit mode: keyboard delete request
         if (isEditModeMessage && parsed.type === 'delete-request' && parsed.selector) {
           onDeleteRequestRef.current?.(parsed.selector)
         }
@@ -402,18 +344,15 @@ export const usePreviewConsoleRouter = (args: PreviewConsoleRouterArgs): void =>
       }
     }
 
-    webview.addEventListener('console-message', handleConsoleMessage as EventListener)
-    return () => {
-      webview.removeEventListener('console-message', handleConsoleMessage as EventListener)
-    }
+    return subscribeConsoleMessage(handleConsoleMessage)
   }, [
     inspectable,
     pageHtmlPath,
     pageId,
-    webviewElement,
-    webviewRef,
-    safeExecuteJavaScript,
-    canExecuteJavaScript,
+    iframeElement,
+    iframeRef,
+    postCommand,
+    subscribeConsoleMessage,
     inspectorSelectionRequestRef,
     inspectorActiveRef,
     inspectorInteractionModeRef,

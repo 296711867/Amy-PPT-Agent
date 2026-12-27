@@ -77,8 +77,7 @@ export function SettingsPage(): React.JSX.Element {
     deleteImageModelConfig,
     setVerificationMessage,
     verifyApiKey,
-    verifyImageModel,
-    chooseStoragePath
+    verifyImageModel
   } = useSettingsStore()
   const { success, error, warning, info } = useToastStore()
   const { lang, setLang, t } = useLang()
@@ -527,24 +526,21 @@ export function SettingsPage(): React.JSX.Element {
     }
   }
 
-  const handleChoosePath = async (): Promise<void> => {
-    const path = await chooseStoragePath()
-    const pathError = useSettingsStore.getState().storagePathError
-    if (pathError) {
-      error(t('settings.choosePathFailed'), { description: pathError })
+  const handleSaveStoragePath = async (): Promise<void> => {
+    const trimmed = storagePath.trim()
+    if (!trimmed) {
+      error(t('settings.saveFailed'), { description: t('settings.storagePlaceholder') })
       return
     }
-    if (path) {
-      setVerificationMessage(null)
-      await saveSettings({ storagePath: path })
-      const saveError = useSettingsStore.getState().verificationMessage
-      if (saveError) {
-        error(t('settings.saveFailed'), { description: saveError })
-        return
-      }
-      setStoragePath(path)
-      info(t('settings.storagePathUpdated'), { description: path })
+    setVerificationMessage(null)
+    await saveSettings({ storagePath: trimmed })
+    const saveError = useSettingsStore.getState().verificationMessage
+    if (saveError) {
+      error(t('settings.saveFailed'), { description: saveError })
+      return
     }
+    setStoragePath(trimmed)
+    success(t('settings.storagePathUpdated'), { description: trimmed })
   }
 
   const handleThemeChange = async (theme: UiThemeId): Promise<void> => {
@@ -558,12 +554,9 @@ export function SettingsPage(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-4xl p-6">
-      <div className="mb-5">
-        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-          {t('settings.eyebrow')}
-        </p>
-        <h1 className="organic-serif mt-2 text-[32px] font-semibold leading-none text-foreground">
+    <div className="mx-auto w-full min-w-0 max-w-3xl px-5 py-7 sm:px-8">
+      <div className="mb-6">
+        <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
           {t('settings.title')}
         </h1>
       </div>
@@ -590,10 +583,11 @@ export function SettingsPage(): React.JSX.Element {
         <TabsContent value="general">
           <GeneralSettingsTab
             lang={lang}
-            theme={settings?.theme || 'sage'}
+            theme={settings?.theme || 'coral'}
             storagePath={storagePath}
             t={t}
-            onChoosePath={() => void handleChoosePath()}
+            onStoragePathChange={setStoragePath}
+            onSaveStoragePath={() => void handleSaveStoragePath()}
             onLangChange={setLang}
             onThemeChange={(theme) => void handleThemeChange(theme)}
           />

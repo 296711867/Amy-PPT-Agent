@@ -47,6 +47,7 @@ export function WorkspaceRibbon({
   }, [selectedPageKey])
 
   if (!selectedPageKey) return null
+  if (state.activeTab === 'browse' || state.activeTab === 'style') return null
 
   const toolbarDisabled =
     state.isGenerating ||
@@ -61,11 +62,11 @@ export function WorkspaceRibbon({
     <>
       <div
         className={cn(
-          'flex min-w-0 flex-col gap-1 px-3 pb-1.5 pt-1 transition-opacity duration-200',
+          'flex min-w-0 flex-col gap-1 border-b border-border/50 bg-background/75 px-3 py-1.5 backdrop-blur-sm transition-opacity duration-200',
           isPreviewSettling && 'pointer-events-none opacity-0'
         )}
       >
-        <div className="actions-tool flex min-w-0 items-center gap-2 px-1.5 py-0.5">
+        <div className="actions-tool flex min-w-0 items-center gap-2 px-1 py-0.5">
           <PrimaryActions
             disabled={toolbarDisabled}
             isSavingEdits={state.isSavingEdits}

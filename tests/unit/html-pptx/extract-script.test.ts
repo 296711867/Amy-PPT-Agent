@@ -161,10 +161,10 @@ describe('buildHtmlToPptxExtractScript', () => {
     }
   })
 
-  it('keeps rotated shapes in the raster fallback instead of exporting a distorted rectangle', async () => {
+  it('keeps skewed shapes in the raster fallback instead of exporting a distorted rectangle', async () => {
     document.body.innerHTML = `
       <div class="ppt-page-root" style="display:block">
-        <div id="rotated" style="display:block;background-color:rgb(22, 96, 171);border:1px solid rgb(22, 96, 171);transform:rotate(25deg)"></div>
+        <div id="rotated" style="display:block;background-color:rgb(22, 96, 171);border:1px solid rgb(22, 96, 171);transform:skewX(25deg)"></div>
       </div>
     `
     assignRect('.ppt-page-root', 0, 0, 1600, 900)

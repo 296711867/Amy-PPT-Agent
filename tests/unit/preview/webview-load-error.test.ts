@@ -9,26 +9,18 @@ import { useWebviewLoadError } from '../../../src/renderer/src/hooks/useWebviewL
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true
 
-type Listener = (event: Event) => void
-
-function createWebviewMock() {
-  const listeners = new Map<string, Listener>()
-  return {
-    listeners,
-    webview: {
-      addEventListener: vi.fn((type: string, listener: Listener) => {
-        listeners.set(type, listener)
-      }),
-      removeEventListener: vi.fn((type: string) => {
-        listeners.delete(type)
-      }),
-      reload: vi.fn()
-    } as unknown as Electron.WebviewTag
-  }
-}
-
-function Probe({ webview, source }: { webview: Electron.WebviewTag; source: string }): React.JSX.Element {
-  const { error, retry } = useWebviewLoadError(webview, source)
+function Probe({
+  iframe,
+  source,
+  resolveError,
+  onRetry
+}: {
+  iframe: HTMLIFrameElement
+  source: string
+  resolveError?: string | null
+  onRetry?: () => void
+}): React.JSX.Element {
+  const { error, retry } = useWebviewLoadError(iframe, source, resolveError, onRetry)
   return React.createElement(
     'div',
     null,
@@ -48,78 +40,63 @@ describe('useWebviewLoadError', () => {
     container = null
   })
 
-  it('reports main-frame failures and ignores aborted or subframe failures', async () => {
-    const mock = createWebviewMock()
+  it('reports resolve errors and iframe load errors', async () => {
+    const iframe = document.createElement('iframe')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
 
-    await act(async () => root?.render(React.createElement(Probe, { webview: mock.webview, source: 'a' })))
+    await act(async () =>
+      root?.render(
+        React.createElement(Probe, { iframe, source: 'a', resolveError: 'Preview URL unavailable' })
+      )
+    )
+    expect(container.querySelector('output')?.textContent).toBe('Preview URL unavailable')
 
-    await act(async () => {
-      mock.listeners.get('did-fail-load')?.({
-        errorCode: -105,
-        errorDescription: 'Network unavailable',
-        isMainFrame: false
-      } as unknown as Event)
-      mock.listeners.get('did-fail-load')?.({
-        errorCode: -3,
-        errorDescription: 'Aborted',
-        isMainFrame: true
-      } as unknown as Event)
-    })
+    await act(async () =>
+      root?.render(React.createElement(Probe, { iframe, source: 'a', resolveError: null }))
+    )
     expect(container.querySelector('output')?.textContent).toBe('')
 
     await act(async () => {
-      mock.listeners.get('did-fail-load')?.({
-        errorCode: -105,
-        errorDescription: 'Network unavailable',
-        isMainFrame: true
-      } as unknown as Event)
+      iframe.dispatchEvent(new Event('error'))
     })
-    expect(container.querySelector('output')?.textContent).toBe('Network unavailable')
+    expect(container.querySelector('output')?.textContent).toBe('预览页面加载失败，请点击重试')
   })
 
-  it('clears on ready, source changes, and retry while reloading the webview', async () => {
-    const mock = createWebviewMock()
+  it('clears on load, source changes, and retry while invoking onRetry', async () => {
+    const iframe = document.createElement('iframe')
+    const onRetry = vi.fn()
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
 
-    await act(async () => root?.render(React.createElement(Probe, { webview: mock.webview, source: 'a' })))
+    await act(async () =>
+      root?.render(React.createElement(Probe, { iframe, source: 'a', onRetry }))
+    )
     await act(async () => {
-      mock.listeners.get('did-fail-load')?.({
-        errorCode: -105,
-        errorDescription: 'Load failed',
-        isMainFrame: true
-      } as unknown as Event)
+      iframe.dispatchEvent(new Event('error'))
     })
-    expect(container.querySelector('output')?.textContent).toBe('Load failed')
+    expect(container.querySelector('output')?.textContent).toBe('预览页面加载失败，请点击重试')
 
     await act(async () => {
-      mock.listeners.get('dom-ready')?.(new Event('dom-ready'))
+      iframe.dispatchEvent(new Event('load'))
     })
     expect(container.querySelector('output')?.textContent).toBe('')
 
     await act(async () => {
-      mock.listeners.get('did-fail-load')?.({
-        errorCode: -105,
-        errorDescription: 'Load failed again',
-        isMainFrame: true
-      } as unknown as Event)
+      iframe.dispatchEvent(new Event('error'))
     })
-    await act(async () => root?.render(React.createElement(Probe, { webview: mock.webview, source: 'b' })))
+    await act(async () =>
+      root?.render(React.createElement(Probe, { iframe, source: 'b', onRetry }))
+    )
     expect(container.querySelector('output')?.textContent).toBe('')
 
     await act(async () => {
-      mock.listeners.get('did-fail-load')?.({
-        errorCode: -105,
-        errorDescription: 'Retry failed',
-        isMainFrame: true
-      } as unknown as Event)
+      iframe.dispatchEvent(new Event('error'))
       container?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(mock.webview.reload).toHaveBeenCalledTimes(1)
+    expect(onRetry).toHaveBeenCalledTimes(1)
     expect(container.querySelector('output')?.textContent).toBe('')
   })
 })

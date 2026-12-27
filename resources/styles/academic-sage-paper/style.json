@@ -1,0 +1,20 @@
+{
+  "style": "academic-sage-paper",
+  "name": {
+    "zh": "教育科研 · 论文答辩 · 雅灰墨蓝",
+    "en": "Journal Paper Scholarly"
+  },
+  "description": "学术期刊暖白纸底配墨蓝衬线标题，沉静书卷气息与严密论证层次，社科与理工答辩皆宜",
+  "category": "学术/科研",
+  "aliases": [
+    "学术/科研",
+    "论文答辩",
+    "学术期刊",
+    "衬线",
+    "课题研究",
+    "人文社科"
+  ],
+  "styleCase": "学术/科研、论文答辩、课题结题、读书研讨",
+  "version": "2.0.0",
+  "source": "builtin"
+}

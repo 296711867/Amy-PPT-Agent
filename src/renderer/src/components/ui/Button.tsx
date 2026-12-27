@@ -15,17 +15,17 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium leading-none transition-all',
+        'inline-flex items-center justify-center whitespace-nowrap rounded-xl font-medium leading-none transition-all',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         'disabled:pointer-events-none disabled:opacity-50 disabled:grayscale',
         '[&_svg]:shrink-0',
         'cursor-pointer',
         {
-          'bg-[linear-gradient(135deg,var(--ui-action),var(--ui-action-hover))] text-primary-foreground shadow-[0_8px_20px_rgb(var(--ui-shadow-color)/0.18)] hover:brightness-105':
+          'bg-primary text-primary-foreground shadow-[0_4px_12px_-2px_rgb(var(--ui-shadow-color)/0.22),inset_0_1px_0_rgb(255_255_255/0.16)] hover:bg-[var(--ui-action-hover)]':
             variant === 'default',
-          'bg-[linear-gradient(135deg,var(--ui-action-soft),var(--ui-selected))] text-foreground shadow-[0_8px_20px_rgb(var(--ui-shadow-color)/0.14)] hover:brightness-105':
+          'border border-border/80 bg-[var(--ui-surface-muted)] text-foreground hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-hover)]':
             variant === 'secondary',
-          'bg-[linear-gradient(135deg,var(--ui-danger),var(--ui-danger-hover))] text-destructive-foreground shadow-[0_8px_20px_rgb(var(--ui-shadow-color)/0.16)] hover:brightness-105':
+          'bg-destructive text-destructive-foreground shadow-[0_4px_12px_-2px_rgb(var(--ui-shadow-color)/0.2)] hover:bg-[var(--ui-danger-hover)]':
             variant === 'destructive',
           'soft-btn text-foreground': variant === 'outline',
           'bg-transparent text-muted-foreground hover:bg-[var(--ui-hover)] hover:text-accent-foreground shadow-none':

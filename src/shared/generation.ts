@@ -113,6 +113,9 @@ export const normalizeVisualFormat = (value: unknown): VisualFormat | undefined 
 /** 规划结果缺 visualFormat 时按 layoutIntent 兜底推导；无映射则交由页面 Agent 自行决定。 */
 const LAYOUT_INTENT_VISUAL_FORMAT_FALLBACK: Partial<Record<LayoutIntent, VisualFormat>> = {
   cover: 'cover',
+  'data-focus': 'big-number',
+  concept: 'card-grid',
+  summary: 'card-grid',
   timeline: 'diagram-timeline',
   process: 'diagram-flow',
   comparison: 'diagram-comparison',

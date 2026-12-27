@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { desc, eq } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import type { drizzle } from 'drizzle-orm/libsql'
 import * as schema from '../schema'
 import type { ProjectRecord } from '../records'
@@ -57,6 +57,49 @@ export class ProjectRepository {
       .limit(1)
       .get()
     return row as ProjectRecord | undefined
+  }
+
+  async getLatestForSessions(sessionIds: string[]): Promise<Map<string, ProjectRecord>> {
+    const result = new Map<string, ProjectRecord>()
+    const uniqueIds = Array.from(new Set(sessionIds.map((id) => id.trim()).filter(Boolean)))
+    if (uniqueIds.length === 0) return result
+    const rows = await this.db
+      .select({
+        id: schema.projects.id,
+        session_id: schema.projects.sessionId,
+        title: schema.projects.title,
+        output_path: schema.projects.outputPath,
+        root_path: schema.projects.rootPath,
+        file_count: schema.projects.fileCount,
+        total_size: schema.projects.totalSize,
+        status: schema.projects.status,
+        created_at: schema.projects.createdAt,
+        updated_at: schema.projects.updatedAt
+      })
+      .from(schema.projects)
+      .where(inArray(schema.projects.sessionId, uniqueIds))
+      .orderBy(desc(schema.projects.createdAt))
+      .all()
+    for (const row of rows) {
+      const record = row as ProjectRecord
+      if (!result.has(record.session_id)) {
+        result.set(record.session_id, record)
+      }
+    }
+    return result
+  }
+
+  async listDistinctRootPaths(): Promise<string[]> {
+    const rows = await this.db
+      .select({ root_path: schema.projects.rootPath })
+      .from(schema.projects)
+      .all()
+    const seen = new Set<string>()
+    for (const row of rows) {
+      const value = typeof row.root_path === 'string' ? row.root_path.trim() : ''
+      if (value) seen.add(value)
+    }
+    return Array.from(seen)
   }
 
   async updateStatus(projectId: string, status: ProjectStatus): Promise<void> {

@@ -2,10 +2,11 @@
 
 ## Runtime Code
 
-- `src/main/`: Electron main process, Agent runtime, generation/edit flows, persistence, import/export, and presentation validation.
-- `src/renderer/`: React renderer application, pages, components, Zustand stores, UI themes, and IPC clients.
-- `src/shared/`: Cross-process types, contracts, layout catalogs, error models, and shared constants.
-- `resources/`: Packaged runtime assets, fonts, product skills, style packages, presentation runtimes, and Amy-PPT brand assets.
+- `src/server/`: Pure Web Node 22 server layer — dual-origin HTTP/SSE server (`:3210` API/SPA + `:3211` isolated preview origin), `WebRpcBus`, secure realpath-checked file mounts & download tokens, `playwright-core` Chrome/Edge render pool, AES-256-GCM (`enc:v2:`) credential vault, and typed `postMessage` preview bridge (`preview-bridge.ts`).
+- `src/main/`: Agent runtime, generation/edit/beautify/style-switch flows, SQLite/Drizzle persistence, PDF/DOCX/PPTX import/export, and presentation quality gates.
+- `src/renderer/`: React 19 Web SPA — streamlined Pangmen-style Home page, dedicated `/rules` Unified Rules Hub, 84-style gallery, visual editor, Zustand stores, UI themes, and HTTP/SSE IPC client.
+- `src/shared/`: Cross-layer contracts, Unified PPT Rules SSOT (`layout-rules.ts` schema v4), typed preview protocol (`preview-protocol.ts`), layout catalogs, error models, and shared constants.
+- `resources/`: 84 sanitized style packages (`manifest.json` 5.0.1), 10 system product skills (v3.0.0), fonts, presentation runtimes, and Amy-PPT brand assets.
 
 ## Main-Process Module Map
 
@@ -42,9 +43,8 @@ Source-contract tests under `tests/unit/` read these files as text; when moving 
 ## Root Files
 
 - `package.json`, `pnpm-lock.yaml`, and `pnpm-workspace.yaml`: package contract, reproducible dependency graph, pnpm overrides, supported architectures, and native build allowlist. Keep the root importer synchronized with direct dependencies.
-- `electron-builder.yml`, `electron.vite.config.ts`, and TypeScript/PostCSS/Tailwind/Vitest configs: build and development configuration.
+- `vite.config.ts`, `scripts/build-server.mjs`, `scripts/dev-server.mjs`, and TypeScript/PostCSS/Tailwind/Vitest configs: pure Web build and development configuration (Electron removed in v2.0.0).
 - `README.md`, `README_EN.md`, `QUICK_START.md`, `CHANGELOG.md`, `LICENSE`, and `NOTICE`: product documentation and legal attribution.
-- `version.json`: public update manifest for the current `1.0.4` release.
 
 ## Local-Only Outputs
 

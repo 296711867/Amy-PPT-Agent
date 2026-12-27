@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { EditContext } from './types'
 import type { EditedPageDescriptor } from './generation-utils'
 import { buildLocalSuccessfulEditSummary as buildLocalSuccessfulEditSummaryCore } from './edit-summary-core'

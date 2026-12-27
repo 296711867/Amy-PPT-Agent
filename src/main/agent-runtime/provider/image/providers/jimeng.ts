@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type {
   ImageGenerationProviderAdapter,
   ImageGenerationResult,

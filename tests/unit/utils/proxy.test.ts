@@ -42,7 +42,7 @@ const proxyTestState = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/logger', () => ({
   default: proxyTestState.logMock
 }))
 

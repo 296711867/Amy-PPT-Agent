@@ -133,4 +133,45 @@ describe('deck planner', () => {
     ])
     expect(invoke).toHaveBeenCalledTimes(2)
   })
+
+  it('synthesizes fallback audienceMove instead of discarding a valid plan when cover omits arrow', async () => {
+    invoke.mockResolvedValueOnce({
+      content: JSON.stringify([
+        {
+          title: '2026 AI Agent 年度汇报',
+          keyPoints: ['从试点到规模化交付'],
+          layoutIntent: 'cover',
+          visualFormat: 'cover',
+          moduleCount: 2
+        },
+        {
+          title: '核心业务指标全面增长',
+          keyPoints: ['营收增长 +34.2%', '降本 2,860 万元'],
+          layoutIntent: 'data-focus',
+          visualFormat: 'big-number',
+          audienceMove: '了解核心业务价值',
+          moduleCount: 2
+        }
+      ])
+    })
+
+    const result = await planDeckWithLLM({
+      provider: 'zhipu',
+      apiKey: 'test-key',
+      model: 'glm-5.3-flash',
+      baseUrl: 'https://open.bigmodel.cn/api/coding/paas/v4',
+      styleId: null,
+      totalPages: 2,
+      topic: 'AI Agent 年度汇报',
+      userMessage: '生成2页汇报',
+      appLocale: 'zh'
+    })
+
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(result).toHaveLength(2)
+    expect(result[0].audienceMove).toContain('→')
+    expect(result[1].audienceMove).toContain('→')
+    expect(result[1].contentOutline).toContain('34.2%')
+    expect(result[1].contentOutline).toContain('2,860')
+  })
 })

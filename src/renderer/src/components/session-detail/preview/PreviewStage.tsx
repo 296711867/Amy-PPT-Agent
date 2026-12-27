@@ -275,16 +275,13 @@ export const PreviewStage = forwardRef<
   }
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-1">
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-secondary/70 p-3 shadow-[0_18px_38px_rgb(var(--ui-shadow-color)/0.11)]">
+    <main className="flex min-h-0 flex-1 flex-col p-3.5">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-[var(--ui-surface-muted)]/50 p-4 sm:p-5">
         {selectedPage ? (
-          <div
-            ref={frameRef}
-            className="relative h-full overflow-hidden rounded-md bg-background shadow-[0_10px_24px_rgb(var(--ui-shadow-color)/0.11)]"
-          >
+          <div ref={frameRef} className="relative h-full w-full">
             {isGeneratingPlaceholder ? (
               <div
-                className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card text-center text-primary"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-card/85 text-center text-primary"
                 aria-live="polite"
               >
                 <Loader2 className="h-7 w-7 animate-spin" />
@@ -297,8 +294,8 @@ export const PreviewStage = forwardRef<
                 ref={canvasHostRef}
                 className={
                   isEditing
-                    ? 'absolute bottom-2 right-2 overflow-hidden rounded-[1rem]'
-                    : 'absolute inset-0 overflow-hidden rounded-[inherit]'
+                    ? 'absolute bottom-2 right-2 overflow-visible'
+                    : 'absolute inset-0 overflow-visible'
                 }
                 style={isEditing ? { left: EDITOR_INSET, top: EDITOR_INSET } : undefined}
               >

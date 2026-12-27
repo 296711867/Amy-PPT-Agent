@@ -127,4 +127,23 @@ describe('replaceDataIcons', () => {
     expect(out).toContain('px-24')
     expect(out).not.toContain('data-icon')
   })
+
+  it('injects explicit width/height attributes for icons nested inside an outer diagram SVG', () => {
+    const html =
+      '<svg viewBox="0 0 1200 500"><g><svg data-icon="shield-check" x="70" y="50" class="w-8 h-8 text-[#1A4E8A]"></svg></g>' +
+      '<g><svg data-icon="route" x="200" y="50" class="size-[36px]"></svg></g>' +
+      '<g><svg data-icon="check" x="300" y="50"></svg></g></svg>'
+    const { html: out, unknownIds } = replaceDataIcons(html)
+    expect(unknownIds).toEqual([])
+    expect(out).toContain('width="32" height="32"')
+    expect(out).toContain('width="36" height="36"')
+    expect(out).toContain('width="24" height="24"')
+  })
+
+  it('injects default 24x24 dimensions on bare HTML svg icons lacking any size class or style', () => {
+    const html = '<div><svg data-icon="check"></svg></div>'
+    const { html: out, unknownIds } = replaceDataIcons(html)
+    expect(unknownIds).toEqual([])
+    expect(out).toContain('width="24" height="24"')
+  })
 })

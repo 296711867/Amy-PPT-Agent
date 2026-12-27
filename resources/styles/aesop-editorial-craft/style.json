@@ -1,0 +1,21 @@
+{
+  "style": "aesop-editorial-craft",
+  "name": {
+    "zh": "伊索美学 · 质朴精致 · 燕麦炭黑",
+    "en": "Aesop Editorial Craft"
+  },
+  "description": "燕麦暖米灰与极致炭黑的 0 装饰杂志排版，纯灰阶无框图表，品牌洞察与人文报告天花板",
+  "category": "商务汇报",
+  "aliases": [
+    "品牌风格",
+    "伊索",
+    "Aesop",
+    "商务汇报",
+    "人文杂志",
+    "品牌洞察",
+    "消费研究"
+  ],
+  "styleCase": "商务汇报、品牌洞察、用户研究、人文消费",
+  "version": "2.0.0",
+  "source": "builtin"
+}

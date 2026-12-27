@@ -1,4 +1,3 @@
-import type { BrowserWindow } from 'electron'
 import type { GenerateChunkEvent } from '@shared/generation'
 
 type GenerationWindowRunState = {
@@ -21,8 +20,9 @@ export function shouldRevealGenerationWindow(
     event.type !== 'run_completed' &&
     event.type !== 'run_paused' &&
     event.type !== 'run_error'
-  )
+  ) {
     return false
+  }
   if (event.type === 'run_error' && event.payload.cancelled === true) return false
 
   if (runState) {
@@ -33,9 +33,5 @@ export function shouldRevealGenerationWindow(
   return !event.payload.activityKind
 }
 
-export function revealGenerationWindow(window: BrowserWindow): void {
-  if (window.isDestroyed()) return
-  if (window.isMinimized()) window.restore()
-  if (!window.isVisible()) window.show()
-  window.focus()
-}
+/** No-op in pure Web runtime (kept for call-site compatibility). */
+export function revealGenerationWindow(): void {}

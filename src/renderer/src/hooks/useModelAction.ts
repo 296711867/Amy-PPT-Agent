@@ -17,29 +17,35 @@ export function useModelAction(): ModelActionState {
   const t = useT()
   const navigate = useNavigate()
   const { error: toastError, warning: toastWarning } = useToastStore()
-  const { modelConfigs, fetchSettings } = useSettingsStore()
+  const { settings, modelConfigs, fetchSettings } = useSettingsStore()
   const [selectedModelConfigId, setSelectedModelConfigId] = useState('')
   const [activatingModelConfigId, setActivatingModelConfigId] = useState<string | null>(null)
 
   useEffect(() => {
-    void fetchSettings()
-  }, [fetchSettings])
+    if (!settings && modelConfigs.length === 0) {
+      void fetchSettings()
+    }
+  }, [fetchSettings, modelConfigs.length, settings])
 
+  const globalActiveModelId = useMemo(
+    () => modelConfigs.find((config) => config.active)?.id || modelConfigs[0]?.id || '',
+    [modelConfigs]
+  )
+
+  // Always stay synchronized with the global active model switched from TopHeader / Settings
+  // so Home / Generating never silently launch with a stale local model ID.
   useEffect(() => {
-    setSelectedModelConfigId((current) => {
-      if (current && modelConfigs.some((config) => config.id === current)) return current
-      return modelConfigs.find((config) => config.active)?.id || modelConfigs[0]?.id || ''
-    })
-  }, [modelConfigs])
+    setSelectedModelConfigId(globalActiveModelId)
+  }, [globalActiveModelId])
 
   const ensureModelActive = useCallback(
-    async (modelConfigId = selectedModelConfigId): Promise<string | null> => {
+    async (modelConfigId?: string): Promise<string | null> => {
       const warnModelSettingsRequired = (): void => {
         toastWarning(t('settings.modelSettingsRequiredTitle'), {
           description: t('settings.modelSettingsRequiredDescription'),
           action: {
             label: t('home.goToSettings'),
-            onClick: () => navigate('/settings')
+            onClick: () => navigate('/settings?tab=model')
           }
         })
       }
@@ -51,12 +57,9 @@ export function useModelAction(): ModelActionState {
         latestConfigs = useSettingsStore.getState().modelConfigs
       }
 
-      const nextModelConfigId =
-        modelConfigId ||
-        selectedModelConfigId ||
-        latestConfigs.find((config) => config.active)?.id ||
-        latestConfigs[0]?.id ||
-        ''
+      const activeFromStore =
+        latestConfigs.find((config) => config.active)?.id || latestConfigs[0]?.id || ''
+      const nextModelConfigId = modelConfigId || activeFromStore || selectedModelConfigId || ''
       if (!nextModelConfigId) {
         warnModelSettingsRequired()
         return null

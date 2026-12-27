@@ -34,14 +34,8 @@ const state = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({
-  app: { isPackaged: false },
-  BrowserWindow: { fromWebContents: vi.fn(), getFocusedWindow: vi.fn() },
-  dialog: state.dialog,
-  ipcMain: state.ipcMain,
-  shell: { openPath: vi.fn(), showItemInFolder: vi.fn() }
-}))
-vi.mock('electron-log/main.js', () => ({ default: state.log }))
+vi.mock('@server/rpc-bus', () => ({ rpcBus: state.ipcMain }))
+vi.mock('@server/logger', () => ({ default: state.log }))
 vi.mock('../../../src/main/html-editor/html-editor-import', () => ({
   normalizeImportedHtml: state.normalizeImportedHtml
 }))
@@ -157,7 +151,7 @@ describe('html-editor:openDocument', () => {
 
     const handler = state.handlers.get('html-editor:import')
     expect(handler).toBeDefined()
-    const result = (await handler!({ sender: {} }, {})) as {
+    const result = (await handler!({ sender: {} }, { filePath: sourcePath })) as {
       cancelled: boolean
       htmlPath: string
     }

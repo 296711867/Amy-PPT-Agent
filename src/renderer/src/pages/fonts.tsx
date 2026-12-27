@@ -375,27 +375,33 @@ export function FontsPage(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl p-6">
+    <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-8">
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-          {t('fonts.eyebrow')}
-        </p>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="organic-serif text-[32px] font-semibold leading-none text-foreground">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
             {t('fonts.title')}
           </h1>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => void ipc.revealFontsFolder()}>
-              <FolderOpen className="mr-2 h-4 w-4" />
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-full px-4 text-xs"
+              onClick={() => void ipc.revealFontsFolder()}
+            >
+              <FolderOpen className="mr-1.5 h-3.5 w-3.5" />
               {t('fonts.openFolder')}
             </Button>
-            <Button size="sm" onClick={() => setUploadOpen(true)}>
-              <Upload className="mr-2 h-4 w-4" />
+            <Button
+              size="sm"
+              className="h-9 rounded-full px-4 text-xs font-semibold"
+              onClick={() => setUploadOpen(true)}
+            >
+              <Upload className="mr-1.5 h-3.5 w-3.5" />
               {t('fonts.upload')}
             </Button>
           </div>
         </div>
-        <p className="mt-2 text-[12px] text-muted-foreground">{t('fonts.description')}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t('fonts.description')}</p>
       </div>
 
       <div className="space-y-4">

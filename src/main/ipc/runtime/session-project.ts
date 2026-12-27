@@ -1,7 +1,10 @@
 import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import type { PPTDatabase } from '../../db/database'
+import { isPathInsideDir } from '@shared/path-safety'
+import { getProjectRoot } from '@server/env'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
+import type { PPTDatabase, ProjectRecord, SessionPageRecord } from '../../db/database'
 import { allowLocalAssetRoot } from '../../io/local-asset-roots'
 
 export type SessionGenerationSnapshot = {
@@ -24,7 +27,12 @@ export type SessionProjectResolver = {
   parseSessionMetadataObject(value: unknown): Record<string, unknown>
   buildSessionGenerationSnapshot(
     session: Record<string, unknown> | null | undefined,
-    options?: { includeHtml?: boolean }
+    options?: {
+      includeHtml?: boolean
+      project?: ProjectRecord | null
+      sessionPages?: SessionPageRecord[]
+      coverOnly?: boolean
+    }
   ): Promise<SessionGenerationSnapshot>
   isPathInside(targetPath: string, rootPath: string): boolean
   resolveProjectPageHtmlPath(
@@ -77,10 +85,8 @@ export function createSessionProjectResolver(args: {
     }
   }
 
-  const isPathInside = (targetPath: string, rootPath: string): boolean => {
-    const relative = path.relative(rootPath, targetPath)
-    return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
-  }
+  const isPathInside = (targetPath: string, rootPath: string): boolean =>
+    isPathInsideDir(targetPath, rootPath)
 
   const resolveProjectPageHtmlPath = (
     projectDir: string,
@@ -109,49 +115,117 @@ export function createSessionProjectResolver(args: {
     return safe || 'image'
   }
 
+  const resolveProjectDirFromRoot = async (
+    sessionId: string,
+    rootPath: string
+  ): Promise<string> => {
+    let projectDir = path.resolve(rootPath)
+    if (!fs.existsSync(path.join(projectDir, 'index.html'))) {
+      const candidateChecks: Array<{ candidate: string; allowedBase: string }> = []
+      const configuredStorage =
+        typeof db.getSetting === 'function'
+          ? await db.getSetting<string>('storage_path').catch(() => null)
+          : null
+      if (typeof configuredStorage === 'string' && configuredStorage.trim()) {
+        const storageBase = path.resolve(configuredStorage.trim())
+        candidateChecks.push({
+          candidate: path.resolve(storageBase, sessionId),
+          allowedBase: storageBase
+        })
+      }
+      const parentFolderName = path.basename(path.dirname(projectDir))
+      if (parentFolderName && !parentFolderName.includes('..')) {
+        const siblingBase = path.resolve(getProjectRoot(), '..', parentFolderName)
+        candidateChecks.push({
+          candidate: path.resolve(siblingBase, sessionId),
+          allowedBase: siblingBase
+        })
+      }
+      for (const { candidate, allowedBase } of candidateChecks) {
+        if (!fs.existsSync(path.join(candidate, 'index.html'))) continue
+        try {
+          const realCandidate = fs.realpathSync(candidate)
+          const realBase = fs.realpathSync(allowedBase)
+          if (isPathInsideDir(realCandidate, realBase) && realCandidate !== realBase) {
+            projectDir = realCandidate
+            break
+          }
+        } catch {
+          // Skip unresolvable or unsafe fallback paths
+        }
+      }
+    }
+    allowLocalAssetRoot(projectDir)
+    registerAllowedWorkspaceRoot(projectDir)
+    return projectDir
+  }
+
   const resolveSessionProjectDir = async (sessionId: string): Promise<string> => {
     const session = await db.getSession(sessionId)
     if (!session) throw new Error('Session not found')
     const project = await db.getProject(sessionId)
     const rootPath = typeof project?.root_path === 'string' ? project.root_path.trim() : ''
     if (!rootPath) throw new Error(`Session ${sessionId} has no root_path`)
-    const projectDir = path.resolve(rootPath)
-    allowLocalAssetRoot(projectDir)
-    return projectDir
+    return resolveProjectDirFromRoot(sessionId, rootPath)
   }
 
   const buildSessionGenerationSnapshot = async (
     session: Record<string, unknown> | null | undefined,
-    options?: { includeHtml?: boolean }
+    options?: {
+      includeHtml?: boolean
+      project?: ProjectRecord | null
+      sessionPages?: SessionPageRecord[]
+      coverOnly?: boolean
+    }
   ): Promise<SessionGenerationSnapshot> => {
     if (!session) return { session, pages: [] }
     const sessionId = String(session.id || '').trim()
     if (!sessionId) return { session, pages: [] }
 
     const metadata = parseSessionMetadataObject(session.metadata)
-    const sessionPages = await db.listSessionPages(sessionId)
+    const [sessionPages, resolvedProject] = await Promise.all([
+      options?.sessionPages !== undefined
+        ? Promise.resolve(options.sessionPages)
+        : db.listSessionPages(sessionId),
+      options?.project !== undefined ? Promise.resolve(options.project) : db.getProject(sessionId)
+    ])
     if (sessionPages.length === 0) return { session, pages: [] }
 
-    const projectDir = await resolveSessionProjectDir(sessionId)
-    const project = await db.getProject(sessionId)
+    const rootPath =
+      typeof resolvedProject?.root_path === 'string' ? resolvedProject.root_path.trim() : ''
+    const projectDir = rootPath
+      ? await resolveProjectDirFromRoot(sessionId, rootPath)
+      : await resolveSessionProjectDir(sessionId)
     const indexPath = path.join(projectDir, 'index.html')
     const pages: SessionGenerationSnapshot['pages'] = []
+    const coverOnly = Boolean(options?.coverOnly && !options?.includeHtml)
 
-    for (const page of sessionPages) {
+    for (let idx = 0; idx < sessionPages.length; idx += 1) {
+      const page = sessionPages[idx]
       const pageId = page.file_slug
       const title = page.title || `第 ${page.page_number} 页`
+      if (coverOnly && idx > 0) {
+        pages.push({
+          pageNumber: page.page_number,
+          title,
+          html: '',
+          pageId,
+          status: page.status,
+          error: page.error
+        })
+        continue
+      }
       const htmlPath = resolveProjectPageHtmlPath(projectDir, pageId, page.html_path)
+      const htmlExists = fs.existsSync(htmlPath)
       const html =
-        options?.includeHtml && fs.existsSync(htmlPath)
-          ? await fs.promises.readFile(htmlPath, 'utf-8')
-          : ''
+        options?.includeHtml && htmlExists ? await fs.promises.readFile(htmlPath, 'utf-8') : ''
       pages.push({
         pageNumber: page.page_number,
         title,
         html: options?.includeHtml ? html : '',
         htmlPath,
         pageId,
-        sourceUrl: getPageSourceUrl(htmlPath),
+        sourceUrl: htmlExists ? pathToFileURL(htmlPath).toString() : undefined,
         status: page.status,
         error: page.error
       })
@@ -161,7 +235,7 @@ export function createSessionProjectResolver(args: {
       ...metadata,
       entryMode: 'multi_page',
       indexPath,
-      projectId: project?.id || metadata.projectId
+      projectId: resolvedProject?.id || metadata.projectId
     }
     const completedCount = pages.filter((page) => page.status === 'completed').length
     const failedCount = pages.filter((page) => page.status === 'failed').length

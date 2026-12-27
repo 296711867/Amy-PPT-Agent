@@ -1,5 +1,5 @@
-import { ipcMain } from 'electron'
-import log from 'electron-log/main.js'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
+import log from '@server/logger'
 import type { ImageModelProvider } from '@shared/image-generation'
 import type { IpcContext } from '../ipc/context'
 import { readAppLocale, uiText } from './locale-utils'

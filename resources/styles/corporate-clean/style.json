@@ -1,18 +1,22 @@
 {
   "style": "corporate-clean",
   "name": {
-    "zh": "企业洁净",
-    "en": "Corporate Clean"
+    "zh": "通用商务 · 项目汇报 · 蓝白扁平",
+    "en": "Corporate Clean Blue"
   },
-  "description": "纯白上海军蓝落笔，商务场合最稳妥的选择",
-  "category": "浅色 · 专业",
+  "description": "纯净白底与理性商务蓝构建清晰逻辑秩序，极细分割线取代厚重边框，适合全场景项目汇报",
+  "category": "商务汇报",
   "aliases": [
-    "corporate",
-    "企业",
-    "正式",
-    "商务"
+    "推荐",
+    "商务汇报",
+    "项目汇报",
+    "蓝白",
+    "扁平",
+    "极简商务",
+    "周报",
+    "方案提案"
   ],
-  "styleCase": "商业汇报、融资路演、年度庆典",
-  "version": "3.0.0",
+  "styleCase": "商务汇报、项目汇报、方案提案、管理复盘",
+  "version": "2.0.0",
   "source": "builtin"
 }

@@ -30,12 +30,12 @@ describe('slide master runtime contract', () => {
     expect(videoExporter).toContain("get('_pptMasterElementsExpected') === '1'")
     expect(videoExporter).toContain('assertMasterElementsReady')
     expect(videoExporter).toContain('window.PPT?.whenReadyForPrint')
-    expect(pageExport).toContain("'_pptMasterExpected'")
-    expect(pageExport).toContain("'_pptMasterElementsExpected'")
-    expect(pptxRenderer).toContain("'_pptMasterExpected'")
-    expect(pptxRenderer).toContain("'_pptMasterElementsExpected'")
-    expect(thumbnails).toContain("'_pptMasterExpected'")
-    expect(thumbnails).toContain("'_pptMasterElementsExpected'")
+    expect(pageExport).toContain('_pptMasterExpected')
+    expect(pageExport).toContain('_pptMasterElementsExpected')
+    expect(pptxRenderer).toContain('_pptMasterExpected')
+    expect(pptxRenderer).toContain('_pptMasterElementsExpected')
+    expect(thumbnails).toContain('_pptMasterExpected')
+    expect(thumbnails).toContain('_pptMasterElementsExpected')
   })
 
   it('injects global elements as a fixed root layer and tracks the work for print export', () => {

@@ -1,5 +1,11 @@
 /** 样式与元素编辑域 IPC：样式包管理、预览加载、元素编辑、图表数据、文件打开。 */
-import { getIpc } from "./core"
+import {
+  getIpc,
+  openPreviewUrl,
+  pickBrowserFiles,
+  triggerBrowserDownload,
+  uploadBrowserFile
+} from "./core"
 import type {
   EnsureElementAnchorPayload,
   EnsureElementAnchorResult,
@@ -46,7 +52,7 @@ export const stylesIpc = {
     }>,
   onHtmlThumbnailChanged: (callback: (task: HtmlThumbnailTask) => void): (() => void) => {
     const channel = 'thumbnails:changed'
-    const handler = (_event: unknown, task: Parameters<typeof callback>[0]): void => callback(task)
+    const handler = (_event: unknown, task: unknown): void => callback(task as HtmlThumbnailTask)
     getIpc().on(channel, handler)
     return () => getIpc().removeListener(channel, handler)
   },
@@ -56,13 +62,21 @@ export const stylesIpc = {
     getIpc().invoke('styles:parsePptx', payload) as Promise<StyleParseResult>,
   parseStyleImage: (payload: { imageBase64: string; mimeType: string; modelConfigId?: string }) =>
     getIpc().invoke('styles:parseImage', payload) as Promise<StyleParseResult>,
-  importStylePackageZip: () =>
-    getIpc().invoke('styles:importPackageZip') as Promise<{
+  importStylePackageZip: async () => {
+    const picked = await pickBrowserFiles({ accept: '.zip' })
+    if (picked.length === 0) {
+      return { success: false, cancelled: true, id: '', source: 'custom' as const }
+    }
+    const uploaded = await uploadBrowserFile(picked[0])
+    return (await getIpc().invoke('styles:importPackageZip', {
+      filePath: uploaded.path
+    })) as {
       success: boolean
       cancelled?: boolean
       id: string
       source: 'custom' | 'override'
-    }>,
+    }
+  },
   importStylePackageDirectory: () =>
     getIpc().invoke('styles:importPackageDirectory') as Promise<{
       success: boolean
@@ -70,11 +84,20 @@ export const stylesIpc = {
       id: string
       source: 'custom' | 'override'
     }>,
-  exportStylePackageZip: (payload: { styleId: string }) =>
-    getIpc().invoke('styles:exportPackageZip', payload) as Promise<{
+  exportStylePackageZip: async (payload: { styleId: string }) => {
+    const res = (await getIpc().invoke('styles:exportPackageZip', payload)) as {
       success: boolean
       canceled?: boolean
       filePath?: string
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  recommendStyles: (payload: { topic: string; context?: string; modelConfigId?: string }) =>
+    getIpc().invoke('styles:recommend', payload) as Promise<{
+      recommendations: Array<{ styleId: string; reason: string }>
     }>,
   createStyle: (payload: {
     label: string
@@ -192,16 +215,27 @@ export const stylesIpc = {
       insertedCount: number
       updatedCount: number
     }>,
-  chooseAndParseChartData: () =>
-    getIpc().invoke('chart-data:choose-and-parse') as Promise<ParsedChartDataResult>,
+  chooseAndParseChartData: async () => {
+    const picked = await pickBrowserFiles({ accept: '.csv,.tsv,.txt,.json,.xlsx,.xls' })
+    if (picked.length === 0) return { canceled: true }
+    const uploaded = await uploadBrowserFile(picked[0])
+    return (await getIpc().invoke('chart-data:choose-and-parse', {
+      filePath: uploaded.path
+    })) as ParsedChartDataResult
+  },
   openFile: (filePath: string, sessionId?: string) =>
     getIpc().invoke('file:open', { path: filePath, sessionId }) as Promise<string>,
   revealFile: (filePath: string, sessionId?: string) =>
     getIpc().invoke('file:reveal', { path: filePath, sessionId }) as Promise<{ success: boolean }>,
-  openInBrowser: (filePath: string, hash?: string, sessionId?: string) =>
-    getIpc().invoke('file:openInBrowser', { path: filePath, hash, sessionId }) as Promise<{
-      success: boolean
-    }>,
+  openInBrowser: async (filePath: string, hash?: string, sessionId?: string) => {
+    const res = (await getIpc().invoke('file:openInBrowser', {
+      path: filePath,
+      hash,
+      sessionId
+    })) as { success: boolean; url?: string }
+    if (res?.success && res.url) openPreviewUrl(res.url)
+    return res
+  },
   saveFile: (payload: { path: string; content: string; sessionId?: string }) =>
     getIpc().invoke('file:save', payload) as Promise<{ success: boolean }>,
 }

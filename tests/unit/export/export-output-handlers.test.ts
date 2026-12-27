@@ -1,24 +1,14 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { unzipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => {
   const handlers = new Map<string, (...args: any[]) => Promise<unknown>>()
   return {
     handlers,
-    dialog: {
-      showSaveDialog: vi.fn(),
-      showOpenDialog: vi.fn()
-    },
-    shell: {
-      showItemInFolder: vi.fn(),
-      openPath: vi.fn().mockResolvedValue('')
-    },
-    browserWindow: {
-      fromWebContents: vi.fn(() => null),
-      getFocusedWindow: vi.fn(() => null)
-    },
+    exportsRoot: '',
     ipcMain: {
       handle: vi.fn((channel: string, handler: (...args: any[]) => Promise<unknown>) => {
         handlers.set(channel, handler)
@@ -37,16 +27,24 @@ const state = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({
-  BrowserWindow: state.browserWindow,
-  dialog: state.dialog,
-  ipcMain: state.ipcMain,
-  shell: state.shell
+vi.mock('@server/rpc-bus', () => ({
+  rpcBus: state.ipcMain
 }))
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }))
-vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
+vi.mock('@server/env', () => ({
+  getResourcesRoot: () => state.exportsRoot,
+  getWebExportsRoot: () => state.exportsRoot
+}))
+vi.mock('@server/files/mounts', () => ({
+  registerDownloadToken: (filePath: string, fileName: string) => ({
+    token: 'tok-test',
+    downloadUrl: `/api/download/tok-test?name=${encodeURIComponent(fileName)}`,
+    fileName,
+    filePath
+  })
+}))
 vi.mock('@arcsin1/html2pptx/node', () => ({ writeHtmlToPptx: state.writeHtmlToPptx }))
 vi.mock('../../../src/main/io/html-pptx/renderer', () => ({
   captureHtmlPageToPptxImageSlide: state.captureHtmlPageToPptxImageSlide,
@@ -79,7 +77,6 @@ const page = {
 }
 
 const createContext = (projectDir: string, renderPageToPdfBuffer = state.renderPageToPdfBuffer) => ({
-  mainWindow: {},
   db: {
     getProject: vi.fn().mockResolvedValue({ id: 'project-1' }),
     updateProjectStatus: vi.fn().mockResolvedValue(undefined),
@@ -112,16 +109,17 @@ let registerExportHandlers: typeof import('../../../src/main/io/export-handlers'
 
 const temporaryDirectories: string[] = []
 
+const createTemporaryDirectory = async (prefix: string): Promise<string> => {
+  const directory = await fs.promises.mkdtemp(path.join(os.tmpdir(), prefix))
+  temporaryDirectories.push(directory)
+  return directory
+}
+
 beforeEach(async () => {
   vi.resetModules()
   state.handlers.clear()
   state.ipcMain.handle.mockClear()
-  state.dialog.showSaveDialog.mockReset()
-  state.dialog.showOpenDialog.mockReset()
-  state.shell.showItemInFolder.mockReset()
-  state.shell.openPath.mockReset().mockResolvedValue('')
-  state.browserWindow.fromWebContents.mockReset().mockReturnValue(null)
-  state.browserWindow.getFocusedWindow.mockReset().mockReturnValue(null)
+  state.exportsRoot = await createTemporaryDirectory('amy-ppt-web-exports-')
   state.writeHtmlToPptx.mockReset().mockImplementation(async (outputPath: string) => {
     await fs.promises.writeFile(outputPath, 'pptx-output', 'utf-8')
   })
@@ -153,15 +151,9 @@ afterEach(async () => {
   )
 })
 
-const createProjectDirectory = async (): Promise<string> => {
-  const directory = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'amy-ppt-export-handler-'))
-  temporaryDirectories.push(directory)
-  return directory
-}
-
-describe('export output transactions in IPC handlers', () => {
+describe('export output transactions in Web RPC handlers', () => {
   it('reports bundled ffmpeg availability through the renderer-safe capability handler', async () => {
-    const projectDir = await createProjectDirectory()
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     registerExportHandlers(createContext(projectDir) as never)
 
     await expect(state.handlers.get('export:capabilities')?.(createEvent(), undefined)).resolves.toEqual({
@@ -174,18 +166,24 @@ describe('export output transactions in IPC handlers', () => {
     })
   })
 
-  it('refreshes old runtime assets before resolving pages and commits PDF output', async () => {
-    const projectDir = await createProjectDirectory()
-    const outputPath = path.join(projectDir, 'demo.pdf')
-    await fs.promises.writeFile(outputPath, 'old-pdf', 'utf-8')
-    state.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: outputPath })
+  it('refreshes old runtime assets before resolving pages and commits PDF output for Web download', async () => {
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     const context = createContext(projectDir)
     registerExportHandlers(context as never)
 
-    const result = await state.handlers.get('export:pdf')?.(createEvent(), 'session-1')
+    const result = (await state.handlers.get('export:pdf')?.(createEvent(), 'session-1')) as {
+      success: boolean
+      path: string
+      downloadUrl: string
+      fileName: string
+    }
 
-    expect(result).toMatchObject({ success: true, path: outputPath })
-    expect(await fs.promises.readFile(outputPath)).not.toEqual(Buffer.from('old-pdf'))
+    expect(result).toMatchObject({
+      success: true,
+      fileName: 'Demo.pdf',
+      downloadUrl: expect.stringContaining('/api/download/')
+    })
+    expect((await fs.promises.readFile(result.path)).byteLength).toBeGreaterThan(0)
     expect(context.ensureSessionAssets).toHaveBeenCalledTimes(1)
     expect(context.ensureSessionAssets.mock.invocationCallOrder[0]).toBeLessThan(
       context.resolveSessionPageFiles.mock.invocationCallOrder[0]
@@ -193,42 +191,50 @@ describe('export output transactions in IPC handlers', () => {
   })
 
   it('commits PPTX output only after the writer succeeds', async () => {
-    const projectDir = await createProjectDirectory()
-    const outputPath = path.join(projectDir, 'demo.pptx')
-    await fs.promises.writeFile(outputPath, 'old-pptx', 'utf-8')
-    state.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: outputPath })
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     registerExportHandlers(createContext(projectDir) as never)
 
-    await expect(state.handlers.get('export:pptx')?.(createEvent(), 'session-1')).resolves.toMatchObject({
+    const result = (await state.handlers.get('export:pptx')?.(createEvent(), 'session-1')) as {
+      success: boolean
+      path: string
+      downloadUrl: string
+      fileName: string
+    }
+
+    expect(result).toMatchObject({
       success: true,
-      path: outputPath
+      fileName: '【Edit】Demo.pptx',
+      downloadUrl: expect.stringContaining('/api/download/')
     })
-    expect(await fs.promises.readFile(outputPath, 'utf-8')).toBe('pptx-output')
+    expect(await fs.promises.readFile(result.path, 'utf-8')).toBe('pptx-output')
     expect(state.writeHtmlToPptx).toHaveBeenCalledWith(
-      expect.stringContaining(`${path.sep}.demo.pptx.tmp-`),
+      expect.stringContaining('.tmp-'),
       expect.anything()
     )
   })
 
-  it('commits a PNG directory as a unit after all pages render', async () => {
-    const projectDir = await createProjectDirectory()
-    state.dialog.showOpenDialog.mockResolvedValue({
-      canceled: false,
-      filePaths: [projectDir]
-    })
+  it('packages rendered PNG pages into a downloadable ZIP archive', async () => {
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     registerExportHandlers(createContext(projectDir) as never)
 
     const result = (await state.handlers.get('export:png')?.(createEvent(), 'session-1')) as {
+      success: boolean
       path: string
+      downloadUrl: string
+      fileName: string
     }
-    expect(await fs.promises.readFile(path.join(result.path, '01-Cover.png'))).toEqual(onePixelPng)
+
+    expect(result).toMatchObject({
+      success: true,
+      fileName: 'Demo-images.zip',
+      downloadUrl: expect.stringContaining('/api/download/')
+    })
+    const entries = unzipSync(new Uint8Array(await fs.promises.readFile(result.path)))
+    expect(Buffer.from(entries['01-Cover.png'])).toEqual(onePixelPng)
   })
 
-  it('cleans a failed video staging output and preserves the selected target', async () => {
-    const projectDir = await createProjectDirectory()
-    const outputPath = path.join(projectDir, 'demo.mp4')
-    await fs.promises.writeFile(outputPath, 'old-video', 'utf-8')
-    state.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: outputPath })
+  it('cleans failed video staging output when ffmpeg throws', async () => {
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     state.exportHtmlPagesToVideo.mockImplementation(async (options: { outputPath: string }) => {
       await fs.promises.writeFile(options.outputPath, 'partial-video', 'utf-8')
       throw new Error('ffmpeg failed')
@@ -238,68 +244,38 @@ describe('export output transactions in IPC handlers', () => {
     await expect(state.handlers.get('export:video')?.(createEvent(), 'session-1')).rejects.toThrow(
       'ffmpeg failed'
     )
-    expect(await fs.promises.readFile(outputPath, 'utf-8')).toBe('old-video')
-    const remainingEntries = await fs.promises.readdir(projectDir)
-    expect(remainingEntries.some((entry) => entry.includes('.demo.mp4.tmp-'))).toBe(false)
+    const remainingEntries = await fs.promises.readdir(state.exportsRoot)
+    expect(remainingEntries.some((entry) => entry.includes('.tmp-'))).toBe(false)
   })
 
-  it('rejects video export before opening the save dialog when ffmpeg is unavailable', async () => {
-    const projectDir = await createProjectDirectory()
+  it('rejects video export before invoking exporter when ffmpeg is unavailable', async () => {
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     state.resolveBundledFfmpegPath.mockResolvedValue(null)
     registerExportHandlers(createContext(projectDir) as never)
 
     await expect(state.handlers.get('export:video')?.(createEvent(), 'session-1')).rejects.toThrow(
       '视频编码器缺失'
     )
-    expect(state.dialog.showSaveDialog).not.toHaveBeenCalled()
     expect(state.exportHtmlPagesToVideo).not.toHaveBeenCalled()
   })
 
-  it('allows a new session ZIP target outside the project directory', async () => {
-    const projectDir = await createProjectDirectory()
-    const outputDir = await createProjectDirectory()
+  it('exports a downloadable session ZIP archive to the Web exports directory', async () => {
+    const projectDir = await createTemporaryDirectory('amy-ppt-export-handler-')
     await fs.promises.writeFile(path.join(projectDir, 'index.html'), 'deck', 'utf-8')
-    const outputPath = path.join(outputDir, 'session.zip')
-    state.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: outputPath })
     registerExportHandlers(createContext(projectDir) as never)
 
     const result = (await state.handlers.get('export:sessionZip')?.(createEvent(), 'session-1')) as {
       success: boolean
       path: string
+      downloadUrl: string
+      fileName: string
     }
 
-    expect(result).toMatchObject({ success: true, path: outputPath })
-    await expect(fs.promises.lstat(outputPath)).resolves.toBeDefined()
-  })
-
-  it('rejects a nonexistent session ZIP target below a project symlink or junction', async ({
-    skip
-  }) => {
-    const projectDir = await createProjectDirectory()
-    const aliasRoot = await createProjectDirectory()
-    const projectAlias = path.join(aliasRoot, 'project-alias')
-    try {
-      await fs.promises.symlink(
-        projectDir,
-        projectAlias,
-        process.platform === 'win32' ? 'junction' : 'dir'
-      )
-    } catch (error) {
-      const code = error && typeof error === 'object' ? (error as { code?: unknown }).code : undefined
-      if (code === 'EPERM' || code === 'EACCES' || code === 'ENOSYS' || code === 'EINVAL') {
-        skip(`directory links are unavailable on this platform: ${String(code)}`)
-        return
-      }
-      throw error
-    }
-
-    const outputPath = path.join(projectAlias, 'new-session.zip')
-    state.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: outputPath })
-    registerExportHandlers(createContext(projectDir) as never)
-
-    await expect(
-      state.handlers.get('export:sessionZip')?.(createEvent(), 'session-1')
-    ).rejects.toThrow('不能导出到当前会话目录')
-    await expect(fs.promises.lstat(outputPath)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(result).toMatchObject({
+      success: true,
+      fileName: 'Demo-session.zip',
+      downloadUrl: expect.stringContaining('/api/download/')
+    })
+    await expect(fs.promises.lstat(result.path)).resolves.toBeDefined()
   })
 })

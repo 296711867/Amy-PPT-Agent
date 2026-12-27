@@ -1,0 +1,21 @@
+{
+  "style": "academic-blue-white",
+  "name": {
+    "zh": "教育科研 · 学术汇报 · 蓝白严谨",
+    "en": "Academic Navy Clean"
+  },
+  "description": "对标高收藏学术爆款：实验洁净白底 + 学术海军蓝 + 1px 细线研究框架，答辩与顶会汇报首选",
+  "category": "学术/科研",
+  "aliases": [
+    "热门",
+    "学术/科研",
+    "学术汇报",
+    "论文答辩",
+    "科研",
+    "开题报告",
+    "蓝白"
+  ],
+  "styleCase": "学术/科研、论文答辩、开题报告、科研结题",
+  "version": "2.0.0",
+  "source": "builtin"
+}

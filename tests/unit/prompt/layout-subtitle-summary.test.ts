@@ -1,66 +1,81 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_ANTI_HABIT_RULES,
   DEFAULT_LAYOUT_RULES,
   buildLayoutRulesPrompt,
   normalizeLayoutRules
 } from '../../../src/shared/layout-rules'
 
-describe('subtitle and takeaway-line controls', () => {
-  it('defaults to no takeaway line and no subtitles on content slides', () => {
+describe('subtitle and takeaway-line controls (Unified Rules v4)', () => {
+  it('defaults to no takeaway line and no subtitles anywhere', () => {
     expect(DEFAULT_LAYOUT_RULES.summaryLineMode).toBe('off')
-    expect(DEFAULT_LAYOUT_RULES.subtitleMode).toBe('content-off')
+    expect(DEFAULT_LAYOUT_RULES.subtitleMode).toBe('off')
+    expect(DEFAULT_LAYOUT_RULES.antiHabits.forbidTitleSubtext).toBe(true)
+    expect(DEFAULT_LAYOUT_RULES.antiHabits.allowCoverSubtitle).toBe(false)
+    expect(DEFAULT_LAYOUT_RULES.antiHabits.forbidBottomTakeawayBar).toBe(true)
   })
 
   it('normalizes the subtitle mode with a fallback for invalid values', () => {
     expect(normalizeLayoutRules({ subtitleMode: 'off' }).subtitleMode).toBe('off')
-    expect(normalizeLayoutRules({ subtitleMode: 'content-off' }).subtitleMode).toBe('content-off')
     expect(normalizeLayoutRules({ subtitleMode: 'nonsense' }).subtitleMode).toBe(
       DEFAULT_LAYOUT_RULES.subtitleMode
     )
     expect(normalizeLayoutRules({}).subtitleMode).toBe(DEFAULT_LAYOUT_RULES.subtitleMode)
   })
 
-  it('keeps legacy profiles valid by filling the new fields', () => {
+  it('migrates legacy v3 profiles to v4 while keeping preset and explicit anti-habit safeguards', () => {
     const legacy = { schemaVersion: 3, preset: 'keynote', summaryLineMode: 'always' }
     const rules = normalizeLayoutRules(legacy)
+    expect(rules.schemaVersion).toBe(4)
     expect(rules.preset).toBe('keynote')
-    expect(rules.summaryLineMode).toBe('always')
-    expect(rules.subtitleMode).toBe(DEFAULT_LAYOUT_RULES.subtitleMode)
+    expect(rules.antiHabits.forbidFooterMicroText).toBe(true)
+    expect(rules.antiHabits.forbidTitleSubtext).toBe(true)
   })
 
-  it('injects the subtitle rule for each mode', () => {
-    expect(buildLayoutRulesPrompt({ subtitleMode: 'on' })).toContain('- Slide subtitle: ')
-    expect(buildLayoutRulesPrompt({ subtitleMode: 'on' })).toContain(
-      'Slide-level subtitles are allowed'
-    )
-    expect(buildLayoutRulesPrompt({ subtitleMode: 'content-off' })).toContain(
-      'Do not add a slide-level subtitle or whole-page lead line on normal content slides'
-    )
-    expect(buildLayoutRulesPrompt({ subtitleMode: 'off' })).toContain(
-      'Do not add a slide-level subtitle or whole-page lead line on any page'
-    )
+  it('injects the subtitle rule for each explicit anti-habit configuration', () => {
+    expect(
+      buildLayoutRulesPrompt({
+        subtitleMode: 'on',
+        antiHabits: { ...DEFAULT_ANTI_HABIT_RULES, forbidTitleSubtext: false }
+      })
+    ).toContain('Slide-level subtitles are allowed')
+
+    expect(
+      buildLayoutRulesPrompt({
+        subtitleMode: 'content-off',
+        antiHabits: { ...DEFAULT_ANTI_HABIT_RULES, forbidTitleSubtext: true, allowCoverSubtitle: true }
+      })
+    ).toContain('normal content slides')
+
+    expect(buildLayoutRulesPrompt({ subtitleMode: 'off' })).toContain('STRICTLY FORBID any subtitle')
   })
 
   it('drops the subtitle type tier when subtitles are fully off', () => {
     const prompt = buildLayoutRulesPrompt({ subtitleMode: 'off' })
-    expect(prompt).not.toContain('slide subtitle or whole-page lead about')
-    expect(prompt).not.toContain('A slide subtitle belongs to the whole page')
-    expect(prompt).not.toContain('副标题按正文下限')
+    expect(prompt).not.toContain('slide subtitle')
 
-    const kept = buildLayoutRulesPrompt({ subtitleMode: 'content-off' })
-    expect(kept).toContain('slide subtitle or whole-page lead about')
-    expect(kept).toContain('副标题按正文下限')
+    const kept = buildLayoutRulesPrompt({
+      subtitleMode: 'content-off',
+      antiHabits: { ...DEFAULT_ANTI_HABIT_RULES, forbidTitleSubtext: true, allowCoverSubtitle: true }
+    })
+    expect(kept).toContain('cover/divider subtitle')
   })
 
   it('switches the takeaway-line rule text per mode', () => {
     expect(buildLayoutRulesPrompt({ summaryLineMode: 'off' })).toContain(
-      '- Takeaway line: Do not add a separate takeaway line'
+      'NEVER add a separate bottom takeaway'
     )
-    expect(buildLayoutRulesPrompt({ summaryLineMode: 'always' })).toContain(
-      'Add one concise takeaway line below the title or near the bottom on normal content slides'
-    )
-    expect(buildLayoutRulesPrompt({ summaryLineMode: 'contextual' })).toContain(
-      'Add one concise takeaway line on data, comparison, recommendation, or teaching slides'
-    )
+    expect(
+      buildLayoutRulesPrompt({
+        summaryLineMode: 'always',
+        antiHabits: { ...DEFAULT_ANTI_HABIT_RULES, forbidBottomTakeawayBar: false }
+      })
+    ).toContain('Add one concise takeaway')
+    expect(
+      buildLayoutRulesPrompt({
+        summaryLineMode: 'contextual',
+        antiHabits: { ...DEFAULT_ANTI_HABIT_RULES, forbidBottomTakeawayBar: false }
+      })
+    ).toContain('Add one concise takeaway line on data')
   })
 })

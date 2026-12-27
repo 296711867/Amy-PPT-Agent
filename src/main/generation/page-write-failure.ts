@@ -1,3 +1,5 @@
+import * as cheerio from 'cheerio'
+
 /**
  * 单页生成结束时若目标页从未成功写盘，外层只能报「页面未写入」。
  * 但写盘工具此前可能已被质量校验拒绝过（如 font-below-floor），
@@ -86,7 +88,15 @@ export function buildEmptyTurnContinuationMessage(args: {
   pageId: string
   writeToolName: string
   continuationRound: number
+  allowDirectHtmlRescue?: boolean
 }): string {
+  if (args.allowDirectHtmlRescue) {
+    return [
+      `Continue the slide task (rescue round ${args.continuationRound}).`,
+      `Your previous turn ended empty without calling ${args.writeToolName}.`,
+      `Either call ${args.writeToolName}(pageId="${args.pageId}", content=完整创意页面片段) now, OR if tool calling is blocked, output ONLY the complete creative page HTML <div>...</div> fragment (including any local PPT.createChart inline <script> if this is a chart slide) inside a single \`\`\`html fenced code block with no extra commentary.`
+    ].join(' ')
+  }
   return [
     `Continue the slide task (continuation ${args.continuationRound}).`,
     `Your previous turn ended without calling any tool and without producing text. Nothing has been written yet.`,
@@ -98,22 +108,64 @@ export function buildEmptyTurnContinuationMessage(args: {
 const HTML_ROOT_TAG_RE = /<(div|section|main|article|header|footer)\b/i
 const HTML_ROOT_CLOSE_RE = /<\/(?:div|section|main|article|header|footer)>/i
 
+const UNSAFE_RESCUE_SCRIPT_RE =
+  /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|eval|import\s*\(|window\.open|document\.cookie|document\.write|localStorage|sessionStorage|indexedDB|location\s*[.=]|navigator\.sendBeacon)\b|https?:\/\/|["'`(]\s*\/\//i
+const UNSAFE_FUNCTION_CTOR_RE = /\bFunction\s*\(/
+
+/**
+ * Only allow self-contained local Chart.js initialization scripts that invoke `PPT.createChart(...)`
+ * and contain zero network/storage/eval/navigation primitives.
+ */
+function isSafeLocalChartInitScript(scriptEl: { attribs?: Record<string, string> }, code: string): boolean {
+  if (scriptEl.attribs?.src) return false
+  const trimmed = code.trim()
+  if (!trimmed || trimmed.length > 20_000) return false
+  if (!/\bPPT\.createChart\s*\(/.test(trimmed)) return false
+  if (UNSAFE_RESCUE_SCRIPT_RE.test(trimmed) || UNSAFE_FUNCTION_CTOR_RE.test(trimmed)) return false
+  return true
+}
+
 function sliceHtmlFragment(source: string): string | null {
   let body = source
   const bodyMatch = /<body[^>]*>([\s\S]*)<\/body>/i.exec(source)
   if (bodyMatch) body = bodyMatch[1]
-  body = body.replace(/<script[\s\S]*?<\/script>/gi, '')
+
+  // Strip surrounding non-HTML prose before first root tag while keeping any trailing <script>
   const startMatch = HTML_ROOT_TAG_RE.exec(body)
   if (!startMatch) return null
-  // 裁到最后一个根级闭合标签，去掉 HTML 之后混入的围栏符和说明文字
-  const closeRe = /<\/(?:div|section|main|article|header|footer)>/gi
-  let end = -1
-  let closeMatch: RegExpExecArray | null
-  while ((closeMatch = closeRe.exec(body)) !== null) {
-    end = closeMatch.index + closeMatch[0].length
+  const tailSlice = body.slice(startMatch.index)
+
+  const $ = cheerio.load(tailSlice, null, false)
+  // Sanitize every <script>: drop remote scripts and any non-chart/unsafe inline scripts,
+  // while preserving validated local PPT.createChart initialization blocks.
+  const preservedSiblingScripts: string[] = []
+  $('script').each((_idx, el) => {
+    const $el = $(el)
+    const code = ($el.text() || $el.html() || '').trim()
+    if (!isSafeLocalChartInitScript(el as { attribs?: Record<string, string> }, code)) {
+      $el.remove()
+    }
+  })
+
+  // Keep only top-level structural HTML elements + validated chart <script> siblings,
+  // discarding trailing markdown commentary text nodes.
+  const keptNodes: string[] = []
+  for (const node of $.root().contents().toArray()) {
+    if (node.type === 'tag' || node.type === 'script') {
+      const tagName = String((node as { name?: string }).name || '').toLowerCase()
+      if (tagName === 'script') {
+        const scriptHtml = $.html(node)
+        if (scriptHtml) preservedSiblingScripts.push(scriptHtml)
+        continue
+      }
+      if (/^(div|section|main|article|header|footer|style)$/.test(tagName)) {
+        const chunkHtml = $.html(node)
+        if (chunkHtml) keptNodes.push(chunkHtml)
+      }
+    }
   }
-  if (end <= startMatch.index) return null
-  const fragment = body.slice(startMatch.index, end).trim()
+
+  const fragment = [...keptNodes, ...preservedSiblingScripts].join('\n').trim()
   if (fragment.length < 120) return null
   if (!HTML_ROOT_CLOSE_RE.test(fragment)) return null
   return fragment
@@ -127,15 +179,14 @@ function sliceHtmlFragment(source: string): string | null {
 export function extractHtmlFragmentCandidate(text: string): string | null {
   const raw = String(text || '').trim()
   if (!raw) return null
-  const candidates: string[] = []
+  const fencedCandidates: string[] = []
   const fenceRe = /```(?:html)?\s*([\s\S]*?)```/g
   let match: RegExpExecArray | null
   while ((match = fenceRe.exec(raw)) !== null) {
-    candidates.push(match[1])
+    fencedCandidates.push(match[1])
   }
-  candidates.push(raw)
-  candidates.sort((a, b) => b.length - a.length)
-  for (const candidate of candidates) {
+  fencedCandidates.sort((a, b) => b.length - a.length)
+  for (const candidate of [...fencedCandidates, raw]) {
     const fragment = sliceHtmlFragment(candidate)
     if (fragment) return fragment
   }

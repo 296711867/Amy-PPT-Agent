@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的世界 Minecraft 介绍演示</title>
+  <style>
+    :root { --ppt-slide-width: 1600px; --ppt-slide-height: 900px; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; background: #0B1423; overflow: hidden; font-family: "Microsoft YaHei", sans-serif; }
+    .ppt-layout { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .ppt-stage { width: 100%; height: 100%; position: relative; overflow: hidden; background: #0B1423; }
+    .ppt-preview-viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0B1423; }
+    .ppt-preview-frame { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: top left; border: none; display: none; background: #0B1423; }
+    .ppt-preview-frame.active { display: block; }
+    .ppt-deck-switcher { position: fixed; right: 20px; bottom: 80px; width: 320px; max-height: 60vh; overflow: auto; display: none; padding: 12px; background: #1B2434; border: 3px solid #72B544; }
+    .ppt-deck-switcher.open { display: block; }
+    .ppt-thumb-item { width: 100%; text-align: left; border: 2px solid #29364B; background: #101827; color: #F7F5EB; padding: 10px 12px; cursor: pointer; margin-bottom: 8px; }
+    .ppt-thumb-item.active { border-color: #A4D965; background: #1C2E24; }
+    .ppt-thumb-index { font-size: 12px; color: #A4D965; font-weight: 700; }
+    .ppt-thumb-title { margin-top: 4px; font-size: 14px; font-weight: 600; }
+    .ppt-controls { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(16,24,39,0.92); border: 2px solid #477A32; }
+    .ppt-control-btn { border: 2px solid #477A32; background: #1F2A3C; color: #F7F5EB; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .ppt-control-btn:hover { background: #30642D; }
+    .ppt-indicator { min-width: 72px; text-align: center; color: #A4D965; font-size: 14px; font-weight: 800; }
+    body.present .ppt-controls, body.present .ppt-deck-switcher { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ppt-layout">
+    <section class="ppt-stage">
+      <div id="frameViewport" class="ppt-preview-viewport">
+        <iframe class="ppt-preview-frame active" data-page-id="page-1" data-src="./page-1.html" src="./page-1.html" title="我的世界 Minecraft"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-2" data-src="./page-2.html" src="" title="从独立游戏到全球销量突破 3 亿份"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-3" data-src="./page-3.html" src="" title="五种玩法，定义自己的世界"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-4" data-src="./page-4.html" src="" title="穿越三大维度，探索世界的边界"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-5" data-src="./page-5.html" src="" title="从一把钻石镐，到自动化机器"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-6" data-src="./page-6.html" src="" title="从阳光平原到深暗之域"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-7" data-src="./page-7.html" src="" title="当玩家成为世界的创造者"></iframe>
+          <iframe class="ppt-preview-frame" data-page-id="page-8" data-src="./page-8.html" src="" title="每一块方块，都是想象力的起点"></iframe>
+      </div>
+    </section>
+  </div>
+  <aside class="ppt-deck-switcher" id="deckSwitcher">
+    <div id="thumbs"><button class="ppt-thumb-item active" data-index="0"><div class="ppt-thumb-index">P1</div><div class="ppt-thumb-title">我的世界 Minecraft</div></button>
+        <button class="ppt-thumb-item" data-index="1"><div class="ppt-thumb-index">P2</div><div class="ppt-thumb-title">从独立游戏到全球销量突破 3 亿份</div></button>
+        <button class="ppt-thumb-item" data-index="2"><div class="ppt-thumb-index">P3</div><div class="ppt-thumb-title">五种玩法，定义自己的世界</div></button>
+        <button class="ppt-thumb-item" data-index="3"><div class="ppt-thumb-index">P4</div><div class="ppt-thumb-title">穿越三大维度，探索世界的边界</div></button>
+        <button class="ppt-thumb-item" data-index="4"><div class="ppt-thumb-index">P5</div><div class="ppt-thumb-title">从一把钻石镐，到自动化机器</div></button>
+        <button class="ppt-thumb-item" data-index="5"><div class="ppt-thumb-index">P6</div><div class="ppt-thumb-title">从阳光平原到深暗之域</div></button>
+        <button class="ppt-thumb-item" data-index="6"><div class="ppt-thumb-index">P7</div><div class="ppt-thumb-title">当玩家成为世界的创造者</div></button>
+        <button class="ppt-thumb-item" data-index="7"><div class="ppt-thumb-index">P8</div><div class="ppt-thumb-title">每一块方块，都是想象力的起点</div></button></div>
+  </aside>
+  <div class="ppt-controls">
+    <button class="ppt-control-btn" id="prevBtn">上一页</button>
+    <div class="ppt-indicator" id="indicator">1 / 8</div>
+    <button class="ppt-control-btn" id="nextBtn">下一页</button>
+    <button class="ppt-control-btn" id="tabsBtn">目录</button>
+    <button class="ppt-control-btn" id="presentBtn">纯净演示</button>
+    <button class="ppt-control-btn" id="fullscreenBtn">全屏</button>
+  </div>
+  <script type="application/json" id="pages-data">[{"pageNumber":1,"pageId":"page-1","title":"我的世界 Minecraft","htmlPath":"page-1.html"},{"pageNumber":2,"pageId":"page-2","title":"从独立游戏到全球销量突破 3 亿份","htmlPath":"page-2.html"},{"pageNumber":3,"pageId":"page-3","title":"五种玩法，定义自己的世界","htmlPath":"page-3.html"},{"pageNumber":4,"pageId":"page-4","title":"穿越三大维度，探索世界的边界","htmlPath":"page-4.html"},{"pageNumber":5,"pageId":"page-5","title":"从一把钻石镐，到自动化机器","htmlPath":"page-5.html"},{"pageNumber":6,"pageId":"page-6","title":"从阳光平原到深暗之域","htmlPath":"page-6.html"},{"pageNumber":7,"pageId":"page-7","title":"当玩家成为世界的创造者","htmlPath":"page-7.html"},{"pageNumber":8,"pageId":"page-8","title":"每一块方块，都是想象力的起点","htmlPath":"page-8.html"}]</script>
+  <script type="application/json" id="deck-metadata">{"slideSizeId":"wide-16-9","width":1600,"height":900}</script>
+  <script src="./assets/anime.v4.js"></script>
+  <script src="./assets/index-runtime.js"></script>
+</body>
+</html>

@@ -13,7 +13,7 @@ import {
   uiText,
   validateChangedPages
 } from './generation-utils'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { progressText } from '@shared/progress'
 import path from 'path'
 import fs from 'fs'
@@ -301,7 +301,7 @@ export async function assessPageEdit(
 
 export async function resolveEditContext(
   ctx: GenerationContext,
-  _event: Electron.IpcMainInvokeEvent,
+  _event: import('@server/rpc-bus').RpcInvokeEvent,
   payload: unknown,
   execution?: RuntimeJobExecutionContext
 ): Promise<EditContext> {
@@ -369,6 +369,7 @@ export async function resolveEditContext(
     runId: common.runId,
     styleId: common.styleId,
     styleSkill: common.styleSkill,
+    layoutRules: common.layoutRules,
     layoutRulesPrompt: common.layoutRulesPrompt,
     styleKey: common.styleKey,
     styleName: common.styleName,
@@ -599,6 +600,7 @@ export async function executeEditGeneration(
     temperature: editTemperature,
     styleId: context.styleId,
     styleSkillPrompt: context.styleSkill.prompt,
+    layoutRules: context.layoutRules,
     layoutRulesPrompt: context.layoutRulesPrompt,
     styleKey: context.styleKey,
     styleName: context.styleName,

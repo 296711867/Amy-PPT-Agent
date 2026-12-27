@@ -1,5 +1,11 @@
 /** 会话与文档域 IPC：会话 CRUD/合并/母版/页面操作、HTML 编辑器、模板。 */
-import { getIpc } from "./core"
+import {
+  getIpc,
+  openPreviewUrl,
+  pickBrowserFiles,
+  triggerBrowserDownload,
+  uploadBrowserFile
+} from "./core"
 import type {
   CreateSessionPayload,
   SaveSessionAsNewPayload,
@@ -260,19 +266,44 @@ export const sessionDocIpc = {
     getIpc().invoke('session:delete', sessionId) as Promise<{ success: boolean }>,
   updateSessionTitle: (payload: { sessionId: string; title: string }) =>
     getIpc().invoke('session:updateTitle', payload) as Promise<{ ok: boolean }>,
-  importSessionFile: () =>
-    getIpc().invoke('session:importFile') as Promise<ImportSessionFileResult>,
-  importHtmlFile: () =>
-    getIpc().invoke('html-editor:import') as Promise<HtmlEditorFileImportResult>,
+  importSessionFile: async () => {
+    const picked = await pickBrowserFiles({ accept: '.zip' })
+    if (picked.length === 0) return { success: false, cancelled: true } as ImportSessionFileResult
+    const uploaded = await uploadBrowserFile(picked[0])
+    return (await getIpc().invoke('session:importFile', {
+      filePath: uploaded.path
+    })) as ImportSessionFileResult
+  },
+  importHtmlFile: async () => {
+    const picked = await pickBrowserFiles({ accept: '.html,.htm' })
+    if (picked.length === 0) {
+      return { cancelled: true, reason: 'user-cancelled' } as HtmlEditorFileImportResult
+    }
+    const uploaded = await uploadBrowserFile(picked[0])
+    return (await getIpc().invoke('html-editor:import', {
+      filePath: uploaded.path
+    })) as HtmlEditorFileImportResult
+  },
   listHtmlEditorMedia: (payload: { docId: string; mediaType: 'image' | 'video' }) =>
     getIpc().invoke('html-editor:listMedia', payload) as Promise<{
       assets: Array<{ fileName: string; filePath: string; relativePath: string; url: string }>
     }>,
-  chooseAndImportHtmlMedia: (payload: { docId: string; mediaType: 'image' | 'video' }) =>
-    getIpc().invoke('html-editor:chooseAndImportMedia', payload) as Promise<
+  chooseAndImportHtmlMedia: async (payload: { docId: string; mediaType: 'image' | 'video' }) => {
+    const picked = await pickBrowserFiles({
+      accept:
+        payload.mediaType === 'video'
+          ? 'video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg'
+          : 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg'
+    })
+    if (picked.length === 0) return { cancelled: true as const }
+    const uploaded = await uploadBrowserFile(picked[0])
+    return (await getIpc().invoke('html-editor:chooseAndImportMedia', {
+      ...payload,
+      filePath: uploaded.path
+    })) as
       | { cancelled: true }
       | { cancelled: false; filePath: string; relativePath: string; url: string }
-    >,
+  },
   ensureHtmlAnchor: (payload: {
     html: string
     pageId: string
@@ -299,14 +330,25 @@ export const sessionDocIpc = {
       html: string
       warnings: string[]
     }>,
-  exportHtml: (payload: { html: string; suggestedName?: string }) =>
-    getIpc().invoke('html-editor:export', payload) as Promise<
-      { cancelled: true } | { cancelled: false; path: string }
-    >,
+  exportHtml: async (payload: { html: string; suggestedName?: string }) => {
+    const res = (await getIpc().invoke('html-editor:export', payload)) as
+      | { cancelled: true }
+      | { cancelled: false; path: string; downloadUrl?: string; fileName?: string }
+    if (!res.cancelled && res.downloadUrl) {
+      triggerBrowserDownload(res.downloadUrl, res.fileName)
+    }
+    return res
+  },
   cleanupHtmlEditor: (payload: { docId: string }) =>
     getIpc().invoke('html-editor:cleanup', payload) as Promise<{ ok: boolean }>,
-  openHtmlInBrowser: (payload: { docId: string }) =>
-    getIpc().invoke('html-editor:openInBrowser', payload) as Promise<{ ok: boolean }>,
+  openHtmlInBrowser: async (payload: { docId: string }) => {
+    const res = (await getIpc().invoke('html-editor:openInBrowser', payload)) as {
+      ok: boolean
+      url?: string
+    }
+    if (res?.ok && res.url) openPreviewUrl(res.url)
+    return res
+  },
   revealHtmlFile: (payload: { docId: string }) =>
     getIpc().invoke('html-editor:revealFile', payload) as Promise<{ ok: boolean }>,
   listHtmlVersions: (payload: { docId: string }) =>

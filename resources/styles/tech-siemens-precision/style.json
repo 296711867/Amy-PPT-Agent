@@ -1,0 +1,21 @@
+{
+  "style": "tech-siemens-precision",
+  "name": {
+    "zh": "精密数智 · 工业软件 · 深青电蓝",
+    "en": "Siemens Precision Digital"
+  },
+  "description": "对标 Siemens iX 设计系统：深海蓝灰底与精密青光高对比数据面板，工业数智与系统架构首选",
+  "category": "科技/数字化",
+  "aliases": [
+    "品牌风格",
+    "科技/数字化",
+    "西门子",
+    "精密数智",
+    "工业软件",
+    "物联网",
+    "数字孪生"
+  ],
+  "styleCase": "科技/数字化、工业软件、数字孪生、系统架构",
+  "version": "2.0.0",
+  "source": "builtin"
+}

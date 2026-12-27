@@ -118,17 +118,19 @@ describe('presentation persistence capabilities', () => {
   it('persists advisory-only pages but blocks deterministic quality errors', async () => {
     const projectDir = await createTemporaryDirectory()
     const advisoryPath = path.join(projectDir, 'page-advisory.html')
+    const cards = Array.from(
+      { length: 6 },
+      (_, index) =>
+        `<article class="card rounded-2xl border shadow-sm"><h3 class="text-2xl">Module ${index + 1}</h3><p class="text-lg">Parallel item</p></article>`
+    ).join('')
     const advisory = await persistPageHtmlFromFragment({
-      content:
-        '<section><nav><span class="text-lg">Overview</span></nav><h1 class="text-5xl">Product experience</h1><svg viewBox="0 0 24 24" class="w-full h-[400px]"><path d="M3 17l6-6 4 4 8-8"/></svg></section>',
+      content: `<section class="px-24"><h1 class="text-5xl">Product experience</h1><div>${cards}</div></section>`,
       pageId: 'page-advisory',
       projectDir,
       targetPath: advisoryPath,
       slideSize: requireSlideSizePreset('wide-16-9')
     })
-    expect(advisory.qualityWarnings.map((warning) => warning.code)).toContain(
-      'interactive-ui-controls'
-    )
+    expect(advisory.qualityWarnings.map((warning) => warning.code)).toContain('card-wall-density')
     await expect(fs.promises.readFile(advisoryPath, 'utf-8')).resolves.toContain(
       'Product experience'
     )

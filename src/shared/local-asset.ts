@@ -1,3 +1,3 @@
 export function localAssetUrl(filePath: string): string {
-  return `local-asset://${encodeURIComponent(filePath)}`
+  return `/api/local-asset?path=${encodeURIComponent(filePath)}`
 }

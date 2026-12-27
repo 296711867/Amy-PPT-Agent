@@ -23,6 +23,7 @@ import { useToastStore } from '../store'
 import { ModelSplitButton } from '../components/model/ModelActionButton'
 import { useModelAction } from '../hooks/useModelAction'
 import { ipc } from '@renderer/lib/ipc'
+import { uploadBrowserFiles } from '@renderer/lib/ipc/core'
 import { resolveStyleIdOrStableDefault } from '@renderer/lib/style-selection'
 import { FontSchemeSelector } from '../components/font/FontSchemeSelector'
 import {
@@ -56,7 +57,7 @@ import {
 const MIN_PAGE_COUNT = 1
 const MAX_PAGE_COUNT = 500
 const DEFAULT_PAGE_COUNT = 5
-const MAX_DOCUMENT_SIZE_MB = 10
+const MAX_DOCUMENT_SIZE_MB = 15
 const MAX_DOCUMENT_SIZE_BYTES = MAX_DOCUMENT_SIZE_MB * 1024 * 1024
 const MAX_IMAGE_SIZE_MB = 5
 const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
@@ -389,22 +390,11 @@ export function SessionCreatePage(): ReactElement {
       return
     }
 
-    const payloadFiles = selectedFiles
-      .map((file) => ({
-        path: window.electron?.getPathForFile?.(file) || '',
-        name: file.name
-      }))
-      .filter((file) => file.path)
-
-    if (payloadFiles.length === 0) {
-      setDocumentParseError(t('home.documentPathFailed'))
-      error(t('home.documentPathFailedTitle'))
-      return
-    }
-
     setParsingDocument(true)
     setDocumentParseError(null)
     try {
+      const uploaded = await uploadBrowserFiles(selectedFiles)
+      const payloadFiles = uploaded.map((file) => ({ path: file.path, name: file.name }))
       const result = await ipc.prepareReferenceDocument({ files: payloadFiles })
       const referenceFile = result.files[0]
       setAttachedReferenceFile(referenceFile || null)
@@ -544,21 +534,18 @@ export function SessionCreatePage(): ReactElement {
 
   return (
     <div className="session-create-page mx-auto flex min-h-full w-full max-w-7xl flex-col gap-4 px-5 py-4 sm:px-6">
-      <div className="flex max-w-4xl flex-col items-start gap-1.5 border-b border-border px-1 pb-4">
-        <p className="rounded bg-[var(--ui-action-soft)]/78 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground">
-          {t('home.eyebrow')}
-        </p>
-        <h1 className="organic-serif text-[32px] font-semibold leading-tight text-foreground">
+      <div className="flex max-w-4xl flex-col items-start gap-1.5 border-b border-border/65 px-1 pb-4">
+        <h1 className="organic-serif text-[28px] font-bold leading-tight tracking-[-0.02em] text-foreground sm:text-[32px]">
           {t('home.title')}
         </h1>
-        <p className="text-sm leading-6 text-primary">{t('home.description')}</p>
+        <p className="text-sm leading-6 text-muted-foreground">{t('home.description')}</p>
       </div>
 
       <div>
         <input
           ref={documentInputRef}
           type="file"
-          accept=".md,.txt,.text,.csv,.docx,image/png,image/jpeg,image/webp"
+          accept=".pdf,.md,.txt,.text,.csv,.docx,image/png,image/jpeg,image/webp"
           multiple={false}
           className="hidden"
           onChange={(event) => void handleDocumentFilesSelected(event.target.files)}

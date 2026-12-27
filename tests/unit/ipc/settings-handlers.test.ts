@@ -33,17 +33,20 @@ const settingsHandlersState = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({
-  BrowserWindow: {
-    fromWebContents: vi.fn(),
-    getFocusedWindow: vi.fn()
-  },
-  app: settingsHandlersState.appMock,
-  dialog: settingsHandlersState.dialogMock,
-  ipcMain: settingsHandlersState.ipcMainMock
+vi.mock('@server/env', () => ({
+  getAppVersion: settingsHandlersState.appMock.getVersion,
+  getUserDataRoot: () => '/tmp/amy-ppt-test'
 }))
 
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/files/mounts', () => ({
+  registerAllowedWorkspaceRoot: vi.fn()
+}))
+
+vi.mock('@server/rpc-bus', () => ({
+  rpcBus: settingsHandlersState.ipcMainMock
+}))
+
+vi.mock('@server/logger', () => ({
   default: settingsHandlersState.logMock
 }))
 
@@ -234,7 +237,7 @@ describe('registerSettingsHandlers UI theme settings', () => {
     await expect(getHandler('settings:get')?.()).resolves.toMatchObject({ theme: 'coral' })
   })
 
-  it('persists a valid theme and applies it to the main window', async () => {
+  it('persists a valid theme in settings:save', async () => {
     const setSetting = vi.fn(async () => undefined)
     const { getHandler } = await registerWithDb({ setSetting })
 
@@ -242,10 +245,6 @@ describe('registerSettingsHandlers UI theme settings', () => {
       success: true
     })
     expect(setSetting).toHaveBeenCalledWith('theme', 'pastel')
-    expect(settingsHandlersState.applyWindowThemeMock).toHaveBeenCalledWith(
-      expect.anything(),
-      'pastel'
-    )
   })
 
   it('does not persist arbitrary theme identifiers', async () => {
@@ -255,10 +254,6 @@ describe('registerSettingsHandlers UI theme settings', () => {
     await getHandler('settings:save')?.(undefined, { theme: 'unknown-theme' })
 
     expect(setSetting).toHaveBeenCalledWith('theme', 'coral')
-    expect(settingsHandlersState.applyWindowThemeMock).toHaveBeenCalledWith(
-      expect.anything(),
-      'coral'
-    )
   })
 })
 
@@ -282,7 +277,7 @@ describe('registerSettingsHandlers layout rules settings', () => {
     await expect(getHandler('settings:get')?.()).resolves.toMatchObject({
       layoutRules: {
         enabled: true,
-        schemaVersion: 3,
+        schemaVersion: 4,
         preset: 'keynote',
         maxContentBlocks: 6,
         heroMinPercent: 45,
@@ -311,7 +306,7 @@ describe('registerSettingsHandlers layout rules settings', () => {
         preset: 'consulting',
         maxContentBlocks: 2,
         heroMinPercent: 70,
-        schemaVersion: 3,
+        schemaVersion: 4,
         expertMarkdown: '# Team rule'
       })
     )

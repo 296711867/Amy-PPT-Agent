@@ -16,8 +16,8 @@ const { handlers, recordOperationMock, handleMock } = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({ ipcMain: { handle: handleMock } }))
-vi.mock('electron-log/main.js', () => ({ default: { error: vi.fn(), warn: vi.fn() } }))
+vi.mock('@server/rpc-bus', () => ({ rpcBus: { handle: handleMock } }))
+vi.mock('@server/logger', () => ({ default: { error: vi.fn(), warn: vi.fn() } }))
 vi.mock('../../../src/main/history/git-history-service', () => ({
   GitHistoryService: class {
     recordOperation = recordOperationMock

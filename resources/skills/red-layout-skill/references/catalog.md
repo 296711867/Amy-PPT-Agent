@@ -30,7 +30,7 @@ This catalog describes 1242x1660 Xiaohongshu/red-note structures. It is structur
 ### `cover-hook`
 
 - **Input shape**: title hook, one benefit/claim, optional context.
-- **Structure recipe**: large headline, short subtitle/context, one visual anchor or proof chip.
+- **Structure recipe**: large headline (no decorative micro-subtitle), one visual anchor or proof block.
 - **Budget rule**: hook owns the top/center; support is minimal.
 - **Failure signs**: no immediate stop reason; metadata competes with the hook.
 

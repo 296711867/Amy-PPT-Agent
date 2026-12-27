@@ -1,0 +1,20 @@
+{
+  "style": "creative-gala-gold",
+  "name": {
+    "zh": "年度盛典 · 表彰年会 · 黑金流光",
+    "en": "Annual Gala Gold"
+  },
+  "description": "曜黑丝绒画布配鎏金流光渐变与荣誉数字，仪式感拉满，企业年会、颁奖盛典与里程碑专享",
+  "category": "创意视觉",
+  "aliases": [
+    "创意视觉",
+    "年会",
+    "表彰盛典",
+    "黑金流光",
+    "颁奖",
+    "年度庆典"
+  ],
+  "styleCase": "创意视觉、企业年会、表彰盛典、周年庆典",
+  "version": "2.0.0",
+  "source": "builtin"
+}

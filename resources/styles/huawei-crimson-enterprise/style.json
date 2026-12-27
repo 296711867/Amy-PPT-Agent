@@ -1,0 +1,21 @@
+{
+  "style": "huawei-crimson-enterprise",
+  "name": {
+    "zh": "华为风 · 架构推介 · 绛红灰白",
+    "en": "Enterprise Crimson Matrix"
+  },
+  "description": "冷浅灰底配高辨识度品牌绛红模块导航与精密线性图标矩阵，复杂企业架构图解神器",
+  "category": "科技/数字化",
+  "aliases": [
+    "品牌风格",
+    "热门",
+    "华为",
+    "科技/数字化",
+    "绛红灰白",
+    "企业架构",
+    "解决方案"
+  ],
+  "styleCase": "科技/数字化、解决方案、企业架构、产品推介",
+  "version": "2.0.0",
+  "source": "builtin"
+}

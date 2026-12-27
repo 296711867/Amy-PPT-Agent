@@ -1,9 +1,10 @@
-import { ipcMain, shell } from 'electron'
+import { registerDownloadToken } from '@server/files/mounts'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import fs from 'fs'
 import path from 'path'
 import * as cheerio from 'cheerio'
 import { HumanMessage, SystemMessage } from '@langchain/core/messages'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { resolveModelTimeoutMs } from '@shared/model-timeout'
 import type { SpeechLength, SpeechStyle } from '@shared/speech'
 import type { IpcContext } from '../ipc/context'
@@ -410,8 +411,8 @@ Please generate the speaker script for this slide.`
     const projectDir = await ctx.resolveSessionProjectDir(sessionId)
     const scriptPath = resolveSpeechScriptPath(projectDir)
     await fs.promises.access(scriptPath, fs.constants.R_OK)
-    shell.showItemInFolder(scriptPath)
-    return { success: true, path: scriptPath }
+    const dl = registerDownloadToken(scriptPath, 'speech-script.md')
+    return { success: true, path: scriptPath, downloadUrl: dl.downloadUrl, fileName: dl.fileName }
   })
 
   ipcMain.handle('speech:clearScript', async (_event, payload) => {

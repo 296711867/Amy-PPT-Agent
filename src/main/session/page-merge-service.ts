@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { customAlphabet, nanoid } from 'nanoid'
 import type { IpcContext } from '../ipc/context'
 import type { SourcePageSkeletonRecord } from '../db/records'

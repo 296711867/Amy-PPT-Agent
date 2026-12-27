@@ -1,0 +1,20 @@
+{
+  "style": "business-burgundy-gold",
+  "name": {
+    "zh": "通用商务 · 高管汇报 · 绛红浅金",
+    "en": "Burgundy & Soft Gold"
+  },
+  "description": "温润象牙白与沉稳绛红、哑光浅金交织，庄重典雅而不老气，高管董事会与年度答辩首选",
+  "category": "商务汇报",
+  "aliases": [
+    "商务汇报",
+    "绛红浅金",
+    "酒红",
+    "高管汇报",
+    "董事会",
+    "典雅"
+  ],
+  "styleCase": "商务汇报、高管汇报、企业年报、品牌战略",
+  "version": "2.0.0",
+  "source": "builtin"
+}

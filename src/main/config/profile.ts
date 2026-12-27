@@ -18,16 +18,15 @@
 
 import fs from 'fs'
 import path from 'path'
-import { app } from 'electron'
-import { is } from '@electron-toolkit/utils'
-import log from 'electron-log/main.js'
+import { getUserDataRoot, isDevMode } from '@server/env'
+import log from '@server/logger'
 
 export interface AmyPptProfile {
   /** 功能开关，覆盖 DB settings。 */
   features?: Record<string, string>
   /** 生成配置，覆盖 page_concurrency 等。 */
   generation?: {
-    page_concurrency?: 'auto' | 'serial' | 'parallel'
+    page_concurrency?: 'auto' | 'serial' | 'parallel' | 'turbo'
     image_policy?: 'placeholder' | 'ai'
   }
   /** 直接注入 DB settings 的键值对（最低优先级）。 */
@@ -37,7 +36,7 @@ export interface AmyPptProfile {
 const PROFILE_FILENAME = 'profile.yaml'
 
 export function resolveProfilePath(): string {
-  return path.join(app.getPath('userData'), is.dev ? 'profile-dev.yaml' : PROFILE_FILENAME)
+  return path.join(getUserDataRoot(), isDevMode() ? 'profile-dev.yaml' : PROFILE_FILENAME)
 }
 
 /** 简易 YAML 解析（只支持两层级 key: value，不引入 js-yaml 依赖）。 */
@@ -70,7 +69,7 @@ function parseSimpleYaml(content: string): AmyPptProfile {
       } else if (currentSection === 'generation' && profile.generation) {
         if (key === 'page_concurrency') {
           profile.generation.page_concurrency =
-            value === 'serial' || value === 'parallel' ? value : 'auto'
+            value === 'serial' || value === 'parallel' || value === 'turbo' ? value : 'auto'
         } else if (key === 'image_policy') {
           profile.generation.image_policy = value === 'ai' ? 'ai' : 'placeholder'
         }

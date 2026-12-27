@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('electron', () => ({ BrowserWindow: {}, safeStorage: {} }))
-vi.mock('@electron-toolkit/utils', () => ({ is: {} }))
-vi.mock('electron-log/main.js', () => ({ default: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }))
+vi.mock('@server/logger', () => ({ default: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }))
 
 import {
   createIpcContext,
@@ -69,14 +67,6 @@ describe('getDeckProgressStageBounds', () => {
     const events: Array<{ type: string; domain: string; jobId: string }> = []
     eventBus.subscribe({}, (event) => events.push(event))
     const context = createIpcContext(
-      {
-        isDestroyed: () => false,
-        isMinimized: () => false,
-        isVisible: () => true,
-        restore: vi.fn(),
-        show: vi.fn(),
-        focus: vi.fn()
-      } as never,
       {} as never,
       {} as never,
       eventBus

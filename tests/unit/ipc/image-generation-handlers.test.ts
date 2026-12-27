@@ -20,8 +20,8 @@ const state = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({ ipcMain: state.ipcMain }))
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/rpc-bus', () => ({ rpcBus: state.ipcMain }))
+vi.mock('@server/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }))
 vi.mock('../../../src/main/agent-runtime/provider/image', () => ({

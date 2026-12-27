@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import * as cheerio from 'cheerio'
+import { getResourcesRoot } from '@server/env'
 
 /**
  * 图标库注册表：加载 lucide 全集（resources/icons/lucide-icons.json），
@@ -17,10 +18,21 @@ interface IconLibraryData {
   icons: Record<string, string>
 }
 
+interface BrandIconLibraryData {
+  viewBox: string
+  rootAttrs: string
+  count: number
+  labels?: Record<string, string>
+  icons: Record<string, string>
+}
+
 interface IconLibraryCache {
   data: IconLibraryData
+  brandData: BrandIconLibraryData | null
   idSet: Set<string>
+  brandIdSet: Set<string>
   ids: string[]
+  labelsById: Map<string, string>
 }
 
 /** 精选高频图标（id + 中文标签·场景）。供 searchIcons 标签匹配与 prompt 注入共用。 */
@@ -243,26 +255,90 @@ const validateIconLibraryData = (data: IconLibraryData): void => {
 }
 
 function resolveIconsJsonPath(): string {
-  // dev/test 下 cwd 有 resources/；打包后落在 app.asar.unpacked。用 existsSync 兜底，兼容非 electron 环境。
-  const devPath = path.join(process.cwd(), 'resources', 'icons', 'lucide-icons.json')
-  if (fs.existsSync(devPath)) return devPath
-  return path.join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'icons', 'lucide-icons.json')
+  return path.join(getResourcesRoot(), 'icons', 'lucide-icons.json')
 }
 
-/** 加载并缓存图标库 JSON。dev/test 下读 process.cwd()/resources，打包后读 app.asar.unpacked。 */
+function resolveBrandIconsJsonPath(): string {
+  return path.join(getResourcesRoot(), 'icons', 'brand-icons.json')
+}
+
+const validateBrandIconLibraryData = (data: BrandIconLibraryData): void => {
+  if (data.viewBox !== '0 0 24 24' || data.rootAttrs !== 'fill="currentColor"') {
+    throw new Error('Brand icon library has unsupported viewBox or rootAttrs')
+  }
+  const entries = Object.entries(data.icons || {})
+  if (!Number.isInteger(data.count) || data.count !== entries.length) {
+    throw new Error(`Brand icon library count mismatch: declared ${data.count}, loaded ${entries.length}`)
+  }
+  for (const [id, inner] of entries) {
+    if (!/^brand-[a-z0-9-]+$/.test(id) || typeof inner !== 'string') {
+      throw new Error(`Brand icon entry "${id}" has invalid id`)
+    }
+    if (!/^<path d="[0-9eE.+\-,\sMmLlHhVvCcSsQqTtAaZz]+"\/>$/.test(inner.trim())) {
+      throw new Error(`Brand icon entry "${id}" contains disallowed SVG geometry`)
+    }
+  }
+}
+
+/** 加载并缓存图标库 JSON（Lucide 全集 + 精选开源品牌矢量标）。 */
 export function loadIconLibrary(): IconLibraryData {
   if (cache) return cache.data
   const raw = fs.readFileSync(resolveIconsJsonPath(), 'utf-8')
   const data = JSON.parse(raw) as IconLibraryData
   validateIconLibraryData(data)
-  const ids = Object.keys(data.icons)
-  cache = { data, idSet: new Set(ids), ids }
+
+  let brandData: BrandIconLibraryData | null = null
+  const brandPath = resolveBrandIconsJsonPath()
+  if (fs.existsSync(brandPath)) {
+    try {
+      const parsedBrand = JSON.parse(fs.readFileSync(brandPath, 'utf-8')) as BrandIconLibraryData
+      validateBrandIconLibraryData(parsedBrand)
+      brandData = parsedBrand
+    } catch {
+      brandData = null
+    }
+  }
+
+  const lucideIds = Object.keys(data.icons)
+  const brandIds = brandData ? Object.keys(brandData.icons) : []
+  const allIds = [...lucideIds, ...brandIds]
+  const labelsById = new Map<string, string>(POPULAR_BY_ID)
+  if (brandData?.labels) {
+    for (const [id, label] of Object.entries(brandData.labels)) {
+      labelsById.set(id, label)
+    }
+  }
+  cache = {
+    data,
+    brandData,
+    idSet: new Set(allIds),
+    brandIdSet: new Set(brandIds),
+    ids: allIds,
+    labelsById
+  }
   return data
 }
 
 /** 已知 id 返回 inner markup（可直接塞进 <svg>），未知返回 null。 */
 export function getIconInner(id: string): string | null {
-  return loadIconLibrary().icons[id] ?? null
+  loadIconLibrary()
+  if (!cache) return null
+  return cache.data.icons[id] ?? cache.brandData?.icons[id] ?? null
+}
+
+/** 判断是否为 fill 型品牌矢量标（与描边型 Lucide 图标区分根属性）。 */
+export function isBrandIconId(id: string): boolean {
+  loadIconLibrary()
+  return cache ? cache.brandIdSet.has(id) : false
+}
+
+/** 按图标类别返回安全的 <svg> 根属性字符串。 */
+export function getIconRootAttrs(id: string): string {
+  loadIconLibrary()
+  if (cache?.brandIdSet.has(id) && cache.brandData) {
+    return cache.brandData.rootAttrs
+  }
+  return loadIconLibrary().strokeAttrs
 }
 
 /** id 是否在全集里（供 unknown-icon-id 校验用）。 */
@@ -296,14 +372,25 @@ export function getIconCount(): number {
   return loadIconLibrary().count
 }
 
-/** 精选高频图标的中文标签，未知 id 返回 undefined。 */
+export function getBrandIconCount(): number {
+  loadIconLibrary()
+  return cache ? cache.brandIdSet.size : 0
+}
+
+export function getTotalIconCount(): number {
+  loadIconLibrary()
+  return cache ? cache.ids.length : 0
+}
+
+/** 精选高频图标与品牌标的中文标签，未知 id 返回 undefined。 */
 export function getPopularLabel(id: string): string | undefined {
-  return POPULAR_BY_ID.get(id)
+  loadIconLibrary()
+  return cache?.labelsById.get(id) ?? POPULAR_BY_ID.get(id)
 }
 
 /**
  * 按关键词模糊匹配图标 id。同时匹配英文 id 子串与精选中文标签，
- * 让 LLM 传"增长"/"箭头"/"用户"也能命中 trending-up、arrow 系列、user 系列。
+ * 让 LLM 传"增长"/"箭头"/"用户"/"GitHub"/"Python"也能命中。
  */
 export function searchIcons(
   query: string,
@@ -321,13 +408,13 @@ export function searchIcons(
     const lower = id.toLowerCase()
     let score = 0
     for (const term of terms) {
-      if (lower === term) score += 100
-      else if (lower.startsWith(term)) score += 50
+      if (lower === term || lower === `brand-${term}`) score += 100
+      else if (lower.startsWith(term) || lower.startsWith(`brand-${term}`)) score += 50
       else if (lower.includes(term)) score += 20
     }
-    const label = POPULAR_BY_ID.get(id)
+    const label = cache.labelsById.get(id)
     if (label) {
-      score += 10 // 高频精选略加分，让常用图标在同类前缀中排前（如 arrow-right 优先于 arrow-big-*）
+      score += 10
       for (const term of terms) {
         if (label.toLowerCase().includes(term)) score += 30
       }
@@ -337,6 +424,6 @@ export function searchIcons(
   scored.sort((a, b) => b.score - a.score)
   return scored.slice(0, limit).map((item) => ({
     id: item.id,
-    label: POPULAR_BY_ID.get(item.id)
+    label: cache?.labelsById.get(item.id)
   }))
 }

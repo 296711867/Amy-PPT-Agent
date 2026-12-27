@@ -9,8 +9,8 @@ const state = vi.hoisted(() => ({
   setPageOverride: vi.fn()
 }))
 
-vi.mock('electron', () => ({
-  ipcMain: {
+vi.mock('@server/rpc-bus', () => ({
+  rpcBus: {
     handle: (name: string, handler: (...args: unknown[]) => unknown) =>
       state.handlers.set(name, handler)
   }

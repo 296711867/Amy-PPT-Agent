@@ -1,8 +1,13 @@
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
-import { pathToFileURL } from 'url'
-import { app, BrowserWindow } from 'electron'
-import log from 'electron-log/main.js'
+import pLimit from 'p-limit'
+import log from '@server/logger'
+import {
+  navigatePageToSlideFile,
+  withRenderPage
+} from '@server/renderer/chromium'
+import { resolveCanvasFontFloors } from '@shared/layout-rules'
 import type { SlideSizePreset } from '@shared/slide-size'
 import type { QualityViolation } from './page-quality-validator'
 
@@ -19,12 +24,18 @@ export type RenderedTextSnapshot = {
   text: string
   rect: RenderedRect
   clipped: boolean
+  effectiveFontSize?: number
+  isHeading?: boolean
 }
 
 export type RenderedPageSnapshot = {
   scale: number
   canvas: RenderedRect
   texts: RenderedTextSnapshot[]
+  brokenImages?: string[]
+  outsideBoxes?: Array<{ tag: string; text: string; rect: RenderedRect }>
+  occludedSvgTexts?: Array<{ text: string; occluderTag: string }>
+  fitOverflow?: string
   metrics?: RenderedPageMetrics
 }
 
@@ -166,6 +177,69 @@ export function classifyRenderedPageSnapshot(snapshot: RenderedPageSnapshot): Qu
     })
   }
 
+  const { bodyFloorPx } = resolveCanvasFontFloors(
+    snapshot.canvas.height > 0 ? snapshot.canvas.height : 900,
+    true
+  )
+  const effectiveBodyFloor = bodyFloorPx - 1
+  const subFloorTexts = snapshot.texts.filter(
+    (entry) =>
+      typeof entry.effectiveFontSize === 'number' &&
+      Number.isFinite(entry.effectiveFontSize) &&
+      entry.effectiveFontSize > 0 &&
+      entry.effectiveFontSize < effectiveBodyFloor
+  )
+  if (subFloorTexts.length > 0) {
+    violations.push({
+      code: 'render-font-below-floor',
+      severity: 'error',
+      detail: `渲染后仍有 ${subFloorTexts.length} 处文字实际字号低于 ${bodyFloorPx}px 下限（最小 ${Math.min(...subFloorTexts.map((t) => t.effectiveFontSize || 99)).toFixed(1)}px）：${subFloorTexts
+        .slice(0, 3)
+        .map((entry) => `“${summarizeText(entry.text)}”`)
+        .join('、')}`,
+      fix: '提高字号并精简文案，不要通过缩小字号、CSS transform 缩放或辅助小字塞入文字'
+    })
+  }
+
+  // Borrowed from ppt-master Visual Review Rubric H8: catch broken/empty rendered images mechanically
+  const brokenImages = Array.isArray(snapshot.brokenImages) ? snapshot.brokenImages : []
+  if (brokenImages.length > 0) {
+    violations.push({
+      code: 'render-image-broken',
+      severity: 'error',
+      detail: `页面存在 ${brokenImages.length} 张图片加载失败或尺寸为 0：${brokenImages.slice(0, 3).join('、')}`,
+      fix: '检查图片相对路径是否存在于 ./images/，若无可用图片请替换为规范的 data-role="image-placeholder" 或内置矢量 SVG'
+    })
+  }
+
+  // Catch card/panel box edges pushed past the slide canvas (e.g. w-full + ml-[13%]) even when inner text stays inside
+  const outsideBoxes = Array.isArray(snapshot.outsideBoxes) ? snapshot.outsideBoxes : []
+  if (outsideBoxes.length > 0) {
+    violations.push({
+      code: 'render-box-outside-canvas',
+      severity: 'error',
+      detail: `${outsideBoxes.length} 个卡片或内容容器边框越出画布边界：${outsideBoxes
+        .slice(0, 3)
+        .map((entry) => `“${summarizeText(entry.text || entry.tag)}”`)
+        .join('、')}`,
+      fix: '禁止对 w-full 容器再叠加 ml-* 左偏移，改用 w-[calc(100%-...)]、max-w-full 或 flex/grid 分配空间，确保卡片四边完整落在安全区内'
+    })
+  }
+
+  // Catch opaque SVG shapes painted on top of earlier SVG <text> nodes in painter's order
+  const occludedSvgTexts = Array.isArray(snapshot.occludedSvgTexts) ? snapshot.occludedSvgTexts : []
+  if (occludedSvgTexts.length > 0) {
+    violations.push({
+      code: 'render-svg-text-occluded',
+      severity: 'error',
+      detail: `SVG 图示内有 ${occludedSvgTexts.length} 处文字被后绘制的不透明图形遮挡：${occludedSvgTexts
+        .slice(0, 3)
+        .map((entry) => `“${summarizeText(entry.text)}”`)
+        .join('、')}`,
+      fix: '检查 SVG 节点坐标与绘制顺序，确保不同层/侧栏 <rect> 的 x/y/width/height 互不重叠，背景形状先画、文字最后画'
+    })
+  }
+
   return violations
 }
 
@@ -242,6 +316,9 @@ const COLLECT_RENDERED_PAGE_SNAPSHOT_SCRIPT = `
         if (!groups.has(parent)) groups.set(parent, 'g' + groupCursor++);
         const range = document.createRange();
         range.selectNodeContents(node);
+        const rawFontSize = Number.parseFloat(style.fontSize || '0');
+        const effectiveFontSize = Number.isFinite(rawFontSize) ? Number((rawFontSize * scale).toFixed(2)) : undefined;
+        const isHeadingNode = Boolean(parent.closest('[data-role="title"],[data-block-id="title"],h1,h2,h3,h4,h5,h6'));
         Array.from(range.getClientRects()).forEach((rect, rectIndex) => {
           if (rect.width < 1 || rect.height < 1 || texts.length >= 240) return;
           texts.push({
@@ -249,16 +326,15 @@ const COLLECT_RENDERED_PAGE_SNAPSHOT_SCRIPT = `
             groupId: groups.get(parent),
             text,
             rect: rectOf(rect),
-            clipped: clipsRange(rect, parent)
+            clipped: clipsRange(rect, parent),
+            effectiveFontSize,
+            isHeading: isHeadingNode
           });
         });
         const weight = Math.max(1, text.replace(/\\s+/g, '').length);
-        const isAuxiliary = Boolean(parent.closest('footer,small,figcaption,[data-ppt-text-role="auxiliary"],[data-role="footer"],[data-role="footnote"],[data-role="source"],[data-role="annotation"],[data-role="page-number"]'));
-        const isTitle = Boolean(parent.closest('[data-role="title"],[data-block-id="title"],h1,h2,h3,h4,h5,h6'));
-        if (!isAuxiliary) {
-          layoutTextRects.push(...Array.from(range.getClientRects()).map(rectOf));
-        }
-        if (!isAuxiliary && !isTitle) {
+        const isTitle = isHeadingNode;
+        layoutTextRects.push(...Array.from(range.getClientRects()).map(rectOf));
+        if (!isTitle) {
           bodyFontWeights.set(style.fontFamily, (bodyFontWeights.get(style.fontFamily) || 0) + weight);
         }
         colorWeights.set(style.color, (colorWeights.get(style.color) || 0) + weight);
@@ -340,69 +416,97 @@ const COLLECT_RENDERED_PAGE_SNAPSHOT_SCRIPT = `
     layoutSignature: signatureParts.join('|') || 'text-only'
   };
 
+  const brokenImages = Array.from(root.querySelectorAll('img'))
+    .filter((img) => {
+      const style = getComputedStyle(img);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity || 1) <= 0.02) {
+        return false;
+      }
+      return img.complete && img.naturalWidth === 0;
+    })
+    .map((img) => img.getAttribute('src') || img.getAttribute('alt') || '<img without src>')
+    .slice(0, 8);
+
+  const outsideBoxes = [];
+  const boxEdgeTolerance = 8;
+  for (const element of visibleElements) {
+    if (outsideBoxes.length >= 6) break;
+    if (element === root || element.closest('svg') || element.matches('html,body,.ppt-page-fit-scope,.ppt-page-content,[data-page-scaffold="1"],main[data-role="content"]')) continue;
+    const style = getComputedStyle(element);
+    // Skip absolute/fixed decorative orbs/stripes (no inner text); check real content boxes & cards
+    const isDecorOnly = (style.position === 'absolute' || style.position === 'fixed') && !(element.textContent || '').trim();
+    if (isDecorOnly) continue;
+    const hasVisualBox =
+      (style.borderWidth && parseFloat(style.borderWidth) >= 0.5 && style.borderStyle !== 'none') ||
+      (style.backgroundColor && !/rgba?\\(0, 0, 0, 0\\)|transparent/.test(style.backgroundColor));
+    if (!hasVisualBox) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 40 || rect.height < 24) continue;
+    if (
+      rect.right > rootRect.right + boxEdgeTolerance ||
+      rect.bottom > rootRect.bottom + boxEdgeTolerance ||
+      rect.left < rootRect.left - boxEdgeTolerance ||
+      rect.top < rootRect.top - boxEdgeTolerance
+    ) {
+      outsideBoxes.push({
+        tag: element.tagName.toLowerCase(),
+        text: String(element.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40),
+        rect: rectOf(rect)
+      });
+    }
+  }
+
+  const occludedSvgTexts = [];
+  for (const svg of Array.from(root.querySelectorAll('svg'))) {
+    if (occludedSvgTexts.length >= 6) break;
+    const svgRect = svg.getBoundingClientRect();
+    if (svgRect.width < 120 || svgRect.height < 80) continue;
+    const nodes = Array.from(svg.querySelectorAll('text, rect, circle, ellipse, polygon'));
+    for (let i = 0; i < nodes.length && occludedSvgTexts.length < 6; i += 1) {
+      const node = nodes[i];
+      if (node.tagName.toLowerCase() !== 'text') continue;
+      const text = String(node.textContent || '').replace(/\\s+/g, ' ').trim();
+      if (!text) continue;
+      const tRect = node.getBoundingClientRect();
+      if (tRect.width < 4 || tRect.height < 4) continue;
+      const tArea = tRect.width * tRect.height;
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const shape = nodes[j];
+        const sTag = shape.tagName.toLowerCase();
+        if (sTag === 'text') continue;
+        const sStyle = getComputedStyle(shape);
+        const fill = (sStyle.fill || shape.getAttribute('fill') || '').trim().toLowerCase();
+        const opacity = Number(sStyle.opacity || 1) * Number(sStyle.fillOpacity || 1);
+        if (!fill || fill === 'none' || fill === 'transparent' || /rgba\\([^)]*,\\s*0\\s*\\)/.test(fill) || opacity < 0.2) continue;
+        const sRect = shape.getBoundingClientRect();
+        const ox = Math.max(0, Math.min(tRect.right, sRect.right) - Math.max(tRect.left, sRect.left));
+        const oy = Math.max(0, Math.min(tRect.bottom, sRect.bottom) - Math.max(tRect.top, sRect.top));
+        if (ox >= 4 && oy >= 4 && (ox * oy) / tArea >= 0.2) {
+          occludedSvgTexts.push({ text: text.slice(0, 40), occluderTag: sTag });
+          break;
+        }
+      }
+    }
+  }
+
   return {
     scale: Number(scale.toFixed(4)),
     canvas: rectOf(rootRect),
     texts,
+    brokenImages,
+    outsideBoxes,
+    occludedSvgTexts,
+    fitOverflow: root.dataset.pptFitOverflow || '',
     metrics
   };
 })()
 `
 
-let validationWindow: BrowserWindow | null = null
-let validationQueue: Promise<void> = Promise.resolve()
-
-const destroyValidationWindow = (): void => {
-  const window = validationWindow
-  validationWindow = null
-  if (!window || window.isDestroyed()) return
-  try {
-    window.webContents.stop()
-  } catch {
-    // Renderer may already be tearing down.
-  }
-  window.destroy()
-}
-
-/** 中断当前页面加载并回到空白页，保留暖窗口给下一次校验复用。 */
-const resetValidationWindowLoad = (window: BrowserWindow): void => {
-  if (window.isDestroyed()) return
-  try {
-    window.webContents.stop()
-  } catch {
-    // Renderer may already be tearing down.
-  }
-}
-
-const ensureValidationWindow = (slideSize: SlideSizePreset): BrowserWindow => {
-  if (validationWindow && !validationWindow.isDestroyed()) {
-    validationWindow.setContentSize(slideSize.width, slideSize.height)
-    return validationWindow
-  }
-  if (!app.isReady()) throw new Error('Electron app is not ready')
-  const window = new BrowserWindow({
-    show: false,
-    skipTaskbar: true,
-    paintWhenInitiallyHidden: false,
-    width: slideSize.width,
-    height: slideSize.height,
-    backgroundColor: '#ffffff',
-    webPreferences: {
-      contextIsolation: true,
-      sandbox: false,
-      nodeIntegration: false,
-      backgroundThrottling: false,
-      offscreen: false
-    }
-  })
-  window.webContents.setZoomFactor(1)
-  window.setContentSize(slideSize.width, slideSize.height)
-  window.once('closed', () => {
-    if (validationWindow === window) validationWindow = null
-  })
-  validationWindow = window
-  return window
-}
+const VALIDATION_CONCURRENCY = Math.max(2, Math.min(4, Math.floor((os.cpus().length || 4) / 2)))
+const validationLimit = pLimit(VALIDATION_CONCURRENCY)
+const RENDER_TIMEOUT_WINDOW_MS = 60_000
+const RENDER_TIMEOUT_BREAKER_THRESHOLD = 3
+let recentRenderTimeoutTimestamps: number[] = []
 
 const withTimeout = async <T>(promise: Promise<T>, timeoutMs: number): Promise<T> =>
   new Promise<T>((resolve, reject) => {
@@ -429,7 +533,9 @@ const WAIT_FOR_RENDERED_PAGE_READY_SCRIPT = `
   const expectsMaster = search.get('_pptMasterExpected') === '1';
   if (expectsMaster) {
     if (!master) throw new Error('母版样式表链接缺失');
-    if (!(master.dataset.pptMasterRenderReady === '1' && master.sheet)) {
+    if (master.sheet) {
+      master.dataset.pptMasterRenderReady = '1';
+    } else if (!(master.dataset.pptMasterRenderReady === '1' && master.sheet)) {
       const masterUrl = new URL(master.href, window.location.href);
       masterUrl.searchParams.set('_pptMasterRender', String(Date.now()));
       master.href = masterUrl.toString();
@@ -486,33 +592,42 @@ const inspectRenderedPageOnce = async (args: {
   slideSize: SlideSizePreset
 }): Promise<{ available: true; snapshot: RenderedPageSnapshot }> => {
   if (!fs.existsSync(args.targetPath)) throw new Error('page file is missing after write')
-  const window = ensureValidationWindow(args.slideSize)
-  const pageUrl = new URL(pathToFileURL(args.targetPath).toString())
-  pageUrl.searchParams.set('pageId', args.pageId)
-  pageUrl.searchParams.set('_ts', String(Date.now()))
-  pageUrl.searchParams.set(
-    '_pptMasterExpected',
-    fs.existsSync(path.join(path.dirname(args.targetPath), 'master', 'master.css')) ? '1' : '0'
+  return withRenderPage(
+    {
+      width: args.slideSize.width,
+      height: args.slideSize.height,
+      timeoutMs: VALIDATION_TIMEOUT_MS,
+      contextKey: path.dirname(args.targetPath)
+    },
+    async (page) => {
+      await withTimeout(
+        navigatePageToSlideFile(page, args.targetPath, {
+          timeoutMs: PAGE_LOAD_TIMEOUT_MS,
+          queryParams: {
+            pageId: args.pageId,
+            _ts: String(Date.now()),
+            _pptMasterExpected: fs.existsSync(
+              path.join(path.dirname(args.targetPath), 'master', 'master.css')
+            )
+              ? '1'
+              : '0',
+            _pptMasterElementsExpected: fs.existsSync(
+              path.join(path.dirname(args.targetPath), 'master', 'master.html')
+            )
+              ? '1'
+              : '0'
+          }
+        }),
+        PAGE_LOAD_TIMEOUT_MS
+      )
+      await withTimeout(page.evaluate(WAIT_FOR_RENDERED_PAGE_READY_SCRIPT), VALIDATION_TIMEOUT_MS)
+      const snapshot = await withTimeout(
+        page.evaluate(COLLECT_RENDERED_PAGE_SNAPSHOT_SCRIPT),
+        VALIDATION_TIMEOUT_MS
+      )
+      return { available: true as const, snapshot: snapshot as RenderedPageSnapshot }
+    }
   )
-  pageUrl.searchParams.set(
-    '_pptMasterElementsExpected',
-    fs.existsSync(path.join(path.dirname(args.targetPath), 'master', 'master.html')) ? '1' : '0'
-  )
-  await withTimeout(window.loadURL(pageUrl.toString()), PAGE_LOAD_TIMEOUT_MS).catch((error) => {
-    // 卡住的加载会让 did-finish-load 永远不来；主动 stop 中断加载再抛出，
-    // 让上层用同一个暖窗口重试，而不是把冷启动成本摊到后续每一页。
-    resetValidationWindowLoad(window)
-    throw error
-  })
-  await withTimeout(
-    window.webContents.executeJavaScript(WAIT_FOR_RENDERED_PAGE_READY_SCRIPT, true),
-    VALIDATION_TIMEOUT_MS
-  )
-  const snapshot = await withTimeout(
-    window.webContents.executeJavaScript(COLLECT_RENDERED_PAGE_SNAPSHOT_SCRIPT, true),
-    VALIDATION_TIMEOUT_MS
-  )
-  return { available: true, snapshot: snapshot as RenderedPageSnapshot }
 }
 
 const reportValidationUnavailable = (args: {
@@ -527,8 +642,6 @@ const reportValidationUnavailable = (args: {
     targetPath: args.targetPath,
     unavailableReason
   })
-  // 不销毁窗口：脚本级失败（如 render-root-missing）不会污染渲染进程，
-  // 保留暖窗口让下一页免付冷启动；只有超时才由上层决定销毁重建。
   return { available: false, unavailableReason }
 }
 
@@ -544,24 +657,14 @@ const inspectRenderedPage = async (args: {
     try {
       return await inspectRenderedPageOnce(args)
     } catch (error) {
-      // 超时大概率是环境问题（冷启动窗口/字体/GPU）：stop 当前加载、保留暖窗口重试一次；
-      // 非超时错误（文件缺失、脚本异常）重试没有意义。
       const timedOut = isRenderValidationTimeout(error) && attempt < VALIDATION_TIMEOUT_ATTEMPTS
       if (timedOut) {
-        resetValidationWindowLoad(
-          ensureValidationWindow(args.slideSize)
-        )
         log.warn('[deepagent] rendered page validation timed out, retrying once', {
           pageId: args.pageId,
           targetPath: args.targetPath,
           attempt
         })
         continue
-      }
-      if (isRenderValidationTimeout(error)) {
-        // 最终仍超时：销毁窗口避免半加载状态串页，但按基础设施不可用上报，
-        // 不应让整副 deck 被判失败（deck-render-gate 会把 timeout 归为非阻断）。
-        destroyValidationWindow()
       }
       return reportValidationUnavailable({ ...args, error })
     }
@@ -578,8 +681,9 @@ export function inspectRenderedPresentationPage(args: {
   targetPath: string
   slideSize: SlideSizePreset
 }): Promise<RenderedPageInspectionResult> {
-  const run = validationQueue.then(async () => {
-    if (Date.now() < renderTimeoutCooldownUntil) {
+  return validationLimit(async () => {
+    const now = Date.now()
+    if (now < renderTimeoutCooldownUntil) {
       const unavailableReason = `render validation cooldown after ${renderTimeoutCooldownReason}`
       log.warn('[deepagent] rendered page validation skipped during timeout cooldown', {
         pageId: args.pageId,
@@ -591,23 +695,30 @@ export function inspectRenderedPresentationPage(args: {
     }
 
     const result = await inspectRenderedPage(args)
+    const finishedAt = Date.now()
     if (!result.available && result.unavailableReason.includes('render validation timeout')) {
-      renderTimeoutCooldownUntil = Date.now() + RENDER_TIMEOUT_COOLDOWN_MS
-      renderTimeoutCooldownReason = result.unavailableReason
+      recentRenderTimeoutTimestamps = recentRenderTimeoutTimestamps.filter(
+        (ts) => finishedAt - ts <= RENDER_TIMEOUT_WINDOW_MS
+      )
+      recentRenderTimeoutTimestamps.push(finishedAt)
+      if (recentRenderTimeoutTimestamps.length >= RENDER_TIMEOUT_BREAKER_THRESHOLD) {
+        renderTimeoutCooldownUntil = finishedAt + RENDER_TIMEOUT_COOLDOWN_MS
+        renderTimeoutCooldownReason = result.unavailableReason
+      }
     } else if (result.available) {
-      renderTimeoutCooldownUntil = 0
-      renderTimeoutCooldownReason = ''
+      recentRenderTimeoutTimestamps = recentRenderTimeoutTimestamps.filter(
+        (ts) => finishedAt - ts <= RENDER_TIMEOUT_WINDOW_MS
+      )
+      if (recentRenderTimeoutTimestamps.length === 0) {
+        renderTimeoutCooldownUntil = 0
+        renderTimeoutCooldownReason = ''
+      }
     }
     return result
   })
-  validationQueue = run.then(
-    () => undefined,
-    () => undefined
-  )
-  return run
 }
 
-/** Serialize all generated pages through one hidden Chromium renderer. */
+/** Validate generated pages with bounded multi-tab Chromium concurrency. */
 export function validateRenderedPresentationPage(args: {
   pageId: string
   targetPath: string

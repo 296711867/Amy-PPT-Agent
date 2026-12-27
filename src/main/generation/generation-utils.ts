@@ -290,6 +290,11 @@ export async function generatePagesWithRetry(
     )
   }
   if (firstResult.failedPages.length === 0) return firstResult
+  // single-page-generator already ran bounded heterogeneous empty-turn recovery
+  // (disabled -> omit -> direct-HTML rescue). Do not double the empty-turn retry loop.
+  if (firstResult.failedPages.every((p) => /连续返回空回合|empty turn/i.test(p.reason))) {
+    throw new Error(firstResult.failedPages.map((p) => `${p.pageId}: ${p.reason}`).join('; '))
+  }
 
   emitChunk({
     type: 'llm_status',

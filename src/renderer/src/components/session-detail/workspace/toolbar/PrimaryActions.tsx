@@ -21,7 +21,7 @@ export function PrimaryActions({
   const actions = useSessionDetailRuntimeStore((state) => state.workspaceRibbonActions)
 
   return (
-    <div className="flex shrink-0 items-center gap-1 rounded-[0.95rem] bg-[var(--ui-workspace-surface-muted)]/60 px-1 py-0.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.32)]">
+    <div className="flex shrink-0 items-center gap-1 rounded-full border border-border/65 bg-[var(--ui-workspace-surface-muted)]/55 px-1 py-0.5">
       <Tooltip>
         <TooltipTrigger asChild>
           <button

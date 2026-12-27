@@ -5,7 +5,7 @@ import { runVisualDeckReview } from './visual-review'
 import { progressText } from '@shared/progress'
 import path from 'path'
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { type LayoutIntent } from '@shared/layout-intent'
 import { isPlaceholderPageHtml, validatePersistedPageHtml } from '../presentation/html/html-utils'
 import { buildProjectIndexHtml, type DeckPageFile } from '../session/template-builder'
@@ -58,7 +58,7 @@ const pageSlugId = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10)
 
 export async function resolveDeckContext(
   ctx: GenerationContext,
-  _event: Electron.IpcMainInvokeEvent,
+  _event: import('@server/rpc-bus').RpcInvokeEvent,
   payload: unknown,
   execution?: RuntimeJobExecutionContext
 ): Promise<DeckContext> {
@@ -107,7 +107,9 @@ export async function resolveDeckContext(
     runId: common.runId,
     styleId: common.styleId,
     styleSkill: common.styleSkill,
+    layoutRules: common.layoutRules,
     layoutRulesPrompt: common.layoutRulesPrompt,
+    layoutRulesPlanningDigest: common.layoutRulesPlanningDigest,
     styleKey: common.styleKey,
     styleName: common.styleName,
     styleVersion: common.styleVersion,
@@ -298,6 +300,7 @@ export async function executeDeckGeneration(
           sourceDocumentPaths: context.sourceDocumentPaths,
           visualElementPreferences: context.visualElementPreferences,
           imagePolicy: context.imagePolicy,
+          layoutRulesDigest: context.layoutRulesPlanningDigest,
           emit: (chunk) => emitDeckChunk(chunk),
           runId: context.runId,
           signal: context.abortSignal
@@ -348,6 +351,7 @@ export async function executeDeckGeneration(
     temperature: DESIGN_CONTRACT_TEMPERATURE,
     styleId: context.styleId,
     styleSkillPrompt: context.styleSkill.prompt,
+    layoutRules: context.layoutRules,
     layoutRulesPrompt: context.layoutRulesPrompt,
     styleKey: context.styleKey,
     styleName: context.styleName,
@@ -771,15 +775,18 @@ export async function executeDeckGeneration(
       htmlPath: page.htmlPath
     })
     const pageRef = pageRefs.find((item) => item.pageId === page.pageId)
+    const completedCount = persistedGeneratedPagesById.size
     emitDeckChunk({
       type: 'page_generated',
       payload: {
         runId: context.runId,
         stage: 'rendering',
         label: progressText(context.appLocale, 'completed'),
-        progress: 10 + Math.round((page.pageNumber / Math.max(pageRefs.length, 1)) * 80),
+        progress: 10 + Math.round((completedCount / Math.max(pageRefs.length, 1)) * 80),
         currentPage: page.pageNumber,
         totalPages: pageRefs.length,
+        completedPageCount: completedCount,
+        failedPageCount: persistedFailedPagesById.size,
         id: pageRef?.id,
         pageNumber: page.pageNumber,
         title: page.title,
@@ -974,7 +981,8 @@ export async function executeDeckGeneration(
       pageConcurrency: context.pageConcurrency,
       styleId: context.styleId,
       styleSkillPrompt: context.styleSkill.prompt,
-      layoutRulesPrompt: context.layoutRulesPrompt,
+      layoutRules: context.layoutRules,
+    layoutRulesPrompt: context.layoutRulesPrompt,
       styleKey: context.styleKey,
       styleName: context.styleName,
       styleVersion: context.styleVersion,

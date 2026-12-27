@@ -1,0 +1,21 @@
+{
+  "style": "culture-celadon-mist",
+  "name": {
+    "zh": "文化文旅 · 宣传介绍 · 青瓷留白",
+    "en": "Song Celadon Mist"
+  },
+  "description": "宋代青瓷低饱和青灰釉色配水墨远山空气留白，摒弃俗套大红国风，呈现当代东方雅致",
+  "category": "文化/文旅",
+  "aliases": [
+    "热门",
+    "文化/文旅",
+    "青瓷留白",
+    "国风",
+    "东方美学",
+    "文旅宣传",
+    "文化课程"
+  ],
+  "styleCase": "文化/文旅、文旅宣传、东方美学、文化课程",
+  "version": "2.0.0",
+  "source": "builtin"
+}

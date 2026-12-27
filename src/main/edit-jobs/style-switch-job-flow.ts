@@ -31,6 +31,7 @@ export async function runStyleSwitchPageFlow(args: {
     temperature: ctx.PAGE_EDIT_DEFAULT_TEMPERATURE,
     styleId: job.context.styleId,
     styleSkillPrompt: job.context.styleSkill.prompt,
+    layoutRules: job.context.layoutRules,
     layoutRulesPrompt: job.context.layoutRulesPrompt,
     styleKey: job.context.styleKey,
     styleName: job.context.styleName,

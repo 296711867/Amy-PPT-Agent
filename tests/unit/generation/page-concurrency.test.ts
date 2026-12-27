@@ -9,19 +9,21 @@ describe('page concurrency preference', () => {
   it('normalizes stored values and falls back to auto', () => {
     expect(normalizePageConcurrencyPreference('serial')).toBe('serial')
     expect(normalizePageConcurrencyPreference('parallel')).toBe('parallel')
+    expect(normalizePageConcurrencyPreference('turbo')).toBe('turbo')
     expect(normalizePageConcurrencyPreference('auto')).toBe('auto')
     expect(normalizePageConcurrencyPreference(undefined)).toBe('auto')
-    expect(normalizePageConcurrencyPreference('turbo')).toBe('auto')
+    expect(normalizePageConcurrencyPreference('hyper-unknown')).toBe('auto')
     expect(normalizePageConcurrencyPreference(2)).toBe('auto')
   })
 
   it('resolves worker counts per preference', () => {
     expect(resolvePageWorkerCount('serial', 10)).toBe(1)
     expect(resolvePageWorkerCount('parallel', 2)).toBe(2)
+    expect(resolvePageWorkerCount('parallel', 8)).toBe(4)
     expect(resolvePageWorkerCount('parallel', 1)).toBe(1)
-    // auto keeps the historical thresholds: dual queue from 3 pages on
-    expect(resolvePageWorkerCount('auto', 3)).toBe(2)
-    expect(resolvePageWorkerCount('auto', 2)).toBe(1)
+    expect(resolvePageWorkerCount('turbo', 10)).toBe(6)
+    expect(resolvePageWorkerCount('auto', 3)).toBe(3)
+    expect(resolvePageWorkerCount('auto', 2)).toBe(2)
   })
 })
 

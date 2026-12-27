@@ -8,7 +8,7 @@ const logMocks = vi.hoisted(() => ({
   error: vi.fn()
 }))
 
-vi.mock('electron-log/main.js', () => ({ default: logMocks }))
+vi.mock('@server/logger', () => ({ default: logMocks }))
 
 import { GitHistoryService } from '../../../src/main/history/git-history-service'
 import type { SessionStyleSnapshotRow } from '../../../src/main/db/database'

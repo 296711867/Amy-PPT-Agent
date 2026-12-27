@@ -1,0 +1,20 @@
+{
+  "style": "edu-fresh-mint",
+  "name": {
+    "zh": "教育教学 · 课程培训 · 晴绿明黄",
+    "en": "Fresh Education Mint"
+  },
+  "description": "清朗白底配翡翠绿与明快暖黄点缀，知识点拆解直观易懂，适合企业内训、公开课与教研",
+  "category": "学术/科研",
+  "aliases": [
+    "学术/科研",
+    "教学培训",
+    "课程课件",
+    "晴绿",
+    "教育",
+    "内训"
+  ],
+  "styleCase": "学术/科研、教学培训、课程课件、科普讲座",
+  "version": "2.0.0",
+  "source": "builtin"
+}

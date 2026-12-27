@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { ImageModelProvider } from '@shared/image-generation'
 import type {
   DeckBackgroundAsset,

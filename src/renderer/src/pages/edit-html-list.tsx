@@ -104,14 +104,11 @@ export function EditHtmlListPage(): ReactElement {
 
   return (
     <TooltipProvider delayDuration={180}>
-      <div className="mx-auto w-full max-w-6xl p-6">
+      <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-8">
         <div className="mb-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-            {t('htmlEditor.eyebrow')}
-          </p>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h1 className="organic-serif text-[32px] font-semibold leading-none text-foreground">
+              <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
                 {t('htmlEditor.listTitle')}
               </h1>
             </div>

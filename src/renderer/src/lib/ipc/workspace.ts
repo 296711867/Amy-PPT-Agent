@@ -1,5 +1,10 @@
 /** 工作台域 IPC：素材、参考文档，PPTX 导入，版式库，页面版式控制，会话事件，导出。 */
-import { getIpc } from "./core"
+import {
+  getIpc,
+  pickBrowserFiles,
+  triggerBrowserDownload,
+  uploadBrowserFiles
+} from "./core"
 import type { ExportDeckResult, UploadAssetsPayload } from "./types"
 import type {
   ParseDocumentPlanPayload,
@@ -130,39 +135,101 @@ export const workspaceIpc = {
       profile: Record<string, unknown>
       template: string
     }>,
-  chooseAndUploadAssets: (sessionId: string, assetType: 'image' | 'video' = 'image') =>
-    getIpc().invoke('assets:chooseAndUpload', { sessionId, assetType }) as Promise<{
+  chooseAndUploadAssets: async (sessionId: string, assetType: 'image' | 'video' = 'image') => {
+    const picked = await pickBrowserFiles({
+      accept:
+        assetType === 'video'
+          ? 'video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg'
+          : 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg',
+      multiple: true
+    })
+    if (picked.length === 0) return { assets: [], cancelled: true }
+    const uploaded = await uploadBrowserFiles(picked)
+    return (await getIpc().invoke('assets:chooseAndUpload', {
+      sessionId,
+      assetType,
+      files: uploaded.map((item) => ({ path: item.path, name: item.name }))
+    })) as {
       assets: UploadedAsset[]
       cancelled?: boolean
-    }>,
+    }
+  },
   listAssets: (sessionId: string, assetType: 'image' | 'video') =>
     getIpc().invoke('assets:list', { sessionId, assetType }) as Promise<{
       assets: Array<{ fileName: string; relativePath: string; absolutePath: string }>
     }>,
-  exportPdf: (sessionId: string) =>
-    getIpc().invoke('export:pdf', { sessionId }) as Promise<ExportDeckResult>,
-  exportPng: (sessionId: string) =>
-    getIpc().invoke('export:png', { sessionId }) as Promise<ExportDeckResult>,
-  exportLongImage: (sessionId: string) =>
-    getIpc().invoke('export:longImage', { sessionId }) as Promise<ExportDeckResult>,
+  exportPdf: async (sessionId: string) => {
+    const res = (await getIpc().invoke('export:pdf', { sessionId })) as ExportDeckResult & {
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  exportPng: async (sessionId: string) => {
+    const res = (await getIpc().invoke('export:png', { sessionId })) as ExportDeckResult & {
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  exportLongImage: async (sessionId: string) => {
+    const res = (await getIpc().invoke('export:longImage', { sessionId })) as ExportDeckResult & {
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
   getExportCapabilities: () =>
     getIpc().invoke('export:capabilities') as Promise<ExportCapabilities>,
-  exportVideo: (sessionId: string, options?: { pageId?: string }) =>
-    getIpc().invoke('export:video', { sessionId, ...options }) as Promise<ExportDeckResult>,
-  exportPptx: (
+  exportVideo: async (sessionId: string, options?: { pageId?: string }) => {
+    const res = (await getIpc().invoke('export:video', {
+      sessionId,
+      ...options
+    })) as ExportDeckResult & { downloadUrl?: string; fileName?: string }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  exportPptx: async (
     sessionId: string,
     options?: {
       imageOnly?: boolean
       embedFonts?: boolean | 'auto' | 'always' | 'never'
       pageId?: string
     }
-  ) => getIpc().invoke('export:pptx', { sessionId, ...options }) as Promise<ExportDeckResult>,
-  exportSlidePack: (sessionId: string) =>
-    getIpc().invoke('export:slidePack', { sessionId }) as Promise<ExportDeckResult>,
-  exportSessionZip: (sessionId: string) =>
-    getIpc().invoke('export:sessionZip', { sessionId }) as Promise<ExportDeckResult>,
-  exportOutlinesMarkdown: (sessionId: string) =>
-    getIpc().invoke('export:outlinesMarkdown', { sessionId }) as Promise<ExportDeckResult>,
+  ) => {
+    const res = (await getIpc().invoke('export:pptx', {
+      sessionId,
+      ...options
+    })) as ExportDeckResult & { downloadUrl?: string; fileName?: string }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  exportSlidePack: async (sessionId: string) => {
+    const res = (await getIpc().invoke('export:slidePack', { sessionId })) as ExportDeckResult & {
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  exportSessionZip: async (sessionId: string) => {
+    const res = (await getIpc().invoke('export:sessionZip', { sessionId })) as ExportDeckResult & {
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
+  exportOutlinesMarkdown: async (sessionId: string) => {
+    const res = (await getIpc().invoke('export:outlinesMarkdown', {
+      sessionId
+    })) as ExportDeckResult & { downloadUrl?: string; fileName?: string }
+    if (res?.success && res.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
   onExportProgress: (callback: (payload: ExportProgressPayload) => void): (() => void) => {
     const channel = 'export:progress'
     const handler = (_event: unknown, payload: unknown): void =>

@@ -1,5 +1,5 @@
 /** 整页/deck/selector 编辑运行：编辑 agent 创建 → 流处理 → 状态发射。 */
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { createSessionEditAgent } from '../agent-runtime/agent'
 import { buildEditUserPrompt } from '../agent-runtime/prompt'
 import type {
@@ -27,6 +27,7 @@ type RunDeepAgentEditBaseArgs = {
   styleId: string | null | undefined
   styleSkillPrompt: string
   layoutRulesPrompt: string
+  layoutRules?: import('@shared/layout-rules').LayoutRulesProfile
   styleKey?: string
   styleName?: string
   styleVersion?: string
@@ -100,6 +101,7 @@ const runDeepAgentScopedEdit = async (args: RunDeepAgentScopedEditArgs): Promise
         deckTitle: args.deckTitle,
         styleId: args.styleId,
         styleSkillPrompt: args.styleSkillPrompt,
+        layoutRules: args.layoutRules,
         layoutRulesPrompt: args.layoutRulesPrompt,
         styleKey: args.styleKey,
         styleName: args.styleName,

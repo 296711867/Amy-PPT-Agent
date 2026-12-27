@@ -3,7 +3,7 @@
  * 写入 generation_runs.metadata.workflowTelemetry，
  * UI 侧可用于展示"慢在哪"的耗时分解。
  */
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 
 export type WorkflowStageName =
   | 'planning'

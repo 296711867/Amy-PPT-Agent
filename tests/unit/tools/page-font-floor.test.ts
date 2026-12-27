@@ -57,6 +57,7 @@ describe('generated page font floors', () => {
     expect(getComputedStyle(document.querySelector('#body')!).fontSize).toBe('18px')
     expect(getComputedStyle(document.querySelector('#heading')!).fontSize).toBe('24px')
     expect(getComputedStyle(document.querySelector('#block-title')!).fontSize).toBe('24px')
-    expect(getComputedStyle(document.querySelector('#footer')!).fontSize).toBe('12px')
+    // Strict font floor (v4 default): closes the 12px auxiliary loophole
+    expect(getComputedStyle(document.querySelector('#footer')!).fontSize).toBe('18px')
   })
 })

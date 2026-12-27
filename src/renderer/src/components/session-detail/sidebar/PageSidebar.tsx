@@ -360,8 +360,8 @@ export const PageSidebar = memo(function PageSidebar({
 
   return (
     <aside
-      className={`relative flex min-h-0 shrink-0 flex-col overflow-hidden bg-[var(--ui-workspace-rail)] pb-3 pt-3 shadow-[inset_-16px_0_30px_rgb(var(--ui-workspace-shadow-color)/0.045)] transition-[width] duration-300 ${
-        collapsed ? 'w-[48px] min-w-[48px] max-w-[48px]' : 'w-[220px] min-w-[220px] max-w-[220px]'
+      className={`relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-border/55 bg-[var(--ui-workspace-rail)] pb-3 pt-3 transition-[width] duration-300 ${
+        collapsed ? 'w-[48px] min-w-[48px] max-w-[48px]' : 'w-[224px] min-w-[224px] max-w-[224px]'
       }`}
     >
       <div className={`flex min-h-0 flex-1 flex-col ${collapsed ? 'px-1' : 'px-2.5'}`}>
@@ -450,14 +450,14 @@ export const PageSidebar = memo(function PageSidebar({
         ) : (
           // Expanded: full sidebar
           <>
-            <div className="mx-1 mb-2 grid grid-cols-2 rounded-lg bg-[var(--ui-workspace-surface-muted)]/45 p-0.5 text-[10.5px] font-medium text-[var(--ui-workspace-text-muted)]">
+            <div className="mx-1 mb-2.5 grid grid-cols-2 rounded-full border border-border/65 bg-[var(--ui-workspace-surface-muted)]/55 p-0.5 text-[11px] font-medium text-[var(--ui-workspace-text-muted)]">
               <button
                 type="button"
                 onClick={() => setActiveView('pages')}
-                className={`h-6 rounded-md transition-all ${
+                className={`h-6 rounded-full transition-all ${
                   activeView === 'pages'
-                    ? 'bg-[var(--ui-workspace-surface)]/90 text-[var(--ui-workspace-text)] shadow-[0_1px_4px_rgb(var(--ui-workspace-shadow-color)/0.08)]'
-                    : 'hover:bg-[var(--ui-workspace-surface)]/45 hover:text-[var(--ui-workspace-text)]'
+                    ? 'bg-[var(--ui-workspace-surface)] font-semibold text-[var(--ui-workspace-text)] shadow-[0_1px_3px_rgb(var(--ui-workspace-shadow-color)/0.08)]'
+                    : 'hover:text-[var(--ui-workspace-text)]'
                 }`}
               >
                 {t('sessionDetail.pageTab')}
@@ -465,10 +465,10 @@ export const PageSidebar = memo(function PageSidebar({
               <button
                 type="button"
                 onClick={() => setActiveView('outline')}
-                className={`h-6 rounded-md transition-all ${
+                className={`h-6 rounded-full transition-all ${
                   activeView === 'outline'
-                    ? 'bg-[var(--ui-workspace-surface)]/90 text-[var(--ui-workspace-text)] shadow-[0_1px_4px_rgb(var(--ui-workspace-shadow-color)/0.08)]'
-                    : 'hover:bg-[var(--ui-workspace-surface)]/45 hover:text-[var(--ui-workspace-text)]'
+                    ? 'bg-[var(--ui-workspace-surface)] font-semibold text-[var(--ui-workspace-text)] shadow-[0_1px_3px_rgb(var(--ui-workspace-shadow-color)/0.08)]'
+                    : 'hover:text-[var(--ui-workspace-text)]'
                 }`}
               >
                 {t('sessionDetail.outlineTab')}
@@ -862,15 +862,15 @@ export const PageSidebar = memo(function PageSidebar({
             </ScrollArea>
 
             {/* Bottom: add page + collapse */}
-            <div className="mt-2 flex items-center gap-1.5">
+            <div className="mt-2.5 flex items-center gap-1.5 border-t border-border/45 pt-2.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
                     disabled={disabled || pageManagementDisabled}
-                    className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-[1rem] border border-dashed border-[var(--ui-workspace-border)]/65 bg-[var(--ui-workspace-selected-soft)]/35 px-2 py-1.5 text-[11px] font-medium text-[var(--ui-workspace-selected)] transition-colors hover:bg-[var(--ui-workspace-selected-soft)]/60 hover:text-[var(--ui-workspace-text)] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-dashed border-[var(--ui-workspace-border)]/80 bg-[var(--ui-workspace-surface)]/85 px-3 text-[11.5px] font-medium text-[var(--ui-workspace-text)] transition-colors hover:border-[var(--ui-workspace-selected)]/60 hover:bg-[var(--ui-workspace-selected-soft)]/45 hover:text-[var(--ui-workspace-selected)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3.5 w-3.5" />
                     {t('sessionDetail.addPage')}
                   </button>
                 </DropdownMenuTrigger>

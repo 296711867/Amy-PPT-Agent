@@ -34,6 +34,8 @@ export const normalizeSession = (session: Record<string, unknown> | null | undef
       session.generation_duration_sec ?? session.generationDurationSec ?? null,
     generated_count: session.generated_count ?? session.generatedCount ?? null,
     failed_count: session.failed_count ?? session.failedCount ?? null,
+    firstPageHtmlPath: session.firstPageHtmlPath ?? null,
+    firstPageId: session.firstPageId ?? null
   };
 };
 

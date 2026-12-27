@@ -1,0 +1,21 @@
+{
+  "style": "creative-swiss-red",
+  "name": {
+    "zh": "瑞士国际 · 平面构成 · 纯白锐红",
+    "en": "Swiss International Grid"
+  },
+  "description": "现代主义平面构成天花板：纯粹白底、极黑巨型无衬线排版与单点瑞士锐红张力",
+  "category": "创意视觉",
+  "aliases": [
+    "推荐",
+    "创意视觉",
+    "瑞士国际",
+    "平面构成",
+    "设计提案",
+    "建筑美学",
+    "红黑白"
+  ],
+  "styleCase": "创意视觉、设计提案、建筑空间、品牌策略",
+  "version": "2.0.0",
+  "source": "builtin"
+}

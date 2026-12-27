@@ -1,0 +1,21 @@
+{
+  "style": "marketing-red-white",
+  "name": {
+    "zh": "品牌种草 · 增长方案 · 活力红白",
+    "en": "Social Growth Crimson White"
+  },
+  "description": "高光纯白画布与高冲击焦点红，社媒爆款节奏感与转化漏斗极度清晰，种草与营销策划首选",
+  "category": "营销活动",
+  "aliases": [
+    "热门",
+    "营销活动",
+    "红白",
+    "小红书",
+    "品牌种草",
+    "增长方案",
+    "活动策划"
+  ],
+  "styleCase": "营销活动、品牌种草、活动策划、增长营销",
+  "version": "2.0.0",
+  "source": "builtin"
+}

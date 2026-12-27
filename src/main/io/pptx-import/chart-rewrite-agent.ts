@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { resolveModelTimeoutMs } from '@shared/model-timeout'
 import { extractJsonBlock, extractModelText, resolveModel } from '../../agent-runtime/model'
 import type { ModelRuntimeConfig } from '../../agent-runtime/model'

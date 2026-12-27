@@ -5,8 +5,8 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { is } from '@electron-toolkit/utils'
-import log from 'electron-log/main.js'
+import { getResourcesRoot } from '@server/env'
+import log from '@server/logger'
 import { customAlphabet } from 'nanoid'
 import type { LayoutAsset, LayoutAssetManifest } from '@shared/layout-asset'
 import { buildLayoutAssetFromPageHtml } from './parametrize'
@@ -34,9 +34,7 @@ const BUILTIN_LAYOUT_SPECS: readonly BuiltinLayoutSpec[] = [
 ]
 
 export function resolveBuiltinLayoutsSourcePath(): string {
-  return is.dev
-    ? path.join(process.cwd(), 'resources', 'layout-assets', 'builtin')
-    : path.join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'layout-assets', 'builtin')
+  return path.join(getResourcesRoot(), 'layout-assets', 'builtin')
 }
 
 const isBuiltinAsset = (asset: LayoutAsset): boolean => asset.id.startsWith('builtin-')

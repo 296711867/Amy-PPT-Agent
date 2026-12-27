@@ -1132,11 +1132,30 @@ describe('PPT.createChart tick formatters', () => {
       restore()
     }
   })
+
+  it('auto-resolves data-block-id container targets and mounts a canvas for PPT.createChart', () => {
+    const { PPT } = setupRuntime()
+    document.body.innerHTML = '<div data-block-id="chart-main"></div>'
+    const { restore } = installMockChart()
+
+    try {
+      const container = document.querySelector('[data-block-id="chart-main"]')!
+      const chart = (PPT.createChart as Function)('chart-main', {
+        type: 'bar',
+        data: { labels: ['Q1'], datasets: [{ data: [10] }] }
+      })
+      const mountedCanvas = container.querySelector('canvas')
+      expect(mountedCanvas).not.toBeNull()
+      expect(chart).toBeTruthy()
+    } finally {
+      restore()
+    }
+  })
 })
 
 describe('Version guard', () => {
-  it('runtime version is 2.0.21', () => {
+  it('runtime version is 2.0.22', () => {
     const PPT = setupRuntime().PPT
-    expect(PPT.__runtimeVersion).toBe('2.0.21')
+    expect(PPT.__runtimeVersion).toBe('2.0.22')
   })
 })

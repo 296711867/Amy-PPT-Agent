@@ -1,7 +1,7 @@
 import { HumanMessage } from '@langchain/core/messages'
 import { isSupportedImageMimeType, normalizeImageMimeType } from '@shared/image-mime'
 import { resolveModelTimeoutMs } from '@shared/model-timeout'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { extractModelText } from '../../model/result'
 import { resolveModel } from '../../model/resolve'
 import type { ModelRuntimeConfig } from '../../model/usage'

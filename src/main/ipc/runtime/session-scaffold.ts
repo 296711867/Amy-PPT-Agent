@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { is } from '@electron-toolkit/utils'
+import { getResourcesRoot } from '@server/env'
 import {
   buildPageScaffoldHtml,
   buildProjectIndexHtml,
@@ -22,10 +22,7 @@ export type SessionScaffold = {
 
 export function createSessionScaffold(): SessionScaffold {
   const resolveSessionAssetSourcePath = (fileName: string): string => {
-    const baseDir = is.dev
-      ? path.join(process.cwd(), 'resources')
-      : path.join(process.resourcesPath, 'app.asar.unpacked', 'resources')
-    const sourcePath = path.join(baseDir, fileName)
+    const sourcePath = path.join(getResourcesRoot(), fileName)
     if (fs.existsSync(sourcePath)) return sourcePath
     throw new Error(`缺少资源文件 ${fileName}。期望路径: ${sourcePath}`)
   }

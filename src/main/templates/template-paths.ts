@@ -1,7 +1,8 @@
-import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import { customAlphabet } from 'nanoid'
+import { getUserDataRoot } from '@server/env'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
 import { allowLocalAssetRoot } from '../io/local-asset-roots'
 
 const TEMPLATE_ID_RE = /^tpl_[a-zA-Z0-9_-]{8,80}$/
@@ -12,8 +13,9 @@ export function createLowercaseId(): string {
 }
 
 export function resolveTemplatesRoot(): string {
-  const root = path.join(app.getPath('userData'), 'templates')
+  const root = path.join(getUserDataRoot(), 'templates')
   allowLocalAssetRoot(root)
+  registerAllowedWorkspaceRoot(root)
   return root
 }
 

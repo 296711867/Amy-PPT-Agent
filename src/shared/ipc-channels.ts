@@ -87,6 +87,7 @@ export const IPC_INVOKE_CHANNELS = [
   'images:generatePrompt',
   'images:getState',
   'images:listHistory',
+  'images:searchOpenStock',
   'page-beautify:cancel',
   'page-beautify:listActive',
   'page-beautify:start',
@@ -189,7 +190,10 @@ export const IPC_INVOKE_CHANNELS = [
   'pages:switchLayout',
   'session:listEvents',
   'session:getEventSummary',
-  'app:getProfile'
+  'app:getProfile',
+  'preview:resolveUrl',
+  'styles:recommend',
+  'runtime:getHealth'
 ] as const
 
 export const IPC_EVENT_CHANNELS = [

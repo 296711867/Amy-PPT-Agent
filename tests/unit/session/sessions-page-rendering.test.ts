@@ -108,7 +108,7 @@ describe('SessionsPage rendering', () => {
     document.body.innerHTML = ''
   })
 
-  it('renders sessions in fixed-height cards with centered size-aware thumbnails', async () => {
+  it('renders sessions in a responsive 3-column 16:9 gallery with minimalist cover fallback', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -119,22 +119,19 @@ describe('SessionsPage rendering', () => {
 
     const card = container.querySelector('[data-session-card-id="session-1"]')
     expect(card).toBeTruthy()
-    expect(card?.parentElement?.className).toContain('grid-cols-2')
+    expect(card?.parentElement?.className).toContain('lg:grid-cols-3')
     expect(card?.className).toContain('flex-col')
-    expect(card?.querySelector('[data-session-thumbnail-frame]')?.className).toContain('h-[230px]')
+    expect(card?.querySelector('[data-session-thumbnail-frame]')?.className).toContain(
+      'aspect-video'
+    )
     expect((card?.querySelector('img') as HTMLImageElement | null)?.style.aspectRatio).toBe(
       '1600 / 900'
     )
-    const portraitCard = container.querySelector('[data-session-card-id="session-2"]')
-    expect((portraitCard?.querySelector('img') as HTMLImageElement | null)?.style.aspectRatio).toBe(
-      '900 / 1600'
-    )
     expect(card?.querySelectorAll('img')).toHaveLength(1)
     expect(card?.querySelectorAll('iframe')).toHaveLength(0)
-    const placeholderImage = container.querySelector(
-      '[data-session-card-id="session-2"] img'
-    ) as HTMLImageElement | null
-    expect(placeholderImage?.src).toContain('amy-session-placeholder.png')
+    const portraitCard = container.querySelector('[data-session-card-id="session-2"]')
+    expect(portraitCard?.querySelector('[data-session-minimal-cover]')).toBeTruthy()
+    expect(portraitCard?.textContent).toContain('9:16')
     expect(container.querySelectorAll('iframe')).toHaveLength(0)
     expect(container.textContent).toContain('Quarterly Review')
     expect(card?.textContent).toContain('1.3K Token')

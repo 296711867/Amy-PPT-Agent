@@ -1,5 +1,5 @@
 /** 配置域 IPC：设置、模型/图像模型配置、字体注册表、图像生成。 */
-import { getIpc } from "./core"
+import { getIpc, pickBrowserFiles, uploadBrowserFiles } from "./core"
 import type {
   FontListItem,
   FontRegistryResponse,
@@ -41,8 +41,12 @@ export const settingsIpc = {
   deleteFont: (fontId: string) =>
     getIpc().invoke('fonts:delete', fontId) as Promise<{ success: true }>,
   revealFontsFolder: () => getIpc().invoke('fonts:revealFolder') as Promise<{ success: true }>,
-  chooseFontFiles: () =>
-    getIpc().invoke('fonts:chooseFiles') as Promise<{ canceled: boolean; filePaths: string[] }>,
+  chooseFontFiles: async () => {
+    const picked = await pickBrowserFiles({ accept: '.woff2,.ttf,.otf', multiple: true })
+    if (picked.length === 0) return { canceled: true, filePaths: [] }
+    const uploaded = await uploadBrowserFiles(picked)
+    return { canceled: false, filePaths: uploaded.map((item) => item.path) }
+  },
   loadFontPreviewCss: () => getIpc().invoke('fonts:previewCss') as Promise<string>,
   listFontSchemes: () =>
     getIpc().invoke('fonts:listSchemes') as Promise<{
@@ -113,10 +117,11 @@ export const settingsIpc = {
       message?: string
       thinkingParameterMode?: ThinkingParameterMode
     }>,
-  chooseStoragePath: () =>
-    getIpc().invoke('settings:chooseStoragePath') as Promise<{
+  chooseStoragePath: (pathOverride?: string) =>
+    getIpc().invoke('settings:chooseStoragePath', pathOverride ? { path: pathOverride } : undefined) as Promise<{
       path: string | null
       error?: string
+      webMode?: boolean
     }>,
   generateImage: (payload: ImageGeneratePayload) =>
     getIpc().invoke('images:generate', payload) as Promise<ImageGenerateResult>,

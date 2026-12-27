@@ -1,7 +1,7 @@
 import { BaseCallbackHandler } from '@langchain/core/callbacks/base'
 import type { BaseMessage } from '@langchain/core/messages'
 import type { LLMResult } from '@langchain/core/outputs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { estimateTextTokens } from '../token-estimate'
 
 export interface ExtractedModelUsage {

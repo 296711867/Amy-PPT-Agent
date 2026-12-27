@@ -1,20 +1,21 @@
 {
   "style": "minimal-white",
   "name": {
-    "zh": "极简白",
-    "en": "Minimal White"
+    "zh": "通用商务 · 极简提案 · 留白灰蓝",
+    "en": "Minimal Architectural White"
   },
-  "description": "克制到极致的高级感，留白是最有力的表达",
-  "category": "浅色 · 极简",
+  "description": "建筑级极致留白与高对比炭黑排版，单点克制冰蓝聚焦核心结论，久看不累",
+  "category": "商务汇报",
   "aliases": [
-    "minimal",
-    "light",
-    "简约",
-    "简约白",
-    "clean",
-    "minimal-light"
+    "推荐",
+    "极简白",
+    "商务汇报",
+    "留白",
+    "极简",
+    "方案提案",
+    "产品规划"
   ],
-  "styleCase": "技术分享、商业汇报、教学科普",
-  "version": "3.0.0",
+  "styleCase": "商务汇报、方案提案、战略规划、高管沟通",
+  "version": "2.0.0",
   "source": "builtin"
 }

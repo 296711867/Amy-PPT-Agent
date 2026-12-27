@@ -1,0 +1,21 @@
+{
+  "style": "business-orange-white",
+  "name": {
+    "zh": "通用商务 · 运营复盘 · 橙白活力",
+    "en": "Warm Orange Vitality"
+  },
+  "description": "洁净暖白画布配高识别度活力品牌橙，节奏明快高效，运营与客户增长汇报爆款",
+  "category": "商务汇报",
+  "aliases": [
+    "热门",
+    "商务汇报",
+    "橙白",
+    "运营复盘",
+    "增长",
+    "活力",
+    "业务汇报"
+  ],
+  "styleCase": "商务汇报、运营复盘、业务增长、营销汇报",
+  "version": "2.0.0",
+  "source": "builtin"
+}

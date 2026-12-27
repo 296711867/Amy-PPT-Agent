@@ -1,0 +1,20 @@
+{
+  "style": "tech-obsidian-gold",
+  "name": {
+    "zh": "高端发布 · 旗舰新品 · 黑金质感",
+    "en": "Obsidian Keynote Gold"
+  },
+  "description": "曜石深黑聚光舞台配拉丝香槟金，极致聚焦核心卖点与大数字，旗舰发布会专用",
+  "category": "科技/数字化",
+  "aliases": [
+    "科技/数字化",
+    "黑金",
+    "旗舰新品",
+    "发布会",
+    "Keynote",
+    "高端发布"
+  ],
+  "styleCase": "科技/数字化、产品发布、汽车硬件、年度峰会",
+  "version": "2.0.0",
+  "source": "builtin"
+}

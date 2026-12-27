@@ -47,16 +47,28 @@ function describeLayoutSkill(skillName: RequiredProductSkillName): string {
   return '非 16:9 画布 layout'
 }
 
+export type LayoutRuleSource = 'inline' | 'skill' | 'template'
+
+function normalizeLayoutRuleSource(input: boolean | LayoutRuleSource): LayoutRuleSource {
+  if (typeof input === 'boolean') return input ? 'skill' : 'template'
+  return input
+}
+
 export function buildPageSemanticStructure(
   input: SlideSizePreset,
-  requireLayoutSkillRead = true
+  ruleSource: boolean | LayoutRuleSource = true
 ): string {
+  const mode = normalizeLayoutRuleSource(ruleSource)
   const layoutSkillName = resolveLayoutSkillName(input)
+  const layoutSourceLine =
+    mode === 'skill'
+      ? `- The layout source of truth for this canvas is the ${describeLayoutSkill(layoutSkillName)} skill ${layoutSkillName}. Before creating a slide, choosing a composition, or repairing overflow/collision: ${formatSkillUsageRequirement(layoutSkillName)}`
+      : mode === 'inline'
+        ? '- Inline 16:9 rule mode: all layout guardrails, typography floors, safe-area padding, and anti-habit rules are already inline in this prompt. Do NOT attempt to read amy-ppt-layout or amy-ppt-data-anim.'
+        : '- Template mode: the inspected target template page is the layout source of truth. Do not read a generic layout skill or choose a replacement composition.'
   return [
     '## 页面语义结构',
-    requireLayoutSkillRead
-      ? `- The layout source of truth for this canvas is the ${describeLayoutSkill(layoutSkillName)} skill ${layoutSkillName}. Before creating a slide, choosing a composition, or repairing overflow/collision: ${formatSkillUsageRequirement(layoutSkillName)}`
-      : '- Template mode: the inspected target template page is the layout source of truth. Do not read a generic layout skill or choose a replacement composition.',
+    layoutSourceLine,
     `- 图标必须用 data-icon 引用（不要手写 path，不要用 emoji）：写 <svg data-icon="{id}" class="w-12 h-12 text-[#你的颜色]"/>，系统落盘时自动替换成统一 24×24 描边 lucide SVG（颜色靠 text-[] 配合 currentColor 跟随文字色）。${buildIconCatalogPrompt()}`,
     '- 写每页 HTML 前，先像设计师想三件事：① 这页的**焦点**是什么（观众先看哪）？② 其余元素怎么摆才**平衡**（视觉重量不偏一边、不堆一角）？③ 每处留白是**刻意的 framing 还是不小心的空缺**——不小心的空缺就重排。想清楚再写。',
     '- If the task is a tiny text/style edit that does not affect layout, do not read the full layout reference.',
@@ -131,8 +143,9 @@ export const STABLE_HTML_FRAGMENT_PROTOCOL = [
 
 export function buildCanvasConstraints(
   input: SlideSizePreset,
-  requireLayoutSkillRead = true
+  ruleSource: boolean | LayoutRuleSource = true
 ): string {
+  const mode = normalizeLayoutRuleSource(ruleSource)
   const slideSize = requireSlideSize(input)
   const layoutSkillName = resolveLayoutSkillName(slideSize)
   const isPortrait = slideSize.height > slideSize.width
@@ -150,68 +163,93 @@ export function buildCanvasConstraints(
   // 内容区水平 padding 硬下限：按画布宽度 6% 计算，并换算成 Tailwind px-N class，给 LLM 具体红线
   const minPadPx = Math.round(slideSize.width * 0.06)
   const minPadTw = Math.max(6, Math.ceil(minPadPx / 4))
+  const layoutConstraintLine =
+    mode === 'skill'
+      ? `- 版式细节（密度、pattern、高度预算、防重叠）在 ${describeLayoutSkill(layoutSkillName)} skill ${layoutSkillName}，写前先读：${formatSkillUsageRequirement(layoutSkillName)}`
+      : mode === 'inline'
+        ? '- 16:9 创意单页已将核心版式、安全区与字号规则内联于本提示词，请勿再额外读取通用 layout skill，直接按本节红线一次成稿。'
+        : '- 模板模式直接沿用目标模板页的密度、空间预算与分区，不另读通用 layout skill，不重新选版式。'
 
   return [
     `## 画布与技法（${slideSize.label} / ${slideSize.width}×${slideSize.height}）`,
-    requireLayoutSkillRead
-      ? `- 版式细节（密度、pattern、高度预算、防重叠）在 ${describeLayoutSkill(layoutSkillName)} skill ${layoutSkillName}，写前先读：${formatSkillUsageRequirement(layoutSkillName)}`
-      : '- 模板模式直接沿用目标模板页的密度、空间预算与分区，不另读通用 layout skill，不重新选版式。',
+    layoutConstraintLine,
     `- 根容器不带默认 padding，用 Tailwind grid/flex；背景可铺满 ${slideSize.width}×${slideSize.height}。内容区水平 padding 是版面留白的硬下限：不得低于画布宽度的 6%（当前画布 ${slideSize.width}px → 至少 ${minPadPx}px，对应 Tailwind px-${minPadTw} 或更大的值；任何 px-N 里 N 小于 ${minPadTw} 的水平 padding 都属违规，常见的 px-10/px-12/px-16/px-20 不允许出现在内容区根容器或主内容栏）。垂直方向同理，不得低于画布高度的 6%。如果存在 User Layout Profile，则其按画布计算的文字安全区优先，只有背景、满版图片和纯装饰可以越过安全区。写入前自检 padding class：低于下限必须放大 padding 或压缩内容，绝不靠贴边塞下更多模块。`,
+    `- 封面/章节扉页/结尾页：在根容器上直接使用 \`h-full w-full flex flex-col justify-center\`（避免在未设 \`h-full\` 的子 \`<main>\` 里居中），确保主标题视觉重心居中且封面标题保持大字号气场（56px–72px）。`,
     `- 已有内容在画布上占稳、对齐、按构图需要合理伸展，让版面协调——目标是平衡，不是把每寸塞满。对应逻辑画布宽 ${slideSize.width}px、高 ${slideSize.height}px；不为填满而新增卡片/注释/第二行模块，也不能溢出画布。`,
     ratioGuidance,
     '- 密度由内容决定：氛围/叙事页低密度，多数页中密度，表格/多指标对比才高密度；内容够了就不扩展，只压缩、归并、换表达。',
     `- 内容过多先总结再布局：如果标题 + 图表/表格/列表/卡片会超出 ${slideSize.height}px 或显得过密，必须先重写信息架构（主旨、分组、优先级、紧凑表达）再写 HTML；不要靠缩小字号、增加卡片、堆更多行或把所有事实等权上屏来硬塞。`,
     '- 图表高度：注释里写 `@ppt-chart-height=N`，且 N 与 class 的 `h-[Npx]` 一致（写 560 就配 h-[560px]）。',
-    '- 字号下限：正文、普通标签和卡片说明不小于 `text-lg`(18px)；任何标题不小于 `text-2xl`(24px)，标题、封面文案和重点数字应按语义层级放大，并优先使用 User Layout Profile 的字号目标。注释、页脚、页码、来源/出处等辅助信息可以小于 18px，但不得小于 12px；使用 `<footer>` / `<small>` / `<figcaption>`，或显式标记 `data-ppt-text-role="auxiliary"`。空间紧时调密度与层级，不靠缩小正文或标题硬塞；用 grid/flex 解决，不用 100vw/100vh/w-screen/h-screen/iframe。'
+    `- 字号下限：正文、普通标签和卡片说明不小于 \`text-lg\`(18px)；任何标题不小于 \`text-2xl\`(24px)，标题、封面文案和重点数字应按语义层级放大，并严格遵守 Amy-PPT 统一创作规则的字号与「PPT 陋习清零」硬门禁（严禁 12px–16px 辅助小字、页脚、页码、底部来源注释、标题上方眉标与内容页标题下方副标题）。空间紧时先精简文案、合并模块或拆页，绝不靠缩小正文或标题硬塞；用 grid/flex 解决，不用 100vw/100vh/w-screen/h-screen/iframe。`
   ].join('\n')
 }
 
 export function buildLayoutCollisionRules(
   input: SlideSizePreset,
-  requireLayoutSkillRead = true
+  ruleSource: boolean | LayoutRuleSource = true
 ): string {
+  const mode = normalizeLayoutRuleSource(ruleSource)
   const layoutSkillName = resolveLayoutSkillName(input)
+  const collisionSourceLine =
+    mode === 'skill'
+      ? `- Full collision guide for this canvas is in the ${describeLayoutSkill(layoutSkillName)} skill ${layoutSkillName}. ${formatSkillUsageRequirement(layoutSkillName)}`
+      : mode === 'inline'
+        ? '- Inline collision rules: keep every content block inside the 1600×900 safe area with zero overlap and zero right/bottom clipping.'
+        : '- Template mode: preserve the inspected template positions and spacing; resolve collisions with local text shortening or small in-place adjustments.'
   return [
     '## 布局防重叠',
-    requireLayoutSkillRead
-      ? `- Full collision guide for this canvas is in the ${describeLayoutSkill(layoutSkillName)} skill ${layoutSkillName}. ${formatSkillUsageRequirement(layoutSkillName)}`
-      : '- Template mode: preserve the inspected template positions and spacing; resolve collisions with local text shortening or small in-place adjustments.',
-    '- 正文内容用 grid/flex 正常文档流。absolute/fixed 仅用于背景装饰、连接线。正文卡片不得用 absolute/fixed。'
+    collisionSourceLine,
+    '- 正文内容用 grid/flex 正常文档流。absolute/fixed 仅用于背景装饰、连接线。正文卡片不得用 absolute/fixed。',
+    '- 严禁在同一元素上同时使用 `w-full` 与正左外边距/右移位（例如 `w-full ml-[13%]`、`w-full ml-24`、`w-full translate-x-*`），否则盒子宽度超过 100% 必然冲出画布右边缘；做阶梯缩进卡片时必须缩减宽度或改用 `w-[84%] ml-auto` / 父容器 `pl-*` 配合 `flex-1 min-w-0`。'
   ].join('\n')
 }
 
-export const FRONTEND_CAPABILITIES = [
-  '## Runtime capability contract',
-  'Available in every /<pageId>.html:',
-  '- Tailwind CSS, anime.js, Chart.js, ppt-runtime.js, and KaTeX are already loaded from local assets.',
-  '- Do not add CDN links, remote scripts, duplicate runtime tags, or iframe content.',
-  '',
-  'Fonts:',
-  '- Use var(--ppt-title-font) for the page/section title, var(--ppt-subtitle-font) for h2/h3/card headings, and var(--ppt-body-font) for body text.',
-  '- Do not declare @font-face or import external font/icon libraries.',
-  '',
-  'Charts:',
-  `- Chart details are in the skill ${CHART_SKILL_NAME}. ${formatSkillUsageRequirement(CHART_SKILL_NAME)}`,
-  '- Before writing a chart, call the search_chart_patterns tool with a short content description (e.g. "conversion funnel", "季度营收对比") to recall the matching Chart.js pattern and config skeleton instead of guessing the chart type.',
-  '- Wrap in document.addEventListener("DOMContentLoaded", function() { PPT.createChart(...) }). Do not use ppt-ready/ppt-rendered or other custom events.',
-  '',
-  'Diagrams:',
-  `- When the content is a process, structure, or relationship (flow, architecture, timeline, cycle, pyramid, quadrant, comparison) instead of a numeric series, draw an inline SVG diagram rather than stacking bullet lists or generic cards. Diagram rules are in the skill ${DIAGRAM_SKILL_NAME}. ${formatSkillUsageRequirement(DIAGRAM_SKILL_NAME)}`,
-  '',
-  'Animations:',
-  `- Animation rules are in the skill ${DATA_ANIM_SKILL_NAME}. ${formatSkillUsageRequirement(DATA_ANIM_SKILL_NAME)}`,
-  '- Prefer `data-anim-stagger="N"` over embedding `stagger(N)` in delay strings for new content.',
-  '- Prefer `data-anim-sequence="with|after"` over overloading `data-anim-trigger` when you only need load-order composition.',
-  '- Use `data-anim-click-group="name"` only for contiguous click-triggered elements that should reveal on the same click step.',
-  '- Prefer bounded emphasis labels such as `pulse-soft|pulse|pulse-strong` and `grow-shrink-soft|grow-shrink|grow-shrink-strong` over ad hoc scale choreography.',
-  '- Use `data-anim="path"` only with an inline linear path string such as `M 0 0 L 120 30`; do not use selector-based SVG path choreography in normal generated pages.',
-  '- Do not use `data-anim-easing`, `data-anim-repeat`, or `data-anim-direction` in normal generated pages; those are runtime-only compatibility knobs and are not preserved by the editable PPTX lane.',
-  '- Keep the editable lane focused on whole-element motion. Do not use split-text/per-letter effects, SVG morph/draw helpers, or arbitrary path choreography in normal generated pages.',
-  '- Treat those richer anime capabilities as preview-only concepts until a dedicated non-editable lane exists.',
-  '',
-  'Validation:',
-  '- Use \\( \\) or $$ $$ for math; do not use single-dollar inline math.'
-].join('\n')
+export function buildFrontendCapabilities(exposedSkillNames?: readonly string[]): string {
+  const hasSkill = (name: string): boolean =>
+    !exposedSkillNames || exposedSkillNames.includes(name)
+
+  return [
+    '## Runtime capability contract',
+    'Available in every /<pageId>.html:',
+    '- Tailwind CSS, anime.js, Chart.js, ppt-runtime.js, and KaTeX are already loaded from local assets.',
+    '- Do not add CDN links, remote scripts, duplicate runtime tags, or iframe content.',
+    '',
+    'Fonts:',
+    '- Use var(--ppt-title-font) for the page/section title, var(--ppt-subtitle-font) for h2/h3/card headings, and var(--ppt-body-font) for body text.',
+    '- Do not declare @font-face or import external font/icon libraries.',
+    '',
+    'Charts:',
+    ...(hasSkill(CHART_SKILL_NAME)
+      ? [`- Chart details are in the skill ${CHART_SKILL_NAME}. ${formatSkillUsageRequirement(CHART_SKILL_NAME)}`]
+      : []),
+    '- Before writing a chart, call the search_chart_patterns tool with a short content description (e.g. "conversion funnel", "季度营收对比") to recall the matching Chart.js pattern and config skeleton instead of guessing the chart type.',
+    '- Wrap in document.addEventListener("DOMContentLoaded", function() { PPT.createChart(...) }). Do not use ppt-ready/ppt-rendered or other custom events.',
+    '',
+    'Diagrams:',
+    hasSkill(DIAGRAM_SKILL_NAME)
+      ? `- When the content is a process, structure, or relationship (flow, architecture, timeline, cycle, pyramid, quadrant, comparison) instead of a numeric series, draw an inline SVG diagram rather than stacking bullet lists or generic cards. Diagram rules are in the skill ${DIAGRAM_SKILL_NAME}. ${formatSkillUsageRequirement(DIAGRAM_SKILL_NAME)}`
+      : '- When the content is a process, structure, or relationship (flow, architecture, timeline, cycle, pyramid, quadrant, comparison) instead of a numeric series, draw a clean inline SVG diagram rather than stacking bullet lists.',
+    '- Inside an inline SVG diagram: verify every stacked layer/box has strictly non-overlapping coordinates both vertically (next.y >= prev.y + prev.height + gap) and horizontally (rightBox.x >= leftBox.x + leftBox.width + gap), never draw an opaque <rect> on top of an earlier <text> in DOM painter order, and always set explicit numeric width/height attributes on any nested <svg data-icon="..."/> inside the diagram.',
+    '',
+    'Animations:',
+    ...(hasSkill(DATA_ANIM_SKILL_NAME)
+      ? [`- Animation rules are in the skill ${DATA_ANIM_SKILL_NAME}. ${formatSkillUsageRequirement(DATA_ANIM_SKILL_NAME)}`]
+      : ['- Use clean declarative `data-anim` attributes directly (do not read extra animation skills).']),
+    '- Prefer `data-anim-stagger="N"` over embedding `stagger(N)` in delay strings for new content.',
+    '- Prefer `data-anim-sequence="with|after"` over overloading `data-anim-trigger` when you only need load-order composition.',
+    '- Use `data-anim-click-group="name"` only for contiguous click-triggered elements that should reveal on the same click step.',
+    '- Prefer bounded emphasis labels such as `pulse-soft|pulse|pulse-strong` and `grow-shrink-soft|grow-shrink|grow-shrink-strong` over ad hoc scale choreography.',
+    '- Use `data-anim="path"` only with an inline linear path string such as `M 0 0 L 120 30`; do not use selector-based SVG path choreography in normal generated pages.',
+    '- Do not use `data-anim-easing`, `data-anim-repeat`, or `data-anim-direction` in normal generated pages; those are runtime-only compatibility knobs and are not preserved by the editable PPTX lane.',
+    '- Keep the editable lane focused on whole-element motion. Do not use split-text/per-letter effects, SVG morph/draw helpers, or arbitrary path choreography in normal generated pages.',
+    '- Treat those richer anime capabilities as preview-only concepts until a dedicated non-editable lane exists.',
+    '',
+    'Validation:',
+    '- Use \\( \\) or $$ $$ for math; do not use single-dollar inline math.'
+  ].join('\n')
+}
+
+export const FRONTEND_CAPABILITIES = buildFrontendCapabilities()
 
 export const CONTENT_WRITING_RULES = [
   '## 内容与视觉',
@@ -232,7 +270,8 @@ export const STYLE_FIDELITY_RULES = [
   '- style 中出现的左右分栏、固定列数、横向色带或固定位置只表达视觉构图倾向；必须在当前尺寸与 layout pattern 中重新表达，不能直接作为页面骨架。',
   '- size-aware layoutMotif 负责连接当前尺寸与 style 的构图气质，但不能覆盖当前画布尺寸或 layout skill/catalog。',
   '- 单页生成也必须像整套 deck 一样遵守当前 style。可以变化构图和节奏，但不能自创无关配色、组件语言、插画/装饰风格或字体气质。',
-  '- 写入前做一次 style check：如果把当前 style 名字遮住，页面仍应能从配色、形状、字体和装饰语言上看出属于同一套演示。'
+  '- 写入前做一次 style check：如果把当前 style 名字遮住，页面仍应能从配色、形状、字体和装饰语言上看出属于同一套演示。',
+  '- 严禁把系统内部的风格预设名或模板标签（例如「蓝金沉稳 · 工作汇报」或 styleKey/presetId）直接写成幻灯片正文、副标题或封面元数据。'
 ].join('\n')
 
 export function resolveContextStylePrompt(context: SessionDeckGenerationContext): {

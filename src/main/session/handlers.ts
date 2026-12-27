@@ -1,5 +1,5 @@
-import { ipcMain } from 'electron'
-import log from 'electron-log/main.js'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
+import log from '@server/logger'
 import path from 'path'
 import fs from 'fs'
 import crypto from 'crypto'
@@ -7,6 +7,7 @@ import { normalizeSession, normalizeMessage } from '../ipc/utils'
 import { parseSessionMetadata } from '../generation/metadata-parser'
 import type { SessionPageRecord } from '../db/database'
 import { getStyleDetail, hasStyleSkill } from '../styles/catalog'
+import { waitForStylesReady } from '../styles/style-runtime'
 import type { IpcContext } from '../ipc/context'
 import { resolveModelConfigForTask } from '../config/model-config-utils'
 import { readAppLocale, uiText } from '../config/locale-utils'
@@ -17,6 +18,7 @@ import {
   normalizeImagePolicy,
   normalizeVisualElementPreferences
 } from '@shared/generation'
+import { isPathInsideDir } from '@shared/path-safety'
 import { requireSlideSizePreset } from '@shared/slide-size'
 import { normalizeSourcePlan } from '../generation/source-plan'
 import { ensureSessionRuntimeCompatible } from './runtime-assets'
@@ -62,10 +64,8 @@ const normalizeRequestedPageCount = (value: unknown): number | undefined => {
   return Math.max(1, Math.min(MAX_PAGE_COUNT, Math.floor(numberValue)))
 }
 
-const isPathInside = (candidate: string, root: string): boolean => {
-  const relative = path.relative(root, candidate)
-  return relative === '' || (!!relative && !relative.startsWith('..') && !path.isAbsolute(relative))
-}
+const isPathInside = (candidate: string, root: string): boolean =>
+  isPathInsideDir(candidate, root)
 
 const resolveStorageRoot = async (storagePath: string): Promise<string> =>
   fs.promises.realpath(storagePath).catch(() => path.resolve(storagePath))
@@ -532,6 +532,9 @@ export function registerSessionHandlers(
         )
       )
     }
+    if (!aiStyleSelection && normalizedStyleId) {
+      await waitForStylesReady()
+    }
     if (!aiStyleSelection && !hasStyleSkill(normalizedStyleId)) {
       throw new Error(
         uiText(
@@ -701,6 +704,7 @@ export function registerSessionHandlers(
         root_path: projectDir
       })
 
+      invalidateSessionListCache()
       return { sessionId }
     } catch (error) {
       agentManager.removeSession(sessionId)
@@ -737,42 +741,102 @@ export function registerSessionHandlers(
     }
   })
 
+  const SESSION_LIST_CACHE_TTL_MS = 2500
+  let sessionListCache: { data: ReturnType<typeof normalizeSession>[]; expiresAt: number } | null =
+    null
+  const invalidateSessionListCache = (): void => {
+    sessionListCache = null
+  }
+  if (!process.env.VITEST && typeof ipcMain.subscribeEvents === 'function') {
+    ipcMain.subscribeEvents((event) => {
+      if (
+        event.channel.startsWith('session:') ||
+        event.channel.startsWith('generate:') ||
+        event.channel.startsWith('thumbnail:') ||
+        event.channel.startsWith('page-edit:') ||
+        event.channel.startsWith('deck-edit:') ||
+        event.channel.startsWith('style-switch:')
+      ) {
+        invalidateSessionListCache()
+      }
+    })
+  }
+
   ipcMain.handle('session:list', async () => {
+    if (!process.env.VITEST && sessionListCache && sessionListCache.expiresAt > Date.now()) {
+      return sessionListCache.data
+    }
     const sessions = await db.listSessions()
+    const sessionIds = sessions.map((session) => session.id)
+    // Batch-fetch projects, latest runs, and session pages in 3 SQL queries instead of 3N N+1 queries
+    const [projectsBySession, latestRunsBySession, pagesBySession] = await Promise.all([
+      typeof db.getProjectsForSessions === 'function'
+        ? db.getProjectsForSessions(sessionIds)
+        : Promise.resolve(new Map()),
+      typeof db.getLatestGenerationRuns === 'function'
+        ? db.getLatestGenerationRuns(sessionIds)
+        : Promise.resolve(new Map()),
+      typeof db.listSessionPagesForSessions === 'function'
+        ? db.listSessionPagesForSessions(sessionIds)
+        : Promise.resolve(null)
+    ])
     const snapshots = await Promise.all(
       sessions.map(async (session) => ({
         session,
         snapshot: await buildSessionGenerationSnapshot(
           session as unknown as Record<string, unknown>,
           {
-            includeHtml: false
+            includeHtml: false,
+            coverOnly: true,
+            project: projectsBySession.has(session.id)
+              ? (projectsBySession.get(session.id) ?? null)
+              : undefined,
+            sessionPages: pagesBySession ? (pagesBySession.get(session.id) ?? []) : undefined
           }
         )
       }))
     )
     const thumbnailMap = await warmSessionFirstPageThumbnails(
-      snapshots.map(({ session, snapshot }) => ({
-        sessionId: session.id,
-        pageId: snapshot.pages[0]?.pageId,
-        sourcePath: snapshot.pages[0]?.htmlPath,
-        width: session.slideWidth,
-        height: session.slideHeight
-      }))
+      snapshots.map(({ session, snapshot }) => {
+        const coverPage =
+          snapshot.pages.find((page) => Boolean(page.htmlPath)) || snapshot.pages[0]
+        return {
+          sessionId: session.id,
+          pageId: coverPage?.pageId,
+          sourcePath: coverPage?.htmlPath,
+          width: session.slideWidth,
+          height: session.slideHeight
+        }
+      })
     )
     const enrichedSessions = await Promise.all(
       snapshots.map(async ({ session, snapshot }) => {
         const enriched = snapshot.session || (session as unknown as Record<string, unknown>)
+        const coverPage =
+          snapshot.pages.find((page) => Boolean(page.htmlPath)) || snapshot.pages[0]
         enriched.thumbnailPath = thumbnailMap.get(session.id) ?? null
-        const run = await db.getLatestGenerationRun(session.id)
+        enriched.firstPageHtmlPath = coverPage?.htmlPath ?? null
+        enriched.firstPageId = coverPage?.pageId ?? null
+        const run =
+          typeof db.getLatestGenerationRuns === 'function'
+            ? latestRunsBySession.get(session.id)
+            : await db.getLatestGenerationRun(session.id)
         if (run && run.updated_at > run.created_at) {
           enriched.generation_duration_sec = run.updated_at - run.created_at
         }
         return enriched
       })
     )
-    return enrichedSessions.map((session) =>
+    const normalizedList = enrichedSessions.map((session) =>
       normalizeSession(session as unknown as Record<string, unknown>)
     )
+    if (!process.env.VITEST) {
+      sessionListCache = {
+        data: normalizedList,
+        expiresAt: Date.now() + SESSION_LIST_CACHE_TTL_MS
+      }
+    }
+    return normalizedList
   })
 
   ipcMain.handle('session:updateTitle', async (_event, payload: unknown) => {
@@ -795,6 +859,7 @@ export function registerSessionHandlers(
       )
     }
     await db.updateSessionTitle(sessionId, title)
+    invalidateSessionListCache()
     return { ok: true }
   })
 
@@ -899,29 +964,27 @@ export function registerSessionHandlers(
         })
       })
     }
-    for (const sp of sessionPages) {
-      const htmlPath = resolvePageHtmlPath(projectDir, sp.file_slug, sp.html_path)
-      let html = ''
-      try {
-        if (htmlPath && fs.existsSync(htmlPath)) {
-          html = fs.readFileSync(htmlPath, 'utf-8')
+    const resolvedPages = await Promise.all(
+      sessionPages.map(async (sp) => {
+        const htmlPath = resolvePageHtmlPath(projectDir, sp.file_slug, sp.html_path)
+        const html = htmlPath
+          ? await fs.promises.readFile(htmlPath, 'utf-8').catch(() => '')
+          : ''
+        return {
+          id: sp.id,
+          pageNumber: sp.page_number,
+          title: sp.title,
+          contentOutline: outlineBySessionPageId.get(sp.id) || null,
+          html,
+          htmlPath,
+          pageId: sp.file_slug,
+          sourceUrl: getPageSourceUrl(htmlPath),
+          status: sp.status,
+          error: sp.error
         }
-      } catch {
-        html = ''
-      }
-      generatedPages.push({
-        id: sp.id,
-        pageNumber: sp.page_number,
-        title: sp.title,
-        contentOutline: outlineBySessionPageId.get(sp.id) || null,
-        html,
-        htmlPath,
-        pageId: sp.file_slug,
-        sourceUrl: getPageSourceUrl(htmlPath),
-        status: sp.status,
-        error: sp.error
       })
-    }
+    )
+    generatedPages.push(...resolvedPages)
     const completedCount = generatedPages.filter((page) => page.status === 'completed').length
     const failedCount = generatedPages.filter((page) => page.status === 'failed').length
 
@@ -994,6 +1057,7 @@ export function registerSessionHandlers(
       let dbCommitted = false
       try {
         await db.deleteSession(normalizedSessionId)
+        invalidateSessionListCache()
         dbCommitted = true
         agentManager.removeSession(normalizedSessionId)
         if (originalProjectDir) revokeLocalAssetRootsUnder(originalProjectDir)

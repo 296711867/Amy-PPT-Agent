@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { SessionJobKind } from '../db/records'
 import type { FinalizeContext } from './types'
 import type { GenerationContext } from './context'

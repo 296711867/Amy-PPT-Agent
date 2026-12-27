@@ -359,13 +359,10 @@ export function ThinkingDetailPage(): ReactElement {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-background text-foreground">
-      <div className="relative z-50 shrink-0 border-b border-border bg-background/90 px-6 py-4 backdrop-blur">
+      <div className="relative z-50 shrink-0 border-b border-border/65 bg-background/90 px-6 py-4 backdrop-blur">
         <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-              {t('thinking.eyebrow')}
-            </p>
-            <h1 className="organic-serif mt-2 flex min-w-0 items-baseline gap-3 text-[32px] font-semibold leading-none text-foreground">
+            <h1 className="organic-serif flex min-w-0 items-baseline gap-3 text-[26px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[30px]">
               <span className="truncate">{t('thinking.title')}</span>
               {thinkingId && (
                 <button

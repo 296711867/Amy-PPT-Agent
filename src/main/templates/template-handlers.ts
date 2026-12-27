@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import type { IpcContext } from '../ipc/context'
 import {
   createEditableSessionFromTemplate,

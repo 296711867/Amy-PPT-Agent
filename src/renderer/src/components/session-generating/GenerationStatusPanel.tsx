@@ -1,10 +1,17 @@
 import type React from 'react'
-import { CheckCircle2, CircleAlert, Loader2, PauseCircle, Settings } from 'lucide-react'
+import { ArrowRight, CheckCircle2, CircleAlert, Clock3, Loader2, PauseCircle, Settings } from 'lucide-react'
 import { Button } from '@renderer/components/ui/Button'
 import { ModelSplitButton } from '@renderer/components/model/ModelActionButton'
 import { cn } from '@renderer/lib/utils'
 import type { ModelActionState } from '@renderer/hooks/useModelAction'
 import type { GenerationRunStatus, GenerationStageKey } from './types'
+
+function formatElapsed(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds))
+  const mins = Math.floor(safe / 60)
+  const secs = safe % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
 
 export function GenerationStatusPanel({
   status,
@@ -13,7 +20,9 @@ export function GenerationStatusPanel({
   stageLabels,
   currentStage,
   completedPageCount,
+  failedPageCount = 0,
   totalPages,
+  elapsedSeconds,
   error,
   technicalError,
   pendingPageCount,
@@ -45,7 +54,9 @@ export function GenerationStatusPanel({
   stageLabels: Record<GenerationStageKey, string>
   currentStage: string
   completedPageCount: number
+  failedPageCount?: number
   totalPages: number
+  elapsedSeconds?: number
   error: string | null
   technicalError?: string | null
   pendingPageCount?: number
@@ -73,27 +84,55 @@ export function GenerationStatusPanel({
 }): React.JSX.Element {
   if (status === 'paused' || status === 'failed' || status === 'cancelled') {
     const isPaused = status === 'paused'
+    const isPartialSuccess = completedPageCount > 0
     return (
       <div
         className={cn(
-          'mb-4 shrink-0 rounded-lg px-4 py-3 shadow-[0_8px_20px_rgba(120,73,65,0.08)]',
+          'mb-4 shrink-0 rounded-2xl border px-4 py-3.5 shadow-[0_8px_22px_-10px_rgb(var(--ui-shadow-color)/0.14)]',
           isPaused
-            ? 'border border-warning/40 bg-warning/15 text-warning'
-            : 'border border-[var(--ui-danger)]/40 bg-[var(--ui-danger-soft)] text-destructive'
+            ? 'border-warning/40 bg-warning/12 text-warning'
+            : isPartialSuccess
+              ? 'border-primary/25 bg-[var(--ui-surface-elevated)] text-foreground'
+              : 'border-[var(--ui-danger)]/40 bg-[var(--ui-danger-soft)] text-destructive'
         )}
       >
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-2.5">
             {isPaused ? (
-              <PauseCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             ) : (
-              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <CircleAlert
+                className={cn(
+                  'mt-0.5 h-4 w-4 shrink-0',
+                  isPartialSuccess ? 'text-primary' : 'text-destructive'
+                )}
+              />
             )}
-            <span className="shrink-0 rounded-md border border-[var(--ui-danger)]/40 bg-[var(--ui-danger-soft)] px-2 py-1 text-xs font-semibold text-destructive">
-              {isPaused ? pausedLabel || '生成已暂停' : interruptedLabel}
+            <span
+              className={cn(
+                'shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold',
+                isPaused
+                  ? 'border-warning/40 bg-warning/15 text-warning'
+                  : isPartialSuccess
+                    ? 'border-primary/25 bg-accent/80 text-primary'
+                    : 'border-[var(--ui-danger)]/40 bg-[var(--ui-danger-soft)] text-destructive'
+              )}
+            >
+              {isPaused
+                ? pausedLabel || '生成已暂停'
+                : isPartialSuccess
+                  ? `${pausedProgressLabel || '已完成'} ${completedPageCount}/${totalPages}`
+                  : interruptedLabel}
             </span>
             <div className="min-w-0 text-xs">
-              <div className="text-muted-foreground">{error}</div>
+              <div className="font-medium text-foreground">
+                {isPartialSuccess && failedPageCount > 0
+                  ? `已完成 ${completedPageCount} ${pageUnitLabel || '页'}，另有 ${failedPageCount} ${pageUnitLabel || '页'}可单独重试；已完成内容已保存`
+                  : error}
+              </div>
+              {isPartialSuccess && error && failedPageCount > 0 && (
+                <div className="mt-0.5 text-muted-foreground">{error}</div>
+              )}
               {isPaused && (
                 <div className="mt-1 text-muted-foreground">
                   {pausedProgressLabel || '已完成'} {completedPageCount}/{totalPages}{' '}
@@ -104,33 +143,34 @@ export function GenerationStatusPanel({
                 </div>
               )}
               {technicalError && (
-                <details className="mt-1 max-w-2xl text-[11px] text-muted-foreground">
+                <details className="mt-1.5 max-w-2xl text-[11px] text-muted-foreground">
                   <summary className="cursor-pointer select-none">
                     {errorDetailsLabel || '错误详情'}
                   </summary>
-                  <div className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded border border-[var(--ui-border-strong)] bg-white/60 p-2 font-mono">
+                  <div className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-[var(--ui-surface-solid)] p-2 font-mono text-foreground">
                     {technicalError}
                   </div>
                 </details>
               )}
             </div>
-            {canEnterEditor && (
-              <button
-                type="button"
-                onClick={onEnterEditor}
-                className="shrink-0 text-xs font-medium text-primary underline-offset-2 hover:underline"
-              >
-                {enterEditorLabel}
-              </button>
-            )}
           </div>
 
-          <div className="flex shrink-0 flex-wrap gap-1.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {canEnterEditor && (
+              <Button
+                size="sm"
+                className="h-8 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-[var(--ui-action-hover)]"
+                onClick={onEnterEditor}
+              >
+                {enterEditorLabel}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Button>
+            )}
             {isPaused && onOpenSettings && (
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 rounded-lg px-2.5 text-xs shadow-none"
+                className="h-8 rounded-full px-3 text-xs shadow-none"
                 onClick={onOpenSettings}
               >
                 <Settings className="mr-1.5 h-3.5 w-3.5" />
@@ -165,11 +205,11 @@ export function GenerationStatusPanel({
   const activeStageIndex = stages.indexOf(currentStage as GenerationStageKey)
 
   return (
-    <div className="mb-4 shrink-0 rounded-lg border border-[var(--ui-border-strong)] bg-[var(--ui-surface-elevated)] px-4 py-2 text-primary shadow-[0_12px_28px_rgba(78,91,63,0.13)]">
+    <div className="mb-4 shrink-0 rounded-2xl border border-border/85 bg-[var(--ui-surface-elevated)] px-4 py-3 text-foreground shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04),0_10px_28px_-12px_rgb(var(--ui-shadow-color)/0.12)]">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:gap-4">
         <div className="min-w-0 flex-1">
-          <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-primary">
-            <span className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <span className="flex min-w-0 flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
               {stages.map((stage, index) => {
                 const isActive = index === activeStageIndex
                 const isDone = index < activeStageIndex || status === 'completed'
@@ -178,12 +218,12 @@ export function GenerationStatusPanel({
                     key={stage}
                     className={cn(
                       'inline-flex items-center gap-1 leading-4',
-                      isDone && 'text-primary',
+                      isDone && 'font-medium text-primary',
                       isActive && 'font-semibold text-foreground',
-                      !isDone && !isActive && 'text-muted-foreground'
+                      !isDone && !isActive && 'text-muted-foreground/75'
                     )}
                   >
-                    {isDone && <CheckCircle2 className="h-3 w-3" />}
+                    {isDone && <CheckCircle2 className="h-3.5 w-3.5" />}
                     {isActive && (status === 'queued' || status === 'running') && (
                       <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     )}
@@ -194,12 +234,18 @@ export function GenerationStatusPanel({
                 )
               })}
             </span>
-            <span className="ml-auto inline-flex shrink-0 items-center gap-2 font-medium">
-              <span className="font-semibold">{progress}%</span>
+            <span className="ml-auto inline-flex shrink-0 items-center gap-2.5 font-medium">
+              {typeof elapsedSeconds === 'number' && elapsedSeconds > 0 && (
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+                  <Clock3 className="h-3 w-3" />
+                  {formatElapsed(elapsedSeconds)}
+                </span>
+              )}
+              <span className="font-semibold text-primary tabular-nums">{progress}%</span>
               {showEditorShortcut && (
                 <Button
                   size="sm"
-                  className="h-6 rounded-md px-2 text-[10px] shadow-none"
+                  className="h-7 rounded-full px-3 text-[11px] shadow-none"
                   onClick={onEnterEditor}
                 >
                   {enterEditorLabel}
@@ -209,7 +255,7 @@ export function GenerationStatusPanel({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 rounded-md px-2 text-[10px] shadow-none"
+                  className="h-7 rounded-full px-2.5 text-[11px] shadow-none"
                   disabled={isCancelling}
                   aria-busy={isCancelling || undefined}
                   onClick={onCancel}
@@ -220,12 +266,12 @@ export function GenerationStatusPanel({
               )}
             </span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full border border-[var(--ui-border-strong)]/80 bg-[var(--ui-surface-elevated)] shadow-[inset_0_1px_2px_rgba(74,58,40,0.12)]">
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--ui-surface-muted)]">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#9ecf8a_0%,#6f9f59_52%,#4f7b3f_100%)] bg-[length:200%_100%] transition-[width] duration-500"
+              className="h-full rounded-full bg-[linear-gradient(90deg,var(--primary)_0%,var(--ui-action-hover)_55%,var(--primary)_100%)] bg-[length:200%_100%] transition-[width] duration-500"
               style={{
                 width: `${Math.max(2, progress)}%`,
-                animation: 'gen-shimmer-move 2.8s linear infinite'
+                animation: 'gen-shimmer-move 2.4s linear infinite'
               }}
             />
           </div>

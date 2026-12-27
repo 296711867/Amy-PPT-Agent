@@ -1,6 +1,6 @@
 import { tool } from '@langchain/core/tools'
 import { z } from 'zod'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { SessionDeckGenerationContext } from '../agent/types'
 import {
   countHtmlTag,
@@ -182,6 +182,7 @@ export function createPageWriteTools(args: {
           context.designContract?.subtitleFont || context.designContract?.bodyFont || 'Inter',
         bodyFont: context.designContract?.bodyFont || 'Inter'
       }
+      const matchedDeckPage = deckPages.find((item) => item.pageId === resolvedPageId)
       persisted = await persistPageHtmlFromFragment({
         content,
         pageId: resolvedPageId,
@@ -190,6 +191,8 @@ export function createPageWriteTools(args: {
         targetPath,
         slideSize: context.slideSize,
         designFonts,
+        layoutRules: context.layoutRules,
+        layoutIntent: matchedDeckPage?.layoutIntent,
         preserveTemplateSkeleton: context.templatePageReadRequired,
         validateRenderedPage: validateRenderedPresentationPage,
         validateDeckConsistency:

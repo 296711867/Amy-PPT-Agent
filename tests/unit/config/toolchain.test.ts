@@ -14,15 +14,14 @@ describe('repository toolchain contract', () => {
     expect(workspace).toContain("'@langchain/core': ^1.1.47")
   })
 
-  it('uses npmrc syntax for Electron mirrors and pnpm for nested scripts', () => {
+  it('uses pure web scripts and pnpm for nested checks', () => {
     const npmrc = fs.readFileSync('.npmrc', 'utf8')
     const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 
     expect(npmrc).not.toContain('export ')
-    expect(npmrc).toContain('electron_mirror=https://')
-    expect(npmrc).toContain('electron_builder_binaries_mirror=https://')
     expect(packageJson.scripts.typecheck).toContain('pnpm run typecheck:node')
-    expect(packageJson.scripts['build:win']).toContain('pnpm run build')
+    expect(packageJson.scripts.build).toContain('vite build')
+    expect(packageJson.scripts.start).toContain('dist/server/index.mjs')
   })
 
   it('does not ship the unused in-app updater dependency', () => {

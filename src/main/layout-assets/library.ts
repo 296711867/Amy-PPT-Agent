@@ -4,9 +4,8 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { app } from 'electron'
-import { is } from '@electron-toolkit/utils'
-import log from 'electron-log/main.js'
+import { getUserDataRoot, isDevMode } from '@server/env'
+import log from '@server/logger'
 import { customAlphabet } from 'nanoid'
 import {
   normalizeLayoutAsset,
@@ -23,7 +22,7 @@ const MANIFEST_FILE = 'manifest.json'
 const SKELETON_DIR = 'skeletons'
 
 export function resolveLayoutLibraryPath(): string {
-  return path.join(app.getPath('userData'), is.dev ? 'layout-library-dev' : 'layout-library')
+  return path.join(getUserDataRoot(), isDevMode() ? 'layout-library-dev' : 'layout-library')
 }
 
 const manifestPath = (libraryRoot: string): string => path.join(libraryRoot, MANIFEST_FILE)

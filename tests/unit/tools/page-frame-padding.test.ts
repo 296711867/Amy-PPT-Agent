@@ -85,7 +85,7 @@ describe('page runtime frame padding', () => {
   it('keeps generation thumbnail card surfaces aligned with their grid cell', () => {
     expect(generationPreviewGridSource).toContain('className="min-w-0 w-full"')
     expect(generationThumbnailSource).toContain('flex w-full min-w-0 flex-col')
-    expect(generationThumbnailSource).toContain('p-1.5')
+    expect(generationThumbnailSource).toContain('p-2')
     expect(generationThumbnailSource).toContain('h-[180px] w-full min-w-0 shrink-0')
     expect(generationThumbnailSource).not.toContain('rounded-[0.9rem]')
     expect(generationThumbnailSource).toContain(

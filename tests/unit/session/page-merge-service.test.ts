@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn()
 }))
 
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/logger', () => ({
   default: {
     info: mocks.logInfo,
     warn: mocks.logWarn,

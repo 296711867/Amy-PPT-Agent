@@ -17,6 +17,7 @@ import { LayoutLibrarySection } from '../components/templates/LayoutLibrarySecti
 import { ModelSplitButton } from '../components/model/ModelActionButton'
 import { useTemplateStore, useToastStore } from '../store'
 import { ipc, type TemplateListItem } from '../lib/ipc'
+import { uploadBrowserFile } from '@renderer/lib/ipc/core'
 import { useT } from '../i18n'
 import { useModelAction } from '@renderer/hooks/useModelAction'
 import { useThumbnailUpdates } from '@renderer/hooks/useThumbnailUpdates'
@@ -146,15 +147,11 @@ export function TemplatesPage(): React.JSX.Element {
       })
       return
     }
-    const filePath = window.electron?.getPathForFile?.(selectedFile) || ''
-    if (!filePath) {
-      error(t('templates.pptxPathFailedTitle'), { description: t('templates.pptxPathFailed') })
-      return
-    }
-
     setImportingPptxTemplate(true)
     setPptxTemplateProgress(t('templates.pptxTemplatePreparing'))
     try {
+      const uploaded = await uploadBrowserFile(selectedFile)
+      const filePath = uploaded.path
       const modelConfigId = await ensureModelActive(pptxImportModelConfigIdRef.current)
       if (!modelConfigId) return
       const result = await importPptxAsTemplate({
@@ -247,22 +244,21 @@ export function TemplatesPage(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl p-6">
+    <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-8">
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
-          {t('templates.eyebrow')}
-        </p>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="organic-serif text-[32px] font-semibold leading-none text-foreground">
-              {t('templates.title')}
-            </h1>
-            <p className="mt-2 text-[12px] text-muted-foreground">{t('templates.description')}</p>
+            <div className="flex items-center gap-2.5">
+              <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
+                {t('templates.title')}
+              </h1>
+              <span className="rounded-full border border-border/75 bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {t('templates.count', { count: templates.length })}
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{t('templates.description')}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="rounded-md border border-border bg-secondary px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
-              {t('templates.count', { count: templates.length })}
-            </span>
             <ModelSplitButton
               modelAction={modelAction}
               label={t('templates.importPptx')}
@@ -288,7 +284,7 @@ export function TemplatesPage(): React.JSX.Element {
       {templates.length === 0 ? (
         <TemplateEmptyState />
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((template) => (
             <TemplateCard
               key={template.id}

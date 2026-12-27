@@ -1,8 +1,8 @@
 import fs from 'fs'
 import path from 'path'
 import { createRequire } from 'module'
-import log from 'electron-log/main.js'
-import { Jieba } from '@node-rs/jieba'
+import log from '@server/logger'
+import type { Jieba } from '@node-rs/jieba'
 
 type JiebaDictModule = {
   dict: Uint8Array
@@ -45,8 +45,9 @@ let jiebaInstance: Jieba | null = null
 const getJieba = (): Jieba => {
   if (!jiebaInstance) {
     const require = createRequire(import.meta.url)
+    const { Jieba: JiebaCtor } = require('@node-rs/jieba') as { Jieba: typeof Jieba }
     const { dict } = require('@node-rs/jieba/dict.js') as JiebaDictModule
-    jiebaInstance = Jieba.withDict(dict)
+    jiebaInstance = JiebaCtor.withDict(dict)
   }
   return jiebaInstance
 }

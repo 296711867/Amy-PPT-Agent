@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>华为风 · 架构推介 · 绛红灰白</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:1600px;height:900px;overflow:hidden;background:#E7ECF2;-webkit-font-smoothing:antialiased}
+.board{position:relative;width:1600px;height:900px;overflow:hidden;background:#E7ECF2}
+.slot{position:absolute;overflow:hidden;border-radius:12px;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.10);background:#F5F6F8}
+.slot-1{left:14px;top:14px;width:1023px;height:575.5px;--s:0.639375}
+.slot-2{left:1049px;top:14px;width:537px;height:302px;--s:0.335625}
+.slot-3{left:1049px;top:328px;width:537px;height:302px;--s:0.335625}
+.slot-4{left:14px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slot-5{left:531.5px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slide-canvas{position:relative;width:1600px;height:900px;overflow:hidden;transform-origin:top left;transform:scale(var(--s))}
+.bg-svg{position:absolute;inset:0;width:1600px;height:900px;display:block}
+.cover-content{position:absolute;z-index:2}
+.dna-card{position:absolute;left:1049px;top:642px;width:537px;height:244px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.07);padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;color:#0F172A}
+.dna-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dna-title{font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dna-cat{flex-shrink:0;padding:5px 12px;border-radius:999px;background:#FDECEC;color:#C62828;font-size:15px;font-weight:700}
+.dna-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.swatch{display:flex;flex-direction:column;gap:6px}
+.swatch-chip{height:58px;border-radius:10px;border:1px solid rgba(15,23,42,0.08)}
+.swatch-meta{display:flex;justify-content:space-between;font-size:13px;color:#64748B;font-weight:600}
+.dna-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(15,23,42,0.08);font-size:14px;color:#64748B;font-weight:600}
+/* Pure-CSS full-slide focus via URL hash (#slide-1 .. #slide-5) */
+.board:has(.slot:target){background:transparent}
+.board:has(.slot:target) .slot:not(:target),
+.board:has(.slot:target) .dna-card{display:none}
+.board:has(.slot:target) .slot:target{left:0;top:0;width:1600px;height:900px;border-radius:0;border:none;box-shadow:none;z-index:20}
+.board:has(.slot:target) .slot:target .slide-canvas{transform:scale(1)}
+</style>
+</head>
+<body>
+<main class="board">
+  <section id="slide-1" class="slot slot-1">
+      <div class="slide-canvas" style="background:linear-gradient(135deg,#F5F6F8 0%,#ECEEF2 100%);color:#1A1D24;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;">
+        <svg class="bg-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gBrhuaweicrimsonenterprise" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#C62828"/>
+              <stop offset="100%" stop-color="#2B3445"/>
+            </linearGradient>
+          </defs>
+          <!-- Clean studio architectural brand geometry on right -->
+          <rect x="975" y="74" width="550" height="752" rx="28" fill="url(#gBrhuaweicrimsonenterprise)"/>
+          <rect x="1032" y="142" width="436" height="230" rx="18" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+          <circle cx="1105" cy="212" r="28" fill="rgba(255,255,255,0.88)"/>
+          <rect x="1156" y="192" width="246" height="16" rx="8" fill="rgba(255,255,255,0.82)"/>
+          <rect x="1156" y="224" width="176" height="12" rx="6" fill="rgba(255,255,255,0.45)"/>
+          <rect x="1064" y="286" width="110" height="52" rx="10" fill="rgba(255,255,255,0.22)"/>
+          <rect x="1192" y="286" width="110" height="52" rx="10" fill="rgba(255,255,255,0.22)"/>
+          <rect x="1320" y="286" width="116" height="52" rx="10" fill="rgba(255,255,255,0.34)"/>
+          <!-- Lower floating precision bars -->
+          <rect x="1032" y="408" width="436" height="352" rx="18" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
+          <rect x="1084" y="610" width="54" height="110" rx="8" fill="rgba(255,255,255,0.45)"/>
+          <rect x="1172" y="555" width="54" height="165" rx="8" fill="rgba(255,255,255,0.65)"/>
+          <rect x="1260" y="495" width="54" height="225" rx="8" fill="rgba(255,255,255,0.82)"/>
+          <rect x="1348" y="448" width="54" height="272" rx="8" fill="#FFFFFF"/>
+          <!-- Left brand bar -->
+          <rect x="92" y="205" width="90" height="8" rx="4" fill="#C62828"/>
+        </svg>
+        <div class="cover-content" style="left:92px;top:264px;max-width:840px;">
+          <h1 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:68px;line-height:1.16;font-weight:800;margin:0;letter-spacing:-0.02em;text-wrap:balance;color:#1A1D24;">全栈云网融合数字化底座</h1>
+          <p style="font-size:29px;line-height:1.55;margin:30px 0 0;color:#5C6473;max-width:740px;">面向政企核心生产的统一架构与安全治理方案</p>
+        </div>
+      </div></section>
+  <section id="slide-2" class="slot slot-2">
+    <div class="slide-canvas" style="background:#F5F6F8;color:#1A1D24;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;display:flex;">
+      <div style="width:510px;height:900px;background:#C62828;color:#FFFFFF;padding:110px 64px;display:flex;flex-direction:column;justify-content:center;border-right:none;">
+        <div style="width:68px;height:6px;border-radius:3px;background:#2B3445;margin-bottom:36px;"></div>
+        <div style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:66px;font-weight:800;line-height:1.15;color:#FFFFFF;">核心目录</div>
+        <div style="margin-top:26px;font-size:24px;line-height:1.6;color:rgba(255,255,255,0.78);">全栈云网融合数字化底座</div>
+      </div>
+      <div style="flex:1;padding:135px 96px;display:flex;flex-direction:column;justify-content:center;">
+        
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E2E6ED;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#C62828;min-width:78px;line-height:1;">01</span>
+        <span style="font-size:34px;font-weight:700;color:#1A1D24;letter-spacing:-0.01em;">数字化转型核心诉求</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E2E6ED;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#2B3445;min-width:78px;line-height:1;">02</span>
+        <span style="font-size:34px;font-weight:700;color:#1A1D24;letter-spacing:-0.01em;">全栈云网融合总架构</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E2E6ED;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#2B3445;min-width:78px;line-height:1;">03</span>
+        <span style="font-size:34px;font-weight:700;color:#1A1D24;letter-spacing:-0.01em;">关键子系统能力矩阵</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#2B3445;min-width:78px;line-height:1;">04</span>
+        <span style="font-size:34px;font-weight:700;color:#1A1D24;letter-spacing:-0.01em;">标杆客户交付案例</span>
+      </div>
+      </div>
+    </div></section>
+  <section id="slide-3" class="slot slot-3">
+    <div class="slide-canvas" style="background:#FFFFFF;color:#1A1D24;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;position:relative;display:flex;align-items:center;padding:0 120px;">
+      <div style="position:absolute;right:90px;top:50%;transform:translateY(-50%);font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:340px;font-weight:900;line-height:1;color:#C62828;opacity:0.07;user-select:none;">02</div>
+      <div style="position:relative;z-index:2;max-width:1080px;">
+        <div style="display:flex;align-items:center;gap:28px;margin-bottom:34px;">
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#C62828;">02</span>
+          <span style="display:block;width:96px;height:5px;border-radius:3px;background:#2B3445;"></span>
+        </div>
+        <h2 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:66px;font-weight:800;line-height:1.18;margin:0;color:#1A1D24;letter-spacing:-0.02em;">模块化分层解耦与统一治理</h2>
+        <p style="font-size:30px;line-height:1.6;margin:30px 0 0;color:#5C6473;max-width:880px;">端边云一体化协同，满足高并发、零信任、自主可控要求</p>
+      </div>
+    </div></section>
+  <section id="slide-4" class="slot slot-4">
+    <div class="slide-canvas" style="background:#F5F6F8;color:#1A1D24;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#C62828;flex-shrink:0;"></span>
+        <h2 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#1A1D24;letter-spacing:-0.015em;">云网一体化升级后核心业务系统故障恢复耗时下降 84%</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:48px;align-items:stretch;flex:1;">
+        <svg viewBox="0 0 840 480" style="width:100%;height:100%;" xmlns="http://www.w3.org/2000/svg">
+          <line x1="36" y1="402" x2="810" y2="402" stroke="#E2E6ED" stroke-width="2"/>
+          
+          <rect x="68" y="136" width="56" height="264" rx="6" fill="#C62828"/>
+          <text x="96" y="120" text-anchor="middle" fill="#C62828" font-size="23" font-weight="800">92</text>
+          <rect x="134" y="271" width="56" height="129" rx="6" fill="#2B3445"/>
+          <text x="162" y="255" text-anchor="middle" fill="#5C6473" font-size="22" font-weight="700">45</text>
+          <text x="129" y="446" text-anchor="middle" fill="#1A1D24" font-size="24" font-weight="600">改造前</text>
+          <rect x="258" y="124" width="56" height="276" rx="6" fill="#C62828"/>
+          <text x="286" y="108" text-anchor="middle" fill="#C62828" font-size="23" font-weight="800">96</text>
+          <rect x="324" y="205" width="56" height="195" rx="6" fill="#2B3445"/>
+          <text x="352" y="189" text-anchor="middle" fill="#5C6473" font-size="22" font-weight="700">68</text>
+          <text x="319" y="446" text-anchor="middle" fill="#1A1D24" font-size="24" font-weight="600">一期</text>
+          <rect x="448" y="117" width="56" height="283" rx="6" fill="#C62828"/>
+          <text x="476" y="101" text-anchor="middle" fill="#C62828" font-size="23" font-weight="800">98.5</text>
+          <rect x="514" y="159" width="56" height="241" rx="6" fill="#2B3445"/>
+          <text x="542" y="143" text-anchor="middle" fill="#5C6473" font-size="22" font-weight="700">84</text>
+          <text x="509" y="446" text-anchor="middle" fill="#1A1D24" font-size="24" font-weight="600">二期</text>
+          <rect x="638" y="113" width="56" height="287" rx="6" fill="#C62828"/>
+          <text x="666" y="97" text-anchor="middle" fill="#C62828" font-size="23" font-weight="800">99.95</text>
+          <rect x="704" y="124" width="56" height="276" rx="6" fill="#2B3445"/>
+          <text x="732" y="108" text-anchor="middle" fill="#5C6473" font-size="22" font-weight="700">96</text>
+          <text x="699" y="446" text-anchor="middle" fill="#1A1D24" font-size="24" font-weight="600">全栈上线</text>
+          <rect x="44" y="12" width="22" height="22" rx="4" fill="#C62828"/>
+          <text x="76" y="30" fill="#1A1D24" font-size="22" font-weight="600">系统可用率(%)</text>
+          <rect x="308" y="12" width="22" height="22" rx="4" fill="#2B3445"/>
+          <text x="340" y="30" fill="#5C6473" font-size="22">自动化运维(%)</text>
+        </svg>
+        <div style="display:flex;flex-direction:column;justify-content:space-between;background:#FFFFFF;border:1.5px solid #E2E6ED;border-radius:12px;padding:34px;">
+          <div>
+            <div style="font-size:24px;font-weight:800;color:#C62828;margin-bottom:20px;">核心数据洞察</div>
+            
+              <div style="padding:18px 0;border-bottom:1px solid #E2E6ED;display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-size:24px;color:#5C6473;">核心交易可用性</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:36px;font-weight:800;color:#C62828;">99.95%</span>
+              </div>
+              <div style="padding:18px 0;border-bottom:1px solid #E2E6ED;display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-size:24px;color:#5C6473;">纳管边缘节点</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:36px;font-weight:800;color:#1A1D24;">12万+</span>
+              </div>
+              <div style="padding:18px 0;display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-size:24px;color:#5C6473;">故障平均恢复</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:36px;font-weight:800;color:#1A1D24;">-84%</span>
+              </div>
+          </div>
+          <div style="border-left:4px solid #2B3445;padding-left:18px;font-size:22px;line-height:1.5;color:#5C6473;">
+            端边云一体化协同，满足高并发、零信任、自主可控要求
+          </div>
+        </div>
+      </div>
+    </div></section>
+  <section id="slide-5" class="slot slot-5">
+    <div class="slide-canvas" style="background:#F5F6F8;color:#1A1D24;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#C62828;flex-shrink:0;"></span>
+        <h2 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#1A1D24;letter-spacing:-0.015em;">六大核心子系统协同构建端到端生产级能力矩阵</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:0.42fr 1.58fr;gap:34px;align-items:stretch;flex:1;">
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          
+            <div style="flex:1;background:#C62828;color:#FFFFFF;border:none;border-radius:12px;padding:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:28px;font-weight:800;">
+              核心底座层
+            </div>
+            <div style="flex:1;background:#2B3445;color:#FFFFFF;border:none;border-radius:12px;padding:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:28px;font-weight:800;">
+              业务协同层
+            </div>
+            <div style="flex:1;background:#2B3445;color:#FFFFFF;border:none;border-radius:12px;padding:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:28px;font-weight:800;">
+              安全治理层
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+          
+            <div style="background:#FFFFFF;border:1.5px solid #E2E6ED;border-top:5px solid #C62828;border-radius:12px;padding:34px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#FDECEC;color:#C62828;font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:24px;font-weight:800;">M1</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:52px;font-weight:800;color:#C62828;">99.95%</span>
+              </div>
+              <div>
+                <div style="font-size:28px;font-weight:800;color:#1A1D24;">核心交易可用性</div>
+                <div style="font-size:22px;color:#5C6473;margin-top:8px;">双活容灾架构</div>
+              </div>
+            </div>
+            <div style="background:#FFFFFF;border:1.5px solid #E2E6ED;border-top:5px solid #2B3445;border-radius:12px;padding:34px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#FDECEC;color:#C62828;font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:24px;font-weight:800;">M2</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:52px;font-weight:800;color:#C62828;">12万+</span>
+              </div>
+              <div>
+                <div style="font-size:28px;font-weight:800;color:#1A1D24;">纳管边缘节点</div>
+                <div style="font-size:22px;color:#5C6473;margin-top:8px;">统一安全策略</div>
+              </div>
+            </div>
+            <div style="background:#FFFFFF;border:1.5px solid #E2E6ED;border-top:5px solid #C62828;border-radius:12px;padding:34px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#FDECEC;color:#C62828;font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:24px;font-weight:800;">M3</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:52px;font-weight:800;color:#C62828;">-84%</span>
+              </div>
+              <div>
+                <div style="font-size:28px;font-weight:800;color:#1A1D24;">故障平均恢复</div>
+                <div style="font-size:22px;color:#5C6473;margin-top:8px;">秒级自动切换</div>
+              </div>
+            </div>
+            <div style="background:#FFFFFF;border:1.5px solid #E2E6ED;border-top:5px solid #2B3445;border-radius:12px;padding:34px 36px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#FDECEC;color:#C62828;font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:24px;font-weight:800;">M4</span>
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:52px;font-weight:800;color:#C62828;">100%</span>
+              </div>
+              <div>
+                <div style="font-size:28px;font-weight:800;color:#1A1D24;">国产信创兼容</div>
+                <div style="font-size:22px;color:#5C6473;margin-top:8px;">全栈平滑迁移</div>
+              </div>
+            </div>
+        </div>
+      </div>
+    </div></section>
+  <aside class="dna-card">
+    <div class="dna-top">
+      <div class="dna-title">华为风 · 架构推介 · 绛红灰白</div>
+      <span class="dna-cat">科技/数字化</span>
+    </div>
+    <div class="dna-swatches">
+      <div class="swatch"><div class="swatch-chip" style="background:#C62828"></div><div class="swatch-meta"><span>主色</span><span>#C62828</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#2B3445"></div><div class="swatch-meta"><span>强调</span><span>#2B3445</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F5F6F8"></div><div class="swatch-meta"><span>内页底</span><span>#F5F6F8</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F5F6F8"></div><div class="swatch-meta"><span>封面底</span><span>#F5F6F8</span></div></div>
+    </div>
+    <div class="dna-foot">
+      <span>现代无衬线 · Sans + DIN</span>
+      <span>Aa 5 页全套视觉范式</span>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

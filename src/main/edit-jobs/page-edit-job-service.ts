@@ -1,7 +1,7 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain, type RpcInvokeEvent } from '@server/rpc-bus'
 import crypto from 'crypto'
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import path from 'path'
 import type { IpcContext } from '../ipc/context'
 import { assessPageEdit, executeEditGeneration, resolveEditContext } from '../generation/edit-flow'
@@ -96,7 +96,7 @@ export class PageEditJobService {
 
   constructor(private ctx: IpcContext, private coordinator: JobCoordinator) {}
 
-  async start(event: Electron.IpcMainInvokeEvent, payload: unknown): Promise<{
+  async start(event: RpcInvokeEvent, payload: unknown): Promise<{
     success: boolean
     runId?: string
     alreadyRunning?: boolean

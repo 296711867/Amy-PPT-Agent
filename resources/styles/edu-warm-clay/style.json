@@ -1,0 +1,20 @@
+{
+  "style": "edu-warm-clay",
+  "name": {
+    "zh": "趣味课件 · 互动教学 · 奶油暖橘",
+    "en": "Warm Clay Classroom"
+  },
+  "description": "柔和奶油白配珊瑚暖橘与晴空蓝圆润视觉，亲和生动不幼稚，K12 课件与趣味科普首选",
+  "category": "学术/科研",
+  "aliases": [
+    "学术/科研",
+    "小学课件",
+    "互动教学",
+    "奶油白",
+    "暖橘",
+    "趣味科普"
+  ],
+  "styleCase": "学术/科研、课程课件、趣味科普、互动课堂",
+  "version": "2.0.0",
+  "source": "builtin"
+}

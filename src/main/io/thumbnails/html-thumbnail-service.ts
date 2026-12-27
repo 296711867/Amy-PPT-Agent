@@ -1,10 +1,17 @@
-import { app, BrowserWindow, type WebContents } from 'electron'
-import { is } from '@electron-toolkit/utils'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import pLimit from 'p-limit'
+import { getUserDataRoot, isDevMode } from '@server/env'
+import {
+  captureScaledPngScreenshot,
+  navigatePageToSlideFile,
+  settleFrozenSlideForCapture,
+  waitForPrintReadyOnPage,
+  waitForSlideDocumentReady,
+  withRenderPage
+} from '@server/renderer/chromium'
 import type { PPTDatabase, ThumbnailRecord } from '../../db/database'
 import type { HtmlThumbnailResourceType } from '@shared/thumbnail'
 import { allowLocalAssetRoot } from '../local-asset-roots'
@@ -14,12 +21,13 @@ const DEFAULT_CAPTURE_WIDTH = 1600
 const DEFAULT_CAPTURE_HEIGHT = 900
 const DEFAULT_THUMBNAIL_WIDTH = 640
 const DEFAULT_THUMBNAIL_HEIGHT = 360
-export const HTML_THUMBNAIL_CONCURRENCY = 2
-const PRINT_READY_PREFIX = '__PPT_PRINT_READY__'
+export const HTML_THUMBNAIL_CONCURRENCY = process.env.VITEST
+  ? 2
+  : Math.max(2, Math.min(4, Math.floor((os.cpus().length || 4) / 2)))
 const PRINT_READY_DEFAULT_TIMEOUT_MS = 8000
-const PRINT_READY_SETTLE_MS = 120
-const PRINT_READY_PASS_TWO_DELAY_MS = 450
-const PRINT_READY_PASS_THREE_DELAY_MS = 80
+const PRINT_READY_SETTLE_MS = 90
+const PRINT_READY_PASS_TWO_DELAY_MS = 350
+const PRINT_READY_PASS_THREE_DELAY_MS = 60
 const MAX_SOURCE_STABILITY_ATTEMPTS = 2
 
 export type HtmlThumbnailRequest = {
@@ -50,9 +58,15 @@ let thumbnailDb: PPTDatabase | null = null
 const thumbnailLimit = pLimit(HTML_THUMBNAIL_CONCURRENCY)
 const backgroundTasks = new Map<string, HtmlThumbnailTask>()
 const taskListeners = new Set<(task: HtmlThumbnailTask) => void>()
+const FRESH_THUMBNAIL_CACHE_TTL_MS = 10_000
+const freshThumbnailMemoryCache = new Map<
+  string,
+  { signature: string; thumbnailPath: string; expiresAt: number }
+>()
 
 export function configureHtmlThumbnailService(db: PPTDatabase): void {
   thumbnailDb = db
+  freshThumbnailMemoryCache.clear()
   const cacheRoot = resolveHtmlThumbnailCacheRoot()
   fs.mkdirSync(cacheRoot, { recursive: true })
   for (const entry of fs.readdirSync(cacheRoot, { withFileTypes: true })) {
@@ -127,7 +141,7 @@ function requestSignature(request: Required<HtmlThumbnailRequest>): string {
 }
 
 export function resolveHtmlThumbnailCacheRoot(): string {
-  return path.join(app.getPath('userData'), is.dev ? 'html-thumbnails-dev' : 'html-thumbnails')
+  return path.join(getUserDataRoot(), isDevMode() ? 'html-thumbnails-dev' : 'html-thumbnails')
 }
 
 export function resolveHtmlThumbnailPath(
@@ -279,46 +293,83 @@ export async function getFreshHtmlThumbnailPaths(
   })
   if (validRaw.length === 0) return result
 
-  const normalized = validRaw.map((request) => {
-    const item = normalizeRequest(request)
-    return { request: item, sourceExists: fs.existsSync(item.sourcePath) }
-  })
+  const now = Date.now()
+  const useMemoryCache = !process.env.VITEST
+  const uncachedNormalized: Array<{ request: Required<HtmlThumbnailRequest>; signature: string }> = []
 
-  const groups = new Map<string, Required<HtmlThumbnailRequest>[]>()
-  for (const entry of normalized) {
-    if (!entry.sourceExists) continue
+  for (const raw of validRaw) {
+    const item = normalizeRequest(raw)
+    const sig = requestSignature(item)
+    if (useMemoryCache) {
+      const memKey = thumbnailTaskKey(item.resourceType, item.resourceId, item.variant)
+      const cached = freshThumbnailMemoryCache.get(memKey)
+      if (cached && cached.expiresAt > now && cached.signature === sig) {
+        result.set(item.resourceId, cached.thumbnailPath)
+        continue
+      }
+    }
+    uncachedNormalized.push({ request: item, signature: sig })
+  }
+
+  if (uncachedNormalized.length === 0) return result
+
+  // Single async stat per uncached source instead of 2x sync existsSync + statSync
+  const statResults = await Promise.all(
+    uncachedNormalized.map(async (entry) => {
+      const stat = await fs.promises.stat(entry.request.sourcePath).catch(() => null)
+      return {
+        ...entry,
+        sourceMtimeMs: stat ? Math.floor(stat.mtimeMs) : null
+      }
+    })
+  )
+
+  const groups = new Map<
+    string,
+    Array<{ request: Required<HtmlThumbnailRequest>; signature: string; sourceMtimeMs: number }>
+  >()
+  for (const entry of statResults) {
+    if (entry.sourceMtimeMs === null) continue
     const groupKey = `${entry.request.resourceType}\u0000${entry.request.variant}`
     const arr = groups.get(groupKey) || []
-    arr.push(entry.request)
+    arr.push({
+      request: entry.request,
+      signature: entry.signature,
+      sourceMtimeMs: entry.sourceMtimeMs
+    })
     groups.set(groupKey, arr)
   }
 
   const db = getDb()
   for (const arr of groups.values()) {
-    const resourceType = arr[0].resourceType
-    const variant = arr[0].variant
+    const resourceType = arr[0].request.resourceType
+    const variant = arr[0].request.variant
     const records = await db.getThumbnailRecords(
       resourceType,
-      arr.map((item) => item.resourceId),
+      arr.map((item) => item.request.resourceId),
       variant
     )
     const recordByResourceId = new Map(records.map((record) => [record.resourceId, record]))
-    for (const request of arr) {
-      const record = recordByResourceId.get(request.resourceId)
-      if (!record || record.status !== 'completed') continue
-      if (!record.thumbnailPath || !fs.existsSync(record.thumbnailPath)) continue
-      try {
-        const sourceMtimeMs = Math.floor(fs.statSync(request.sourcePath).mtimeMs)
-        if (
-          record.signature === requestSignature(request) &&
-          record.sourceMtimeMs >= sourceMtimeMs
-        ) {
-          result.set(request.resourceId, record.thumbnailPath)
+    await Promise.all(
+      arr.map(async ({ request, signature, sourceMtimeMs }) => {
+        const record = recordByResourceId.get(request.resourceId)
+        if (!record || record.status !== 'completed' || !record.thumbnailPath) return
+        if (record.signature !== signature || record.sourceMtimeMs < sourceMtimeMs) return
+        const thumbStat = await fs.promises.stat(record.thumbnailPath).catch(() => null)
+        if (!thumbStat?.isFile()) return
+        result.set(request.resourceId, record.thumbnailPath)
+        if (useMemoryCache) {
+          freshThumbnailMemoryCache.set(
+            thumbnailTaskKey(request.resourceType, request.resourceId, request.variant),
+            {
+              signature,
+              thumbnailPath: record.thumbnailPath,
+              expiresAt: Date.now() + FRESH_THUMBNAIL_CACHE_TTL_MS
+            }
+          )
         }
-      } catch {
-        // Skip entries whose source can no longer be stat'd.
-      }
-    }
+      })
+    )
   }
 
   return result
@@ -330,140 +381,77 @@ async function ensureThumbnailCacheRoot(): Promise<void> {
   allowLocalAssetRoot(cacheRoot)
 }
 
-function createCaptureWindow(): BrowserWindow {
-  return new BrowserWindow({
-    show: false,
-    width: DEFAULT_CAPTURE_WIDTH,
-    height: DEFAULT_CAPTURE_HEIGHT,
-    backgroundColor: '#ffffff',
-    webPreferences: {
-      contextIsolation: true,
-      sandbox: false,
-      nodeIntegration: false,
-      backgroundThrottling: false,
-      offscreen: false
-    }
-  })
-}
+async function captureThumbnail(request: Required<HtmlThumbnailRequest>): Promise<Buffer> {
+  return withRenderPage(
+    {
+      width: request.captureWidth,
+      height: request.captureHeight,
+      timeoutMs: 25_000,
+      contextKey: path.dirname(request.sourcePath)
+    },
+    async (page) => {
+      const masterExpected = fs.existsSync(
+        path.join(path.dirname(request.sourcePath), 'master', 'master.css')
+      )
+        ? '1'
+        : '0'
+      const masterElementsExpected = fs.existsSync(
+        path.join(path.dirname(request.sourcePath), 'master', 'master.html')
+      )
+        ? '1'
+        : '0'
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
-
-function waitForPrintReady(
-  webContents: WebContents,
-  pageId: string,
-  timeoutMs: number
-): Promise<{ timedOut: boolean; reportedPageId?: string }> {
-  return new Promise((resolve) => {
-    let done = false
-    let timeoutRef: NodeJS.Timeout | null = null
-
-    const finalize = (timedOut: boolean, reportedPageId?: string): void => {
-      if (done) return
-      done = true
-      if (timeoutRef) clearTimeout(timeoutRef)
-      webContents.removeListener('console-message', onConsoleMessage)
-      resolve({ timedOut, reportedPageId })
-    }
-
-    const onConsoleMessage = (...rawArgs: unknown[]): void => {
-      const message =
-        rawArgs.length >= 3 && typeof rawArgs[2] === 'string'
-          ? rawArgs[2]
-          : ((rawArgs[0] as { message?: unknown } | undefined)?.message ?? '')
-      if (typeof message !== 'string') return
-      const prefixIndex = message.indexOf(PRINT_READY_PREFIX)
-      if (prefixIndex < 0) return
-      const suffix = message.slice(prefixIndex + PRINT_READY_PREFIX.length)
-      const colonIndex = suffix.indexOf(':')
-      const reported = colonIndex >= 0 ? suffix.slice(colonIndex + 1).trim() : ''
-      if (reported === pageId || reported === 'page-unknown') {
-        finalize(false, reported)
-      }
-    }
-
-    timeoutRef = setTimeout(() => finalize(true), Math.max(500, timeoutMs))
-    webContents.on('console-message', onConsoleMessage as (...args: unknown[]) => void)
-  })
-}
-
-async function captureThumbnail(
-  window: BrowserWindow,
-  request: Required<HtmlThumbnailRequest>
-): Promise<Buffer> {
-  window.webContents.setZoomFactor(1)
-  window.setContentSize(request.captureWidth, request.captureHeight)
-
-  if (request.pageId) {
-    // Export strategy: drive the page in print/export mode so the runtime
-    // emits PRINT_READY, then run FREEZE in three passes mirroring the
-    // renderPageToPdfBuffer flow used by PNG/PDF/PPTX export.
-    const pageUrl = new URL(pathToFileURL(request.sourcePath).toString())
-    pageUrl.searchParams.set('fit', 'off')
-    pageUrl.searchParams.set('print', '1')
-    pageUrl.searchParams.set('export', '1')
-    pageUrl.searchParams.set('pageId', request.pageId)
-    pageUrl.searchParams.set('printTimeoutMs', String(PRINT_READY_DEFAULT_TIMEOUT_MS))
-    pageUrl.searchParams.set('_ts', String(Date.now()))
-    for (const [key, value] of Object.entries(request.query)) {
-      pageUrl.searchParams.set(key, value)
-    }
-    pageUrl.searchParams.set(
-      '_pptMasterExpected',
-      fs.existsSync(path.join(path.dirname(request.sourcePath), 'master', 'master.css')) ? '1' : '0'
-    )
-    pageUrl.searchParams.set(
-      '_pptMasterElementsExpected',
-      fs.existsSync(path.join(path.dirname(request.sourcePath), 'master', 'master.html')) ? '1' : '0'
-    )
-
-    const readyWaitPromise = waitForPrintReady(
-      window.webContents,
-      request.pageId,
-      PRINT_READY_DEFAULT_TIMEOUT_MS
-    )
-    await window.loadURL(pageUrl.toString())
-    await window.webContents.executeJavaScript(FREEZE_PAGE_FOR_EXPORT_SCRIPT, true)
-    await readyWaitPromise
-    await sleep(PRINT_READY_SETTLE_MS)
-    await window.webContents.executeJavaScript(FREEZE_PAGE_FOR_EXPORT_SCRIPT, true)
-    await sleep(PRINT_READY_PASS_TWO_DELAY_MS)
-    await window.webContents.executeJavaScript(FREEZE_PAGE_FOR_EXPORT_SCRIPT, true)
-    await sleep(PRINT_READY_PASS_THREE_DELAY_MS)
-  } else {
-    await window.loadFile(request.sourcePath, {
-      query: {
-        ...request.query,
-        _pptMasterExpected: fs.existsSync(
-          path.join(path.dirname(request.sourcePath), 'master', 'master.css')
+      if (request.pageId) {
+        const readyWaitPromise = waitForPrintReadyOnPage({
+          page,
+          pageId: request.pageId,
+          timeoutMs: PRINT_READY_DEFAULT_TIMEOUT_MS
+        })
+        await navigatePageToSlideFile(page, request.sourcePath, {
+          queryParams: {
+            ...request.query,
+            fit: 'off',
+            print: '1',
+            export: '1',
+            pageId: request.pageId,
+            printTimeoutMs: String(PRINT_READY_DEFAULT_TIMEOUT_MS),
+            _ts: String(Date.now()),
+            _pptMasterExpected: masterExpected,
+            _pptMasterElementsExpected: masterElementsExpected
+          }
+        })
+        await page.evaluate(FREEZE_PAGE_FOR_EXPORT_SCRIPT)
+        await readyWaitPromise
+        await settleFrozenSlideForCapture({
+          page,
+          freezeScript: FREEZE_PAGE_FOR_EXPORT_SCRIPT,
+          initialSettleMs: PRINT_READY_SETTLE_MS,
+          animationDrainMs: PRINT_READY_PASS_TWO_DELAY_MS,
+          finalSettleMs: PRINT_READY_PASS_THREE_DELAY_MS
+        })
+      } else {
+        await navigatePageToSlideFile(page, request.sourcePath, {
+          queryParams: {
+            ...request.query,
+            _pptMasterExpected: masterExpected,
+            _pptMasterElementsExpected: masterElementsExpected
+          }
+        })
+        await waitForSlideDocumentReady(page, 0)
+        await page.evaluate(FREEZE_PAGE_FOR_EXPORT_SCRIPT)
+        await page.evaluate(
+          `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`
         )
-          ? '1'
-          : '0',
-        _pptMasterElementsExpected: fs.existsSync(
-          path.join(path.dirname(request.sourcePath), 'master', 'master.html')
-        )
-          ? '1'
-          : '0'
       }
-    })
-    await window.webContents.executeJavaScript(FREEZE_PAGE_FOR_EXPORT_SCRIPT, true)
-    await window.webContents.executeJavaScript(
-      `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`
-    )
-  }
 
-  const image = await window.webContents.capturePage({
-    x: 0,
-    y: 0,
-    width: request.captureWidth,
-    height: request.captureHeight
-  })
-  return image
-    .resize({
-      width: request.thumbnailWidth,
-      height: request.thumbnailHeight,
-      quality: 'best'
-    })
-    .toPNG()
+      return captureScaledPngScreenshot(page, {
+        captureWidth: request.captureWidth,
+        captureHeight: request.captureHeight,
+        targetWidth: request.thumbnailWidth,
+        targetHeight: request.thumbnailHeight
+      })
+    }
+  )
 }
 
 async function persistTask(
@@ -478,6 +466,16 @@ async function persistTask(
     (fs.existsSync(request.sourcePath)
       ? Math.floor((await fs.promises.stat(request.sourcePath)).mtimeMs)
       : 0)
+  const memKey = thumbnailTaskKey(request.resourceType, request.resourceId, request.variant)
+  if (status === 'completed' && thumbnailPath) {
+    freshThumbnailMemoryCache.set(memKey, {
+      signature: requestSignature(request),
+      thumbnailPath,
+      expiresAt: Date.now() + FRESH_THUMBNAIL_CACHE_TTL_MS
+    })
+  } else {
+    freshThumbnailMemoryCache.delete(memKey)
+  }
   await getDb().upsertThumbnailRecord({
     resourceType: request.resourceType,
     resourceId: request.resourceId,
@@ -554,12 +552,7 @@ export async function enqueueHtmlThumbnail(
       let capturedSourceMtimeMs = 0
       for (let attempt = 0; attempt < MAX_SOURCE_STABILITY_ATTEMPTS; attempt += 1) {
         const sourceMtimeBefore = Math.floor((await fs.promises.stat(normalized.sourcePath)).mtimeMs)
-        const window = createCaptureWindow()
-        try {
-          png = await captureThumbnail(window, normalized)
-        } finally {
-          if (!window.isDestroyed()) window.destroy()
-        }
+        png = await captureThumbnail(normalized)
         const sourceMtimeAfter = Math.floor((await fs.promises.stat(normalized.sourcePath)).mtimeMs)
         if (sourceMtimeBefore === sourceMtimeAfter) {
           capturedSourceMtimeMs = sourceMtimeAfter
@@ -602,10 +595,30 @@ export async function enqueueHtmlThumbnails(
   requests: HtmlThumbnailRequest[],
   options: { force?: boolean; delayMs?: number } = {}
 ): Promise<HtmlThumbnailTask[]> {
+  if (requests.length === 0) return []
+  // Single batched freshness lookup before enqueueing to eliminate N+1 DB & stat storms
+  const canBatchLookup =
+    !options.force && typeof getDb().getThumbnailRecords === 'function'
+  const freshPaths = canBatchLookup
+    ? await getFreshHtmlThumbnailPaths(requests)
+    : new Map<string, string>()
   const tasks: HtmlThumbnailTask[] = []
   for (let index = 0; index < requests.length; index += 1) {
+    const req = requests[index]
+    const normalizedVariant = String(req.variant || 'default').trim() || 'default'
+    const freshPath = !options.force ? freshPaths.get(String(req.resourceId || '').trim()) : undefined
+    if (freshPath) {
+      tasks.push({
+        resourceType: req.resourceType,
+        resourceId: String(req.resourceId || '').trim(),
+        variant: normalizedVariant,
+        status: 'completed',
+        thumbnailPath: freshPath
+      })
+      continue
+    }
     tasks.push(
-      await enqueueHtmlThumbnail(requests[index], {
+      await enqueueHtmlThumbnail(req, {
         force: options.force,
         delayMs: options.delayMs
       })

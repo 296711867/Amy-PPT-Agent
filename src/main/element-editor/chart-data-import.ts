@@ -1,5 +1,5 @@
 /** IPC handler for importing data into a selected chart element. */
-import { dialog, ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import fs from 'fs'
 import path from 'path'
 import { createRequire } from 'module'
@@ -219,17 +219,13 @@ async function parseChartDataFile(filePath: string): Promise<ParsedChartDataResu
   }
 }
 
-export function registerChartDataImportHandlers(ctx: IpcContext): void {
-  ipcMain.handle('chart-data:choose-and-parse', async (): Promise<ParsedChartDataResult> => {
-    const result = await dialog.showOpenDialog(ctx.mainWindow, {
-      title: '选择图表数据',
-      properties: ['openFile'],
-      filters: [
-        { name: 'Chart Data', extensions: ['csv', 'tsv', 'txt', 'json', 'xlsx', 'xls'] },
-        { name: 'All Files', extensions: ['*'] }
-      ]
-    })
-    if (result.canceled || result.filePaths.length === 0) return { canceled: true }
-    return parseChartDataFile(result.filePaths[0])
-  })
+export function registerChartDataImportHandlers(_ctx: IpcContext): void {
+  ipcMain.handle(
+    'chart-data:choose-and-parse',
+    async (_event, payload?: { filePath?: string }): Promise<ParsedChartDataResult> => {
+      const filePath = typeof payload?.filePath === 'string' ? payload.filePath.trim() : ''
+      if (!filePath) return { canceled: true }
+      return parseChartDataFile(filePath)
+    }
+  )
 }

@@ -8,8 +8,7 @@ import {
   type SessionEvent
 } from '../generation/session-event-log'
 import path from 'path'
-import { app } from 'electron'
-import { is } from '@electron-toolkit/utils'
+import { getProjectRoot, getUserDataRoot, isDevMode } from '@server/env'
 import fs from 'fs'
 import crypto from 'crypto'
 import { runDatabasePatches } from './patch'
@@ -124,6 +123,7 @@ interface MemorySummary {
 export class PPTDatabase {
   private db: ReturnType<typeof drizzle>
   private client: ReturnType<typeof createClient>
+  private _isFileDb = false
   private _storagePath: string | null = null
   private _initialized = false
   private _stylesCache: StyleRow[] = []
@@ -139,9 +139,9 @@ export class PPTDatabase {
   private sessionStyleSnapshotService: SessionStyleSnapshotService
 
   constructor(dbPath?: string) {
-    const defaultPath = is.dev
-      ? path.join(process.cwd(), 'amy-ppt.dev.db')
-      : path.join(app.getPath('userData'), 'amy-ppt.db')
+    const defaultPath = isDevMode()
+      ? path.join(getProjectRoot(), 'amy-ppt.dev.db')
+      : path.join(getUserDataRoot(), 'amy-ppt.db')
     const resolvedPath = dbPath || defaultPath
 
     const dir = path.dirname(resolvedPath)
@@ -150,6 +150,7 @@ export class PPTDatabase {
     }
 
     const url = resolvedPath.startsWith('file:') ? resolvedPath : `file:${resolvedPath}`
+    this._isFileDb = url.startsWith('file:') && !url.includes(':memory:')
 
     this.client = createClient({ url })
     this.db = drizzle(this.client, { schema })
@@ -172,6 +173,23 @@ export class PPTDatabase {
 
   async init(): Promise<void> {
     if (this._initialized) return
+    if (this._isFileDb) {
+      // High-throughput SQLite PRAGMAs: WAL eliminates write-blocks-read contention and
+      // reduces per-transaction fsyncs by 10x-50x on Windows NTFS while staying crash-safe.
+      // Note: Skip mmap_size on win32 so Win32 MapViewOfFile never causes EBUSY on unlink after close.
+      const pragmas = [
+        'PRAGMA busy_timeout = 5000;',
+        'PRAGMA journal_mode = WAL;',
+        'PRAGMA synchronous = NORMAL;',
+        'PRAGMA temp_store = MEMORY;',
+        'PRAGMA cache_size = -64000;',
+        ...(process.platform === 'win32' ? [] : ['PRAGMA mmap_size = 268435456;']),
+        'PRAGMA foreign_keys = ON;'
+      ]
+      for (const pragma of pragmas) {
+        await this.client.execute(pragma).catch(() => {})
+      }
+    }
     await runDatabasePatches({
       client: this.client,
       db: this.db,
@@ -195,6 +213,9 @@ export class PPTDatabase {
   }
 
   async close(): Promise<void> {
+    if (this._isFileDb && this._initialized) {
+      await this.client.execute('PRAGMA wal_checkpoint(TRUNCATE);').catch(() => {})
+    }
     await this.client.close()
     this._initialized = false
   }
@@ -668,6 +689,10 @@ export class PPTDatabase {
     return this.generationRunRepository.getLatestGenerationRun(sessionId)
   }
 
+  async getLatestGenerationRuns(sessionIds: string[]): Promise<Map<string, GenerationRunRecord>> {
+    return this.generationRunRepository.getLatestGenerationRuns(sessionIds)
+  }
+
   async upsertGenerationPage(data: UpsertGenerationPageInput): Promise<void> {
     return this.generationRunRepository.upsertGenerationPage(data)
   }
@@ -691,6 +716,13 @@ export class PPTDatabase {
     options?: { includeDeleted?: boolean }
   ): Promise<SessionPageRecord[]> {
     return this.sessionPageRepository.listSessionPages(sessionId, options)
+  }
+
+  async listSessionPagesForSessions(
+    sessionIds: string[],
+    options?: { includeDeleted?: boolean }
+  ): Promise<Map<string, SessionPageRecord[]>> {
+    return this.sessionPageRepository.listSessionPagesForSessions(sessionIds, options)
   }
 
   async replaceSourcePageSkeletons(args: ReplaceSourcePageSkeletonsArgs): Promise<void> {
@@ -1601,6 +1633,14 @@ export class PPTDatabase {
     return this.projectRepository.getLatestForSession(sessionId)
   }
 
+  async getProjectsForSessions(sessionIds: string[]): Promise<Map<string, ProjectRecord>> {
+    return this.projectRepository.getLatestForSessions(sessionIds)
+  }
+
+  async listDistinctProjectRoots(): Promise<string[]> {
+    return this.projectRepository.listDistinctRootPaths()
+  }
+
   async updateProjectStatus(
     projectId: string,
     status: ProjectStatus
@@ -1620,87 +1660,187 @@ export class PPTDatabase {
     const userPath = path.join(installedRootPath, 'user')
     await this._refreshStylesCache()
 
+    const byStyle = new Map<string, StyleRow>(this._stylesCache.map((row) => [row.style, row]))
+    const now = Math.floor(Date.now() / 1000)
+    let mutated = false
+
+    const readPackagesInBatches = async (root: string, packageNames: string[]) => {
+      const results: Array<{
+        packageName: string
+        pkg: Awaited<ReturnType<typeof readStylePackage>> | null
+      }> = []
+      const BATCH_SIZE = 16
+      for (let i = 0; i < packageNames.length; i += BATCH_SIZE) {
+        const slice = packageNames.slice(i, i + BATCH_SIZE)
+        const batch = await Promise.all(
+          slice.map(async (packageName) => {
+            try {
+              const pkg = await readStylePackage(path.join(root, packageName))
+              return { packageName, pkg }
+            } catch (error) {
+              console.warn('[db] failed to sync installed style package', {
+                path: path.join(root, packageName),
+                message: error instanceof Error ? error.message : String(error)
+              })
+              return { packageName, pkg: null }
+            }
+          })
+        )
+        results.push(...batch)
+      }
+      return results
+    }
+
     const syncDirectory = async (root: string, scope: 'system' | 'user'): Promise<void> => {
       if (!fs.existsSync(root)) return
       const packageNames = await listStylePackageDirectories(root)
-      for (const packageName of packageNames) {
-        try {
-          const stylePackage = await readStylePackage(path.join(root, packageName))
-          const item = stylePackage.json
-          const existing = this._stylesCache.find((row) => row.style === item.style)
-          const source: StyleSource =
-            scope === 'system' ? 'builtin' : item.source === 'override' ? 'override' : 'custom'
-          const packageDir = path.posix.join(scope, packageName)
+      if (packageNames.length === 0) return
+      const loaded = await readPackagesInBatches(root, packageNames)
 
-          if (!existing) {
-            await this.createStyleRow({
-              id: scope === 'user' ? packageName : undefined,
+      for (const { packageName, pkg: stylePackage } of loaded) {
+        if (!stylePackage) continue
+        const item = stylePackage.json
+        const existing = byStyle.get(item.style)
+        const source: StyleSource =
+          scope === 'system' ? 'builtin' : item.source === 'override' ? 'override' : 'custom'
+        const packageDir = path.posix.join(scope, packageName)
+        const aliasesJson = JSON.stringify(item.aliases || [])
+        const normalizedVersion = normalizeStyleVersion(item.version)
+
+        if (!existing) {
+          const id = scope === 'user' ? packageName : crypto.randomUUID()
+          await this.db
+            .insert(schema.styles)
+            .values({
+              id,
               style: item.style,
               styleName: item.name.zh,
               styleNameZh: item.name.zh,
               styleNameEn: item.name.en,
-              description: item.description,
-              category: item.category,
-              aliases: item.aliases,
+              description: item.description || '',
+              category: item.category || '',
+              aliases: aliasesJson,
               source,
-              styleSkill: stylePackage.skillMarkdown,
-              version: item.version,
-              styleCase: item.styleCase,
-              packageDir
+              styleSkill: stylePackage.skillMarkdown || '',
+              version: normalizedVersion,
+              styleCase: item.styleCase || '',
+              packageDir,
+              createdAt: now,
+              updatedAt: now
             })
-            continue
-          }
-
-          if (scope === 'system') {
-            if (existing.source === 'builtin') {
-              await this.updateStyleRow(existing.id, {
-                styleName: item.name.zh,
-                styleNameZh: item.name.zh,
-                styleNameEn: item.name.en,
-                description: item.description,
-                category: item.category,
-                aliases: item.aliases,
-                styleSkill: stylePackage.skillMarkdown,
-                version: item.version,
-                styleCase: item.styleCase,
-                packageDir
-              })
-              continue
-            }
-            if (
-              existing.source === 'override' &&
-              compareStyleVersion(item.version, existing.version) > 0
-            ) {
-              await this.updateStyleRow(existing.id, { version: item.version })
-            }
-            continue
-          }
-          await this.updateStyleRow(existing.id, {
+            .run()
+          byStyle.set(item.style, {
+            id,
+            style: item.style,
             styleName: item.name.zh,
             styleNameZh: item.name.zh,
             styleNameEn: item.name.en,
-            description: item.description,
-            category: item.category,
-            aliases: item.aliases,
+            description: item.description || '',
+            category: item.category || '',
+            aliases: aliasesJson,
             source,
-            styleSkill: stylePackage.skillMarkdown,
-            version: item.version,
-            styleCase: item.styleCase,
-            packageDir
+            styleSkill: stylePackage.skillMarkdown || '',
+            version: normalizedVersion,
+            styleCase: item.styleCase || '',
+            packageDir,
+            favoriteAt: null,
+            active: true,
+            createdAt: now,
+            updatedAt: now
           })
-        } catch (error) {
-          console.warn('[db] failed to sync installed style package', {
-            path: path.join(root, packageName),
-            message: error instanceof Error ? error.message : String(error)
-          })
+          mutated = true
+          continue
         }
+
+        if (scope === 'system') {
+          if (existing.source === 'builtin') {
+            const unchanged =
+              existing.styleName === item.name.zh &&
+              existing.styleNameZh === item.name.zh &&
+              existing.styleNameEn === item.name.en &&
+              existing.description === (item.description || '') &&
+              existing.category === (item.category || '') &&
+              existing.aliases === aliasesJson &&
+              existing.styleSkill === (stylePackage.skillMarkdown || '') &&
+              existing.version === normalizedVersion &&
+              existing.styleCase === (item.styleCase || '') &&
+              existing.packageDir === packageDir
+            if (unchanged) continue
+            await this.db
+              .update(schema.styles)
+              .set({
+                styleName: item.name.zh,
+                styleNameZh: item.name.zh,
+                styleNameEn: item.name.en,
+                description: item.description || '',
+                category: item.category || '',
+                aliases: aliasesJson,
+                styleSkill: stylePackage.skillMarkdown || '',
+                version: normalizedVersion,
+                styleCase: item.styleCase || '',
+                packageDir,
+                updatedAt: now
+              })
+              .where(eq(schema.styles.id, existing.id))
+              .run()
+            mutated = true
+            continue
+          }
+          if (
+            existing.source === 'override' &&
+            compareStyleVersion(item.version, existing.version) > 0
+          ) {
+            await this.db
+              .update(schema.styles)
+              .set({ version: normalizedVersion, updatedAt: now })
+              .where(eq(schema.styles.id, existing.id))
+              .run()
+            mutated = true
+          }
+          continue
+        }
+
+        const unchanged =
+          existing.styleName === item.name.zh &&
+          existing.styleNameZh === item.name.zh &&
+          existing.styleNameEn === item.name.en &&
+          existing.description === (item.description || '') &&
+          existing.category === (item.category || '') &&
+          existing.aliases === aliasesJson &&
+          existing.source === source &&
+          existing.styleSkill === (stylePackage.skillMarkdown || '') &&
+          existing.version === normalizedVersion &&
+          existing.styleCase === (item.styleCase || '') &&
+          existing.packageDir === packageDir
+        if (unchanged) continue
+        await this.db
+          .update(schema.styles)
+          .set({
+            styleName: item.name.zh,
+            styleNameZh: item.name.zh,
+            styleNameEn: item.name.en,
+            description: item.description || '',
+            category: item.category || '',
+            aliases: aliasesJson,
+            source,
+            styleSkill: stylePackage.skillMarkdown || '',
+            version: normalizedVersion,
+            styleCase: item.styleCase || '',
+            packageDir,
+            updatedAt: now
+          })
+          .where(eq(schema.styles.id, existing.id))
+          .run()
+        mutated = true
       }
     }
 
     await syncDirectory(systemPath, 'system')
     await syncDirectory(userPath, 'user')
-    await this.deactivateOrphanedBuiltinStyles(systemPath)
-    await this._refreshStylesCache()
+    const deactivated = await this.deactivateOrphanedBuiltinStyles(systemPath)
+    if (mutated || deactivated) {
+      await this._refreshStylesCache()
+    }
   }
 
   /**
@@ -1708,7 +1848,7 @@ export class PPTDatabase {
    * 避免已删除的风格继续出现在风格列表里。用户 override（packageDir
    * 指向 user 目录）不受影响。
    */
-  private async deactivateOrphanedBuiltinStyles(systemPath: string): Promise<void> {
+  private async deactivateOrphanedBuiltinStyles(systemPath: string): Promise<boolean> {
     const existingSystemDirs = new Set(
       fs.existsSync(systemPath)
         ? await fs.promises
@@ -1725,12 +1865,19 @@ export class PPTDatabase {
         (row.packageDir || `system/${row.style}`).startsWith('system/') &&
         !existingSystemDirs.has((row.packageDir || `system/${row.style}`).slice('system/'.length))
     )
+    if (orphans.length === 0) return false
+    const now = Math.floor(Date.now() / 1000)
     for (const row of orphans) {
-      await this.updateStyleRow(row.id, { active: false })
+      await this.db
+        .update(schema.styles)
+        .set({ active: false, updatedAt: now })
+        .where(eq(schema.styles.id, row.id))
+        .run()
       console.warn('[db] deactivated builtin style without installed package', {
         style: row.style
       })
     }
+    return true
   }
 
   private async _refreshStylesCache(): Promise<void> {

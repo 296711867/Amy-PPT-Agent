@@ -218,4 +218,35 @@ describe('SessionGeneratingPage retry routing', () => {
       await unmount()
     }
   })
+
+  it('allows entering the workbench immediately when 4 of 6 slides completed and 2 failed', async () => {
+    mocks.getSession.mockResolvedValue({
+      session: {
+        status: 'failed',
+        title: 'Partial 6-slide deck',
+        page_count: 6,
+        generated_count: 4,
+        failed_count: 2
+      },
+      messages: [],
+      generatedPages: [
+        { id: 'p1', pageNumber: 1, title: 'Cover', html: '<html></html>', pageId: 'page-1', status: 'completed' },
+        { id: 'p2', pageNumber: 2, title: 'KPI', html: '<html></html>', pageId: 'page-2', status: 'completed' },
+        { id: 'p3', pageNumber: 3, title: 'Chart', html: '', pageId: 'page-3', status: 'failed', error: '模型连续返回空回合' },
+        { id: 'p4', pageNumber: 4, title: 'Arch', html: '<html></html>', pageId: 'page-4', status: 'completed' },
+        { id: 'p5', pageNumber: 5, title: 'Cases', html: '', pageId: 'page-5', status: 'failed', error: '模型连续返回空回合' },
+        { id: 'p6', pageNumber: 6, title: 'Plan', html: '<html></html>', pageId: 'page-6', status: 'completed' }
+      ]
+    })
+
+    const unmount = await renderPage()
+    try {
+      expect(mocks.statusPanelProps?.canEnterEditor).toBe(true)
+      expect(mocks.statusPanelProps?.completedPageCount).toBe(4)
+      expect(mocks.statusPanelProps?.failedPageCount).toBe(2)
+      expect(mocks.statusPanelProps?.hasRetryablePages).toBe(true)
+    } finally {
+      await unmount()
+    }
+  })
 })

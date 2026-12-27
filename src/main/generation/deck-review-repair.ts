@@ -1,5 +1,5 @@
 /** 整套评审与定向修复：跨页质量检查 → 硬违规修复 → 叙事检查 → 叙事修复。 */
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { progressLabel } from '@shared/progress'
 import {
   formatDeckQualityFeedback,
@@ -111,6 +111,47 @@ export const runDeckReviewAndRepair = async (context: {
   const { args, pageRefs, failedPages, generateSinglePage, progress } = context
   let deckQualityWarnings: DeckQualityViolation[] = []
   let deckNarrativeWarnings: Array<DeckNarrativeViolation | NarrativeReviewIssue> = []
+  const runBoundedRepairWithFallback = async (
+    page: PageRef,
+    workerLabel: string,
+    feedback: string,
+    addendum: string
+  ): Promise<void> => {
+    try {
+      await generateSinglePage(
+        page,
+        workerLabel,
+        { attempt: 1, maxRetries: 2, previousError: feedback },
+        addendum
+      )
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      if (!/连续返回空回合|empty turn/i.test(reason)) {
+        throw error
+      }
+      log.warn(`[deepagent] ${workerLabel} hit empty turn; escalating to tool-free direct-HTML lane`, {
+        sessionId: args.sessionId,
+        pageId: page.pageId
+      })
+      await generateSinglePage(
+        page,
+        `${workerLabel}-direct`,
+        {
+          attempt: 2,
+          maxRetries: 2,
+          previousError: feedback,
+          allowDirectHtmlRescue: true,
+          overrideThinkingParameterMode: 'omit'
+        },
+        [
+          'You are performing one bounded repair directly in HTML output mode (no read_file/tool calls).',
+          "Keep this slide's narrative job, verified facts, and visual system while strictly fixing every defect below:",
+          feedback
+        ].join('\n')
+      )
+    }
+  }
+
   const canReviewCompleteDeck =
     args.generationMode !== 'retry' &&
     !context.circuitPaused &&
@@ -194,10 +235,10 @@ export const runDeckReviewAndRepair = async (context: {
         pageProgress: 18
       })
       try {
-        await generateSinglePage(
+        await runBoundedRepairWithFallback(
           page,
           'deck-quality-repair',
-          { attempt: 1, maxRetries: 1, previousError: feedback },
+          feedback,
           [
             'You are performing one bounded deck-level quality repair.',
             "Keep this slide's narrative job, facts, and intended layout. Do not redesign unrelated content.",
@@ -361,10 +402,10 @@ export const runDeckReviewAndRepair = async (context: {
           pageProgress: 18
         })
         try {
-          await generateSinglePage(
+          await runBoundedRepairWithFallback(
             page,
             'deck-narrative-repair',
-            { attempt: 1, maxRetries: 1, previousError: feedback },
+            feedback,
             [
               'You are performing one bounded narrative repair on this slide.',
               "Preserve verified facts, the slide's visual system, and its intended role.",

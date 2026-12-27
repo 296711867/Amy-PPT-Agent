@@ -28,8 +28,10 @@
   font-display: swap;
 }
 
-* {
-  border-color: var(--color-border);
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 html,
@@ -87,33 +89,44 @@ body {
 }
 
 :root {
-  --app-titlebar-height: 48px;
-  --app-titlebar-control-safe-area: 136px;
-}
-
-.app-drag-region {
-  -webkit-app-region: drag;
-  user-select: none;
+  --app-header-height: 54px;
 }
 
 .app-no-drag {
-  -webkit-app-region: no-drag;
-}
-
-/* Reserve space for custom titlebar on Windows/Linux */
-.app-titlebar-spacer {
-  height: var(--app-titlebar-height);
-  flex-shrink: 0;
+  user-select: auto;
 }
 
 .app-titlebar {
-  height: var(--app-titlebar-height);
+  height: var(--app-header-height);
   flex-shrink: 0;
 }
 
-.app-titlebar-content {
-  padding-left: 64px;
-  padding-right: var(--app-titlebar-control-safe-area);
+/* Pangmen-inspired warm editorial dot-grid hero surface adapted to Amy-PPT theme tokens */
+.amy-dot-canvas {
+  background-color: var(--ui-background);
+  background-image:
+    radial-gradient(
+      ellipse 78% 58% at 50% 24%,
+      color-mix(in srgb, var(--ui-action-soft) 28%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 50% 0%,
+      color-mix(in srgb, var(--ui-selected) 32%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--ui-border-strong) 34%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+  background-position:
+    0 0,
+    0 0,
+    12px 12px;
 }
 
 .app-shell {
@@ -121,55 +134,59 @@ body {
 }
 
 .soft-card {
-  background: linear-gradient(165deg, var(--ui-surface-elevated), var(--ui-surface));
+  background: var(--ui-surface-elevated);
   box-shadow:
-    0 14px 34px rgb(var(--ui-shadow-color) / 12%),
-    0 2px 8px rgb(var(--ui-shadow-color) / 8%);
-  border: 1px solid var(--ui-border);
-  border-radius: 10px;
+    0 1px 2px rgb(var(--ui-shadow-color) / 4%),
+    0 8px 24px -8px rgb(var(--ui-shadow-color) / 8%);
+  border: 1px solid color-mix(in srgb, var(--ui-border) 88%, transparent);
+  border-radius: 16px;
 }
 
 .soft-card-hover {
-  transition: all 180ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease;
 }
 
 .soft-card-hover:hover {
   box-shadow:
-    0 18px 36px rgb(var(--ui-shadow-color) / 16%),
-    0 4px 12px rgb(var(--ui-shadow-color) / 10%);
+    0 2px 6px rgb(var(--ui-shadow-color) / 5%),
+    0 14px 32px -10px rgb(var(--ui-shadow-color) / 13%);
   transform: translateY(-2px);
 }
 
 .soft-btn {
-  background: linear-gradient(145deg, var(--ui-surface-elevated), var(--ui-surface-inset));
+  background: var(--ui-surface-elevated);
   box-shadow:
-    0 8px 20px rgb(var(--ui-shadow-color) / 13%),
-    0 2px 6px rgb(var(--ui-shadow-color) / 8%);
+    0 1px 2px rgb(var(--ui-shadow-color) / 5%),
+    0 4px 12px -4px rgb(var(--ui-shadow-color) / 8%);
   border: 1px solid var(--ui-border);
 }
 
 .soft-btn:hover {
+  background: var(--ui-hover);
+  border-color: var(--ui-border-strong);
   box-shadow:
-    0 11px 24px rgb(var(--ui-shadow-color) / 18%),
-    0 3px 8px rgb(var(--ui-shadow-color) / 10%);
-  transform: translateY(-2px);
+    0 2px 6px rgb(var(--ui-shadow-color) / 6%),
+    0 6px 16px -6px rgb(var(--ui-shadow-color) / 10%);
 }
 
 .soft-btn:active {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 1px 3px rgb(var(--ui-shadow-color) / 8%);
   transform: translateY(0);
 }
 
 .soft-input {
-  background: var(--ui-surface);
-  box-shadow: inset 0 2px 6px rgb(var(--ui-shadow-color) / 8%);
+  background: var(--ui-surface-elevated);
+  box-shadow: inset 0 1px 2px rgb(var(--ui-shadow-color) / 4%);
   border: 1px solid var(--ui-border);
 }
 
 .soft-input:focus {
   background: var(--ui-surface-elevated);
   border-color: var(--ui-focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-focus) 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-focus) 20%, transparent);
 }
 
 .soft-surface,
@@ -177,23 +194,23 @@ body {
 .soft-titlebar {
   background: var(--ui-surface);
   box-shadow:
-    0 10px 28px rgb(var(--ui-shadow-color) / 13%),
-    0 2px 6px rgb(var(--ui-shadow-color) / 8%);
+    0 1px 2px rgb(var(--ui-shadow-color) / 4%),
+    0 8px 22px -8px rgb(var(--ui-shadow-color) / 9%);
   border: 1px solid var(--ui-border);
 }
 
 .soft-inset {
   background: var(--ui-surface-inset);
-  box-shadow: inset 0 2px 6px rgb(var(--ui-shadow-color) / 9%);
+  box-shadow: inset 0 1px 4px rgb(var(--ui-shadow-color) / 6%);
   border: 1px solid var(--ui-border);
 }
 
 .soft-pill {
-  background: var(--ui-surface);
+  background: var(--ui-surface-elevated);
   border: 1px solid var(--ui-border);
   box-shadow:
-    0 6px 14px rgb(var(--ui-shadow-color) / 12%),
-    0 1px 3px rgb(var(--ui-shadow-color) / 6%);
+    0 1px 2px rgb(var(--ui-shadow-color) / 4%),
+    0 4px 12px -4px rgb(var(--ui-shadow-color) / 8%);
 }
 
 .soft-panel-edge {
@@ -213,44 +230,7 @@ body {
   border-radius: 12px;
 }
 
-/* App-wide radius scale: keep the UI soft, but avoid overly pill-like controls. */
-.rounded-sm {
-  border-radius: 3px !important;
-}
-
-.rounded,
-.rounded-md {
-  border-radius: 5px !important;
-}
-
-.rounded-lg {
-  border-radius: 8px !important;
-}
-
-.rounded-xl {
-  border-radius: 10px !important;
-}
-
-.rounded-2xl,
-.rounded-3xl,
-[class*='rounded-[1rem]'],
-[class*='rounded-[1.15rem]'],
-[class*='rounded-[1.25rem]'],
-[class*='rounded-[1.35rem]'],
-[class*='rounded-[1.4rem]'],
-[class*='rounded-[1.5rem]'],
-[class*='rounded-[1.55rem]'],
-[class*='rounded-[2rem]'] {
-  border-radius: 12px !important;
-}
-
-.rounded-full,
-[class*='rounded-[30%'],
-[class*='rounded-[38%'],
-[class*='rounded-[5%'] {
-  border-radius: 10px !important;
-}
-
+/* Preserve clean Tailwind radius scale so pills, cards, and modals render authentically */
 .session-create-workspace {
   background: transparent !important;
 }
@@ -268,8 +248,8 @@ body {
 
 .gen-grid {
   background-image:
-    linear-gradient(rgba(132, 141, 102, 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(132, 141, 102, 0.16) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--ui-action) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ui-action) 14%, transparent) 1px, transparent 1px);
   background-size: 36px 36px;
   animation: gen-grid-pan 18s linear infinite;
 }

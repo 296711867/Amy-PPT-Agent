@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/Popove
 import { ScrollArea } from '../components/ui/ScrollArea'
 import { useToastStore } from '../store'
 import { ipc, type StyleDetail, type StyleParseResult } from '@renderer/lib/ipc'
+import { uploadBrowserFile } from '@renderer/lib/ipc/core'
 import ReactMarkdown from 'react-markdown'
 import {
   ArrowLeft,
@@ -234,10 +235,8 @@ export function StyleEditorPage(): React.JSX.Element {
       throw new Error(t('styleEditor.fileTooLarge', { maxSize: maxSizeMb }))
     }
 
-    const filePath = window.electron?.getPathForFile?.(file) || ''
-    if (!filePath) {
-      throw new Error(t('styleEditor.filePathFailed'))
-    }
+    const uploaded = await uploadBrowserFile(file)
+    const filePath = uploaded.path
 
     return isPptx
       ? await ipc.parseStylePptx({ filePath, modelConfigId })
@@ -329,16 +328,22 @@ export function StyleEditorPage(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl p-6">
+    <div className="mx-auto w-full max-w-6xl px-5 py-7 sm:px-8">
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">{t('styleEditor.eyebrow')}</p>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="organic-serif text-[28px] font-semibold leading-none text-[#3e4a32]">{currentStyleName}</h1>
+            <h1 className="organic-serif text-[28px] font-bold leading-none tracking-[-0.02em] text-foreground sm:text-[32px]">
+              {currentStyleName}
+            </h1>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-            <Button size="sm" variant="secondary" className="min-w-[112px]" onClick={() => navigate('/styles')}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-full px-4 text-xs"
+              onClick={() => navigate('/styles')}
+            >
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
               {t('styleEditor.backToList')}
             </Button>
           </div>

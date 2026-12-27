@@ -20,8 +20,8 @@ const state = vi.hoisted(() => ({
   }
 }))
 
-vi.mock('electron', () => ({ ipcMain: state.ipcMain }))
-vi.mock('electron-log/main.js', () => ({ default: { warn: state.logWarn } }))
+vi.mock('@server/rpc-bus', () => ({ rpcBus: state.ipcMain }))
+vi.mock('@server/logger', () => ({ default: { warn: state.logWarn } }))
 vi.mock('../../../src/main/session/page-management-service', () => ({
   loadEditableSessionPages: state.loadEditableSessionPages,
   persistManagedPages: state.persistManagedPages,

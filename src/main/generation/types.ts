@@ -56,7 +56,9 @@ export type GenerationRunContext = {
   runId: string
   styleId: string
   styleSkill: CommonGenerationContext['styleSkill']
+  layoutRules?: CommonGenerationContext['layoutRules']
   layoutRulesPrompt: string
+  layoutRulesPlanningDigest?: string
   styleKey: string
   styleName: string
   styleVersion: string

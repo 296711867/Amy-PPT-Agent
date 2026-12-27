@@ -29,7 +29,8 @@ describe('generation retry prompt font floor fix', () => {
     expect(prompt).toContain('font-below-floor')
     expect(prompt).toContain('显式字号不得低于当前画布下限')
     expect(prompt).toContain('正文 ≥18px')
-    expect(prompt).toContain('data-ppt-text-role="auxiliary"')
+    expect(prompt).toContain('全局防陋习规则')
+    expect(prompt).not.toContain('data-ppt-text-role="auxiliary"')
   })
 
   it('mentions the font floor fix when the raw harness rejection is retried directly', () => {

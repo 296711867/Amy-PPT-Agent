@@ -1,9 +1,12 @@
-import { BrowserWindow, app, dialog, ipcMain } from 'electron'
-import log from 'electron-log/main.js'
+import fs from 'node:fs'
+import path from 'node:path'
+import { getAppVersion, getUserDataRoot } from '@server/env'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
+import log from '@server/logger'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import { resolveModel } from '../agent-runtime/model'
 import { applyProxy } from '../utils/proxy'
 import type { IpcContext } from '../ipc/context'
-import { applyWindowUiTheme } from '../app/window'
 import { normalizeUiThemeId } from '@shared/ui-theme'
 import {
   CONFIGURABLE_MODEL_TIMEOUT_PROFILES,
@@ -103,7 +106,7 @@ const normalizeVerifyErrorMessage = (
 }
 
 export function registerSettingsHandlers(ctx: IpcContext): void {
-  const { mainWindow, db, encryptApiKey, decryptApiKey } = ctx
+  const { db, encryptApiKey, decryptApiKey } = ctx
 
   const resolveStoredApiKey = (
     rawValue: unknown
@@ -127,7 +130,7 @@ export function registerSettingsHandlers(ctx: IpcContext): void {
     )
 
   ipcMain.handle('app:getVersion', async () => {
-    return { version: app.getVersion() }
+    return { version: getAppVersion() }
   })
 
   ipcMain.handle('settings:get', async () => {
@@ -230,12 +233,14 @@ export function registerSettingsHandlers(ctx: IpcContext): void {
     if (settings.theme !== undefined) {
       const theme = normalizeUiThemeId(settings.theme)
       await db.setSetting('theme', theme)
-      applyWindowUiTheme(mainWindow, theme)
     }
     if (settings.locale === 'zh' || settings.locale === 'en')
       await db.setSetting('locale', settings.locale)
     if (typeof settings.storagePath === 'string' && settings.storagePath.trim().length > 0) {
-      await db.setStoragePath(settings.storagePath)
+      const trimmedPath = settings.storagePath.trim()
+      fs.mkdirSync(trimmedPath, { recursive: true })
+      registerAllowedWorkspaceRoot(trimmedPath)
+      await db.setStoragePath(trimmedPath)
     }
     if (settings.timeouts && typeof settings.timeouts === 'object') {
       const timeouts = settings.timeouts as Partial<
@@ -522,34 +527,23 @@ export function registerSettingsHandlers(ctx: IpcContext): void {
     }
   )
 
-  ipcMain.handle('settings:chooseStoragePath', async (event) => {
-    log.info('[settings:chooseStoragePath] received')
-    const targetWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-
-    try {
-      const settings = await db.getAllSettings()
-      const currentStoragePath =
-        typeof settings.storage_path === 'string' && settings.storage_path.trim().length > 0
-          ? settings.storage_path.trim()
-          : ''
-      const result = await dialog.showOpenDialog(targetWindow, {
-        title: '选择 Amy-PPT 存储目录',
-        buttonLabel: '选择目录',
-        ...(currentStoragePath ? { defaultPath: currentStoragePath } : {}),
-        properties: ['openDirectory', 'createDirectory', 'promptToCreate']
-      })
-      if (!result.canceled && result.filePaths.length > 0) {
-        return { path: result.filePaths[0] }
-      }
-      return { path: null }
-    } catch (error) {
-      const message =
-        error instanceof Error && error.message.length > 0
-          ? error.message
-          : '无法打开系统目录选择器。'
-      log.error('[settings:chooseStoragePath] failed', { message })
-      return { path: null, error: message }
+  ipcMain.handle('settings:chooseStoragePath', async (_event, payload?: { path?: string }) => {
+    log.info('[settings:chooseStoragePath] received (web mode)')
+    const requested = typeof payload?.path === 'string' ? payload.path.trim() : ''
+    if (requested) {
+      const resolved = path.resolve(requested)
+      fs.mkdirSync(resolved, { recursive: true })
+      registerAllowedWorkspaceRoot(resolved)
+      await db.setStoragePath(resolved)
+      return { path: resolved }
     }
+    const settings = await db.getAllSettings()
+    const currentStoragePath =
+      typeof settings.storage_path === 'string' && settings.storage_path.trim().length > 0
+        ? settings.storage_path.trim()
+        : path.join(getUserDataRoot(), 'projects')
+    fs.mkdirSync(currentStoragePath, { recursive: true })
+    registerAllowedWorkspaceRoot(currentStoragePath)
+    return { path: currentStoragePath, webMode: true }
   })
 }

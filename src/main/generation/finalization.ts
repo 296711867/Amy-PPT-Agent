@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import path from 'path'
 import { customAlphabet, nanoid } from 'nanoid'
 import type { GenerationContext } from './context'

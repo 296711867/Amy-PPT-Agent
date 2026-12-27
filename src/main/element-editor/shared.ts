@@ -430,7 +430,8 @@ export function patchDraggedElementStyle(
     return $.html()
   }
 
-  const tagName = String(target.get(0)?.tagName || '').toLowerCase()
+  const targetNode = target.get(0)
+  const tagName = String(targetNode && 'tagName' in targetNode ? targetNode.tagName : '').toLowerCase()
   const effectiveZIndex = zIndex !== undefined ? String(zIndex) : undefined
 
   if (isAbsoluteMode) {
@@ -480,7 +481,8 @@ export function patchDraggedElementStyle(
       if (!child || child.length === 0) break
     }
     if (!child || child.length === 0) continue
-    if (String(child.get(0)?.tagName || '').toLowerCase() === 'canvas') continue
+    const childNode = child.get(0)
+    if (String(childNode && 'tagName' in childNode ? childNode.tagName : '').toLowerCase() === 'canvas') continue
     const childStyleMap = parseStyle(child.attr('style') || '')
     if (childUpdate.width !== null) childStyleMap.set('width', `${childUpdate.width}px`)
     if (childUpdate.height !== null) childStyleMap.set('height', `${childUpdate.height}px`)

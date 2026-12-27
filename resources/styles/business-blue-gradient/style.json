@@ -1,0 +1,20 @@
+{
+  "style": "business-blue-gradient",
+  "name": {
+    "zh": "通用商务 · 项目汇报 · 蓝白渐变",
+    "en": "Skyline Blue Gradient"
+  },
+  "description": "通透天青云雾渐变封面搭配纯净白底内页，清爽现代且极具开放成长感",
+  "category": "商务汇报",
+  "aliases": [
+    "热门",
+    "商务汇报",
+    "项目汇报",
+    "蓝白渐变",
+    "汇报",
+    "年度复盘"
+  ],
+  "styleCase": "商务汇报、项目汇报、业务增长、季度复盘",
+  "version": "2.0.0",
+  "source": "builtin"
+}

@@ -1,0 +1,20 @@
+{
+  "style": "finance-mint-guide",
+  "name": {
+    "zh": "金融科技 · 财富指南 · 杉绿薄荷",
+    "en": "Fintech Forest Mint"
+  },
+  "description": "现代纯白底配杉林深绿与清爽薄荷绿，清晰透明的财富管理、跨境支付与金融科技风格",
+  "category": "金融/银行",
+  "aliases": [
+    "金融/银行",
+    "金融科技",
+    "杉绿薄荷",
+    "财富指南",
+    "支付",
+    "普惠金融"
+  ],
+  "styleCase": "金融/银行、金融科技、财富规划、支付方案",
+  "version": "2.0.0",
+  "source": "builtin"
+}

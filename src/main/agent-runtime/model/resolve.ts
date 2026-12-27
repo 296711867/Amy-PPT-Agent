@@ -1,5 +1,5 @@
 import type { BaseLanguageModel } from '@langchain/core/language_models/base'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { isOpenAIResponsesProvider, normalizeOpenAIBaseUrl, resolveOpenAIThinkingModelKwargs } from './options'
 import {
   getCurrentModelTemperatureControl,
@@ -45,7 +45,11 @@ export function resolveModel(
         ? 'responses'
         : undefined
   const openAIThinkingModelKwargs =
-    provider === 'openai' || provider === 'openai-responses'
+    provider === 'openai' ||
+    provider === 'openai-responses' ||
+    provider === 'zhipu' ||
+    provider === 'deepseek' ||
+    provider === 'kimi'
       ? resolveOpenAIThinkingModelKwargs({
           baseUrl: normalizeOpenAIBaseUrl(resolvedBaseUrl, useOpenAIResponsesApi),
           model: resolvedModel,

@@ -6,6 +6,7 @@ import type {
   OutlineItem
 } from '@shared/generation'
 import type { GenerationAgentManager, GenerationModelControl } from './context'
+import type { LayoutRulesProfile } from '@shared/layout-rules'
 import type { PageConcurrencyPreference } from '@shared/page-concurrency'
 import type { GenerationFailureInfo } from '@shared/generation-error'
 import type { AppLocale } from './runner-shared'
@@ -23,6 +24,7 @@ export type DeckGenerationArgs = {
   styleId: string | null | undefined
   styleSkillPrompt: string
   layoutRulesPrompt: string
+  layoutRules?: LayoutRulesProfile
   styleKey?: string
   styleName?: string
   styleVersion?: string

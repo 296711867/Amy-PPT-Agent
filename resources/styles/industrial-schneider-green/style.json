@@ -1,0 +1,21 @@
+{
+  "style": "industrial-schneider-green",
+  "name": {
+    "zh": "施耐德风 · 智慧制造 · 清新理性绿",
+    "en": "Schneider Rational Green"
+  },
+  "description": "复刻施耐德电气经典美学：纯白画布 + 生命绿超大 KPI 数字 + 1px 极细竖线分割，轻盈通透",
+  "category": "能源/制造",
+  "aliases": [
+    "品牌风格",
+    "热门",
+    "施耐德",
+    "能源/制造",
+    "智慧制造",
+    "清新理性",
+    "工业绿"
+  ],
+  "styleCase": "能源/制造、智慧工厂、绿色低碳、工业解决方案",
+  "version": "2.0.0",
+  "source": "builtin"
+}

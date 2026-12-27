@@ -53,8 +53,8 @@ Do NOT draw a diagram for: numeric trends/comparisons (use the chart skill `amy-
 
 1. 盒体 `<rect rx="6">`：填充用中性色（design contract palette 的浅色或 `currentColor` 低透明），描边 1.5px 中性
 2. 焦点节点：填充换 palette 强调色（浅化）+ 2px 强调描边——全图最多 2 个
-3. 主标签 `<text>`：节点名，字号 ≥ 16px、`font-weight:600`、`fill` 用正文色
-4. 副标签 `<text>`：技术/补充说明，10-12px、muted 色、最多一行
+3. 主标签 `<text>`：节点名，字号 ≥ 18px、`font-weight:600`、`fill` 用正文色
+4. 副标签 `<text>`：仅在确有必要时展示，字号 ≥ 18px（严禁低于 18px 的微缩蝇头小字）、muted 色、最多一行
 5. 可选图标：`<svg data-icon="id">` 放节点内左上或标签前（走 lucide 替换管线，不要手写 path）
 
 ### 连线（肘形，禁止对角线）
@@ -68,7 +68,7 @@ Do NOT draw a diagram for: numeric trends/comparisons (use the chart skill `amy-
 ### 连线/区域标注
 
 - 标签必须带底：`<rect fill="画布背景色">` 遮罩垫在 `<text>` 下，四周各留 6-10px，保证线不穿字
-- zone/容器分组：浅色底 + 1px 虚线边 + 左上角 zone 名（12px、muted、大写或加字距）
+- zone/容器分组：浅色底 + 1px 虚线边 + 左上角 zone 名（字号 ≥ 18px、muted、加字距）
 
 ## Style binding（与页面风格一致）
 

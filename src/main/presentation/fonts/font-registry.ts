@@ -4,10 +4,9 @@
  * Presentation-domain capability; legacy tools/font-registry remains a forwarding shim.
  */
 
-import { is } from '@electron-toolkit/utils'
-import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
+import { getResourcesRoot, getUserDataRoot } from '@server/env'
 import { normalizeFontFileFormat, type FontFileFormat } from '@shared/font-file'
 
 export { normalizeFontFileFormat } from '@shared/font-file'
@@ -279,13 +278,6 @@ const DEFAULT_REGISTRY: FontRegistryFile = { version: 1, fonts: [] }
 const normalizeFamily = (value: string): string => value.replace(/\s+/g, ' ').trim()
 export const cssEscapeString = (value: string): string => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 
-/** Resolve resources/ root (dev vs production). */
-function getResourcesRoot(): string {
-  return is.dev
-    ? path.join(process.cwd(), 'resources')
-    : path.join(process.resourcesPath, 'app.asar.unpacked', 'resources')
-}
-
 /** Bundled Google Fonts directory: resources/google-fonts/ */
 export function getBundledFontsRoot(): string {
   return path.join(getResourcesRoot(), 'google-fonts')
@@ -295,7 +287,7 @@ export function getBundledFontsRoot(): string {
 const familyDirName = (family: string): string => family.replace(/ /g, '_')
 
 export function getUserFontsRoot(): string {
-  return path.join(app.getPath('userData'), 'userFonts')
+  return path.join(getUserDataRoot(), 'userFonts')
 }
 
 export function getUserFontRegistryPath(): string {

@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import {
   assertModelText,
   resolveModel,
@@ -10,6 +10,7 @@ import {
   buildDesignContractUserPrompt
 } from '../../agent-runtime/prompt'
 import type { DesignContract, FontSelection, GenerateChunkEvent } from '@shared/generation'
+import { sanitizeStyleSkillPrompt, type LayoutRulesProfile } from '@shared/layout-rules'
 import type { SlideSizePreset } from '@shared/slide-size'
 import { resolveModelTimeoutMs } from '@shared/model-timeout'
 import { progressText } from '@shared/progress'
@@ -75,6 +76,7 @@ export const buildDesignContractWithLLM = async (args: {
   modelControl?: GenerationModelControl
   styleId: string | null | undefined
   styleSkillPrompt: string
+  layoutRules?: LayoutRulesProfile
   layoutRulesPrompt?: string
   styleKey?: string
   styleName?: string
@@ -113,7 +115,12 @@ export const buildDesignContractWithLLM = async (args: {
     [args.topic || '', args.userMessage || '', args.styleSkillPrompt || ''].join('\n')
   )
   const systemPrompt = buildDesignContractSystemPrompt({
-    styleSkill: [args.styleSkillPrompt, args.layoutRulesPrompt].filter(Boolean).join('\n\n'),
+    styleSkill: [
+      sanitizeStyleSkillPrompt(args.styleSkillPrompt, args.layoutRules),
+      args.layoutRulesPrompt
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
     availableFonts,
     requestedFontPair,
     languageHint,

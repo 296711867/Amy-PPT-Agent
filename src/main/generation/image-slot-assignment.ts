@@ -19,14 +19,35 @@ const IMAGE_SLOT_ROTATION: UniversalLayoutId[] = [
 // 因此额外按位置排除首尾页（用户惯例：封面与结尾不加内容配图）。
 const NON_CONTENT_INTENTS = new Set<LayoutIntent>(['cover', 'quote'])
 
+// 数据图表、SVG 架构/流程图、数据表与大数字页自有强视觉主体，绝不能被占位图/配图槽覆盖。
+const NON_IMAGE_VISUAL_FORMATS = new Set([
+  'cover',
+  'section-divider',
+  'ending',
+  'chart',
+  'table',
+  'big-number',
+  'quote'
+])
+
+const isVisualFormatIncompatibleWithImageSlots = (visualFormat?: string): boolean => {
+  if (!visualFormat) return false
+  const normalized = visualFormat.trim().toLowerCase()
+  return NON_IMAGE_VISUAL_FORMATS.has(normalized) || normalized.startsWith('diagram-')
+}
+
 type ImageSlotCandidate = {
   layoutId?: unknown
   layoutIntent?: LayoutIntent
+  visualFormat?: string
   moduleCount?: number
 }
 
 const isContentPage = (item: ImageSlotCandidate, index: number, total: number): boolean =>
-  index > 0 && index < total - 1 && !(item.layoutIntent && NON_CONTENT_INTENTS.has(item.layoutIntent))
+  index > 0 &&
+  index < total - 1 &&
+  !(item.layoutIntent && NON_CONTENT_INTENTS.has(item.layoutIntent)) &&
+  !isVisualFormatIncompatibleWithImageSlots(item.visualFormat)
 
 const carriesImageSlot = (item: ImageSlotCandidate): boolean =>
   getUniversalLayoutImageCount(item.layoutId as UniversalLayoutId | undefined) > 0

@@ -1,0 +1,22 @@
+{
+  "style": "business-navy-gold",
+  "name": {
+    "zh": "通用商务 · 工作汇报 · 蓝金沉稳",
+    "en": "Executive Navy & Gold"
+  },
+  "description": "浅冷灰蓝底衬纯白 Bento 卡片，藏青深蓝配克制暖金，高端企事业汇报首选",
+  "category": "商务汇报",
+  "aliases": [
+    "热门",
+    "商务汇报",
+    "工作汇报",
+    "蓝金",
+    "沉稳",
+    "年度总结",
+    "国央企",
+    "高管汇报"
+  ],
+  "styleCase": "商务汇报、工作汇报、年度总结、战略复盘",
+  "version": "2.0.0",
+  "source": "builtin"
+}

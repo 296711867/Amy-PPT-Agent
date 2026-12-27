@@ -1,17 +1,23 @@
-import { app } from 'electron'
+import log from '@server/logger'
 import { MainApplication } from './app/application'
-import { APP_NAME } from '@shared/brand'
 
-app.setName(APP_NAME)
-const mainApplication = new MainApplication()
-const gotSingleInstanceLock = app.requestSingleInstanceLock()
+const app = new MainApplication()
 
-if (!gotSingleInstanceLock) {
-  app.quit()
-} else {
-  app.on('second-instance', () => mainApplication.focusMainWindow())
-  app.whenReady().then(() => mainApplication.start())
+const handleSignal = (signal: NodeJS.Signals): void => {
+  log.info('[app] received signal', { signal })
+  void app.shutdown().finally(() => {
+    process.exit(0)
+  })
 }
 
-app.on('window-all-closed', () => mainApplication.handleWindowAllClosed())
-app.on('before-quit', () => mainApplication.handleBeforeQuit())
+process.on('SIGINT', () => handleSignal('SIGINT'))
+process.on('SIGTERM', () => handleSignal('SIGTERM'))
+
+app.start().catch((error) => {
+  log.error('[app] fatal startup error', {
+    message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined
+  })
+  console.error('[Amy-PPT] Fatal startup error:', error)
+  process.exit(1)
+})

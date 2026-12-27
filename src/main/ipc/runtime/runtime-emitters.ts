@@ -1,13 +1,8 @@
-import type { BrowserWindow } from 'electron'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { GenerateChunkEvent } from '@shared/generation'
 import { progressDisplayLabel, type AppLocale } from '@shared/progress'
 import { TypedEventBus, type RuntimeDomain } from '../../agent-runtime'
 import { isCancellationMessage } from '../../generation/status-utils'
-import {
-  revealGenerationWindow,
-  shouldRevealGenerationWindow
-} from '../../generation/generation-window-policy'
 import {
   getSessionRunPageCounts,
   runtimeDomainForSessionRun,
@@ -155,11 +150,10 @@ const summarizeGenerateChunk = (chunk: GenerateChunkEvent): Record<string, unkno
 }
 
 export function createRuntimeEmitters(args: {
-  mainWindow: BrowserWindow
   runtimeEvents: TypedEventBus
   sessionRuns: SessionRunStateStore
 }): RuntimeEmitters {
-  const { mainWindow, runtimeEvents, sessionRuns } = args
+  const { runtimeEvents, sessionRuns } = args
 
   const emitSessionRunLifecycle = (state: SessionRunState): void => {
     runtimeEvents.emit({
@@ -223,10 +217,6 @@ export function createRuntimeEmitters(args: {
       enrichedChunk.type === 'run_error'
     ) {
       log.info('[generate:chunk] emit', summarizeGenerateChunk(enrichedChunk))
-    }
-
-    if (shouldRevealGenerationWindow(enrichedChunk, state)) {
-      revealGenerationWindow(mainWindow)
     }
 
     runtimeEvents.emit({

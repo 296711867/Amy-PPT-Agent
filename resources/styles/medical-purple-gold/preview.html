@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>生物医药 · 学术论坛 · 靛紫浅金</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:1600px;height:900px;overflow:hidden;background:#E7ECF2;-webkit-font-smoothing:antialiased}
+.board{position:relative;width:1600px;height:900px;overflow:hidden;background:#E7ECF2}
+.slot{position:absolute;overflow:hidden;border-radius:12px;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.10);background:#FAF9FC}
+.slot-1{left:14px;top:14px;width:1023px;height:575.5px;--s:0.639375}
+.slot-2{left:1049px;top:14px;width:537px;height:302px;--s:0.335625}
+.slot-3{left:1049px;top:328px;width:537px;height:302px;--s:0.335625}
+.slot-4{left:14px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slot-5{left:531.5px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slide-canvas{position:relative;width:1600px;height:900px;overflow:hidden;transform-origin:top left;transform:scale(var(--s))}
+.bg-svg{position:absolute;inset:0;width:1600px;height:900px;display:block}
+.cover-content{position:absolute;z-index:2}
+.dna-card{position:absolute;left:1049px;top:642px;width:537px;height:244px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(15,23,42,0.08);box-shadow:0 8px 24px rgba(15,23,42,0.07);padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;color:#0F172A}
+.dna-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dna-title{font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dna-cat{flex-shrink:0;padding:5px 12px;border-radius:999px;background:#F1EBFE;color:#5B21B6;font-size:15px;font-weight:700}
+.dna-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.swatch{display:flex;flex-direction:column;gap:6px}
+.swatch-chip{height:58px;border-radius:10px;border:1px solid rgba(15,23,42,0.08)}
+.swatch-meta{display:flex;justify-content:space-between;font-size:13px;color:#64748B;font-weight:600}
+.dna-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(15,23,42,0.08);font-size:14px;color:#64748B;font-weight:600}
+/* Pure-CSS full-slide focus via URL hash (#slide-1 .. #slide-5) */
+.board:has(.slot:target){background:transparent}
+.board:has(.slot:target) .slot:not(:target),
+.board:has(.slot:target) .dna-card{display:none}
+.board:has(.slot:target) .slot:target{left:0;top:0;width:1600px;height:900px;border-radius:0;border:none;box-shadow:none;z-index:20}
+.board:has(.slot:target) .slot:target .slide-canvas{transform:scale(1)}
+</style>
+</head>
+<body>
+<main class="board">
+  <section id="slide-1" class="slot slot-1">
+      <div class="slide-canvas" style="background:linear-gradient(135deg,#231347 0%,#4C1D95 100%);color:#FFFFFF;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;">
+        <svg class="bg-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gOrbmedicalpurplegold" cx="35%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#C49A45" stop-opacity="0.82"/>
+              <stop offset="55%" stop-color="#5B21B6" stop-opacity="0.52"/>
+              <stop offset="100%" stop-color="#231347" stop-opacity="0.08"/>
+            </radialGradient>
+            <radialGradient id="gHalomedicalpurplegold" cx="74%" cy="48%" r="42%">
+              <stop offset="0%" stop-color="#5B21B6" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#231347" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1600" height="900" fill="url(#gHalomedicalpurplegold)"/>
+          <circle cx="1185" cy="450" r="230" fill="url(#gOrbmedicalpurplegold)"/>
+          <ellipse cx="1185" cy="450" rx="360" ry="102" transform="rotate(-18 1185 450)" fill="none" stroke="#C49A45" stroke-opacity="0.58" stroke-width="2.5"/>
+          <ellipse cx="1185" cy="450" rx="310" ry="74" transform="rotate(14 1185 450)" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+          <circle cx="1485" cy="340" r="9" fill="#C49A45"/>
+          <circle cx="910" cy="540" r="6" fill="#5B21B6"/>
+          <circle cx="1310" cy="210" r="5" fill="#FFFFFF" fill-opacity="0.55"/>
+          <rect x="92" y="210" width="84" height="6" rx="3" fill="#5B21B6"/>
+        </svg>
+        <div class="cover-content" style="left:92px;top:256px;max-width:790px;">
+          <h1 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:76px;line-height:1.15;font-weight:800;margin:0;letter-spacing:-0.02em;color:#FFFFFF;">双抗与 ADC 创新管线研发进展</h1>
+          <p style="font-size:30px;line-height:1.55;margin:30px 0 0;color:rgba(237,233,254,0.82);max-width:680px;">2026 国际生物医药峰会 · 研发管线与出海战略</p>
+        </div>
+      </div></section>
+  <section id="slide-2" class="slot slot-2">
+    <div class="slide-canvas" style="background:#FAF9FC;color:#1E1535;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;display:flex;">
+      <div style="width:510px;height:900px;background:#5B21B6;color:#FFFFFF;padding:110px 64px;display:flex;flex-direction:column;justify-content:center;border-right:none;">
+        <div style="width:68px;height:6px;border-radius:3px;background:#C49A45;margin-bottom:36px;"></div>
+        <div style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:66px;font-weight:800;line-height:1.15;color:#FFFFFF;">核心目录</div>
+        <div style="margin-top:26px;font-size:24px;line-height:1.6;color:rgba(255,255,255,0.78);">双抗与 ADC 创新管线研发进展</div>
+      </div>
+      <div style="flex:1;padding:135px 96px;display:flex;flex-direction:column;justify-content:center;">
+        
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E5DFF2;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#5B21B6;min-width:78px;line-height:1;">01</span>
+        <span style="font-size:34px;font-weight:700;color:#1E1535;letter-spacing:-0.01em;">技术平台核心壁垒</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E5DFF2;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#C49A45;min-width:78px;line-height:1;">02</span>
+        <span style="font-size:34px;font-weight:700;color:#1E1535;letter-spacing:-0.01em;">临床管线里程碑全景</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid #E5DFF2;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#C49A45;min-width:78px;line-height:1;">03</span>
+        <span style="font-size:34px;font-weight:700;color:#1E1535;letter-spacing:-0.01em;">全球化 BD 合作成果</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#C49A45;min-width:78px;line-height:1;">04</span>
+        <span style="font-size:34px;font-weight:700;color:#1E1535;letter-spacing:-0.01em;">未来三年注册展望</span>
+      </div>
+      </div>
+    </div></section>
+  <section id="slide-3" class="slot slot-3">
+    <div class="slide-canvas" style="background:#FFFFFF;color:#1E1535;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;position:relative;display:flex;align-items:center;padding:0 120px;">
+      <div style="position:absolute;right:90px;top:50%;transform:translateY(-50%);font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:340px;font-weight:900;line-height:1;color:#5B21B6;opacity:0.07;user-select:none;">01</div>
+      <div style="position:relative;z-index:2;max-width:1080px;">
+        <div style="display:flex;align-items:center;gap:28px;margin-bottom:34px;">
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#5B21B6;">01</span>
+          <span style="display:block;width:96px;height:5px;border-radius:3px;background:#C49A45;"></span>
+        </div>
+        <h2 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:66px;font-weight:800;line-height:1.18;margin:0;color:#1E1535;letter-spacing:-0.02em;">自主偶联平台赋能差异化管线</h2>
+        <p style="font-size:30px;line-height:1.6;margin:30px 0 0;color:#625A78;max-width:880px;">新一代定点偶联技术实现更高治疗窗与更低脱靶毒性</p>
+      </div>
+    </div></section>
+  <section id="slide-4" class="slot slot-4">
+    <div class="slide-canvas" style="background:#FAF9FC;color:#1E1535;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#5B21B6;flex-shrink:0;"></span>
+        <h2 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#1E1535;letter-spacing:-0.015em;">进入临床 II/III 期核心管线数量三年实现翻倍跃升</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1.22fr 0.78fr;gap:48px;align-items:stretch;flex:1;">
+        <div style="display:flex;flex-direction:column;justify-content:space-between;">
+          <svg viewBox="0 0 840 490" style="width:100%;height:460px;" xmlns="http://www.w3.org/2000/svg">
+            <line x1="40" y1="418" x2="805" y2="418" stroke="#E5DFF2" stroke-width="2"/>
+            
+          <text x="143" y="324" text-anchor="middle" fill="#1E1535" font-size="24" font-weight="800">6</text>
+          <rect x="95" y="340" width="96" height="25" rx="6" fill="#C49A45"/>
+          <rect x="95" y="367" width="96" height="48" fill="#5B21B6"/>
+          <text x="143" y="458" text-anchor="middle" fill="#625A78" font-size="24" font-weight="600">2023</text>
+          <text x="333" y="274" text-anchor="middle" fill="#1E1535" font-size="24" font-weight="800">10</text>
+          <rect x="285" y="290" width="96" height="37" rx="6" fill="#C49A45"/>
+          <rect x="285" y="329" width="96" height="86" fill="#5B21B6"/>
+          <text x="333" y="458" text-anchor="middle" fill="#625A78" font-size="24" font-weight="600">2024</text>
+          <text x="523" y="199" text-anchor="middle" fill="#1E1535" font-size="24" font-weight="800">16</text>
+          <rect x="475" y="215" width="96" height="62" rx="6" fill="#C49A45"/>
+          <rect x="475" y="279" width="96" height="136" fill="#5B21B6"/>
+          <text x="523" y="458" text-anchor="middle" fill="#625A78" font-size="24" font-weight="600">2025</text>
+          <text x="713" y="111" text-anchor="middle" fill="#1E1535" font-size="24" font-weight="800">23</text>
+          <rect x="665" y="127" width="96" height="100" rx="6" fill="#C49A45"/>
+          <rect x="665" y="229" width="96" height="186" fill="#5B21B6"/>
+          <text x="713" y="458" text-anchor="middle" fill="#625A78" font-size="24" font-weight="600">2026</text>
+            <rect x="44" y="18" width="22" height="22" rx="4" fill="#5B21B6"/>
+            <text x="78" y="36" fill="#625A78" font-size="22">在研临床管线</text>
+            <rect x="290" y="18" width="22" height="22" rx="4" fill="#C49A45"/>
+            <text x="324" y="36" fill="#625A78" font-size="22">全球多中心项目</text>
+          </svg>
+          <div style="border-left:5px solid #5B21B6;padding:14px 24px;background:#F1EBFE;border-radius:0 12px 12px 0;font-size:24px;color:#1E1535;font-weight:600;">
+            新一代定点偶联技术实现更高治疗窗与更低脱靶毒性
+          </div>
+        </div>
+        <div style="background:#FFFFFF;border:1.5px solid #E5DFF2;border-radius:12px;overflow:hidden;align-self:center;display:flex;flex-direction:column;">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:24px 26px;background:#F1EBFE;font-size:22px;font-weight:700;color:#5B21B6;">
+            <span>阶段</span><span>在研临床管线</span><span>全球多中心项目</span>
+          </div>
+          
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid #E5DFF2;font-size:24px;">
+          <span style="font-weight:700;color:#1E1535;">2023</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#5B21B6;">4</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#C49A45;">2</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid #E5DFF2;font-size:24px;">
+          <span style="font-weight:700;color:#1E1535;">2024</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#5B21B6;">7</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#C49A45;">3</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid #E5DFF2;font-size:24px;">
+          <span style="font-weight:700;color:#1E1535;">2025</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#5B21B6;">11</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#C49A45;">5</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid #E5DFF2;font-size:24px;">
+          <span style="font-weight:700;color:#1E1535;">2026</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#5B21B6;">15</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-weight:700;color:#C49A45;">8</span>
+        </div>
+        </div>
+      </div>
+    </div></section>
+  <section id="slide-5" class="slot slot-5">
+    <div class="slide-canvas" style="background:#FAF9FC;color:#1E1535;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#5B21B6;flex-shrink:0;"></span>
+        <h2 style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#1E1535;letter-spacing:-0.015em;">三大自主研发平台构筑全球竞争力创新药引擎</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1.18fr 0.82fr;gap:48px;align-items:stretch;flex:1;">
+        <div style="display:flex;flex-direction:column;gap:22px;">
+          
+            <div style="flex:1;display:grid;grid-template-columns:220px 1fr;border:1.5px solid #E5DFF2;border-radius:10px;overflow:hidden;">
+              <div style="background:#5B21B6;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;">
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:44px;font-weight:800;line-height:1;">15 项</span>
+                <span style="font-size:21px;margin-top:10px;opacity:0.9;">01</span>
+              </div>
+              <div style="background:#FFFFFF;padding:26px 34px;display:flex;flex-direction:column;justify-content:center;">
+                <div style="font-size:29px;font-weight:800;color:#1E1535;">临床阶段管线</div>
+                <div style="font-size:23px;color:#625A78;margin-top:10px;">3 项进入 III 期 · 技术平台核心壁垒</div>
+              </div>
+            </div>
+            <div style="flex:1;display:grid;grid-template-columns:220px 1fr;border:1.5px solid #E5DFF2;border-radius:10px;overflow:hidden;">
+              <div style="background:#5B21B6;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;">
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:44px;font-weight:800;line-height:1;">$14亿</span>
+                <span style="font-size:21px;margin-top:10px;opacity:0.9;">02</span>
+              </div>
+              <div style="background:#FFFFFF;padding:26px 34px;display:flex;flex-direction:column;justify-content:center;">
+                <div style="font-size:29px;font-weight:800;color:#1E1535;">海外授权总金额</div>
+                <div style="font-size:23px;color:#625A78;margin-top:10px;">达成 2 项重磅 BD · 临床管线里程碑全景</div>
+              </div>
+            </div>
+            <div style="flex:1;display:grid;grid-template-columns:220px 1fr;border:1.5px solid #E5DFF2;border-radius:10px;overflow:hidden;">
+              <div style="background:#5B21B6;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;">
+                <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:44px;font-weight:800;line-height:1;">62 项</span>
+                <span style="font-size:21px;margin-top:10px;opacity:0.9;">03</span>
+              </div>
+              <div style="background:#FFFFFF;padding:26px 34px;display:flex;flex-direction:column;justify-content:center;">
+                <div style="font-size:29px;font-weight:800;color:#1E1535;">核心发明专利</div>
+                <div style="font-size:23px;color:#625A78;margin-top:10px;">覆盖欧美日中 · 全球化 BD 合作成果</div>
+              </div>
+            </div>
+        </div>
+        <div style="background:#FFFFFF;border:1.5px solid #E5DFF2;border-radius:10px;padding:42px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="font-size:24px;font-weight:800;color:#5B21B6;margin-bottom:20px;">战略执行结论</div>
+            <div style="font-family:'PingFang SC', 'SF Pro Display', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;font-size:36px;font-weight:800;line-height:1.35;color:#1E1535;">自主偶联平台赋能差异化管线</div>
+            <p style="font-size:24px;line-height:1.65;color:#625A78;margin:24px 0 0;">新一代定点偶联技术实现更高治疗窗与更低脱靶毒性</p>
+          </div>
+          <div style="padding-top:26px;border-top:2px solid #5B21B6;display:flex;align-items:baseline;justify-content:space-between;">
+            <span style="font-size:24px;font-weight:700;color:#625A78;">治疗窗提升倍数</span>
+            <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;font-size:54px;font-weight:900;color:#C49A45;">4.2x</span>
+          </div>
+        </div>
+      </div>
+    </div></section>
+  <aside class="dna-card">
+    <div class="dna-top">
+      <div class="dna-title">生物医药 · 学术论坛 · 靛紫浅金</div>
+      <span class="dna-cat">医疗/医药</span>
+    </div>
+    <div class="dna-swatches">
+      <div class="swatch"><div class="swatch-chip" style="background:#5B21B6"></div><div class="swatch-meta"><span>主色</span><span>#5B21B6</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#C49A45"></div><div class="swatch-meta"><span>强调</span><span>#C49A45</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#FAF9FC"></div><div class="swatch-meta"><span>内页底</span><span>#FAF9FC</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#231347"></div><div class="swatch-meta"><span>封面底</span><span>#231347</span></div></div>
+    </div>
+    <div class="dna-foot">
+      <span>现代无衬线 · Sans + DIN</span>
+      <span>Aa 5 页全套视觉范式</span>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

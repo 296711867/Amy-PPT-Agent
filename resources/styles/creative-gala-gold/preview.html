@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>年度盛典 · 表彰年会 · 黑金流光</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:1600px;height:900px;overflow:hidden;background:#070A14;-webkit-font-smoothing:antialiased}
+.board{position:relative;width:1600px;height:900px;overflow:hidden;background:#070A14}
+.slot{position:absolute;overflow:hidden;border-radius:12px;border:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 24px rgba(15,23,42,0.45);background:#0E0C14}
+.slot-1{left:14px;top:14px;width:1023px;height:575.5px;--s:0.639375}
+.slot-2{left:1049px;top:14px;width:537px;height:302px;--s:0.335625}
+.slot-3{left:1049px;top:328px;width:537px;height:302px;--s:0.335625}
+.slot-4{left:14px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slot-5{left:531.5px;top:601.5px;width:505.5px;height:284.5px;--s:0.3159375}
+.slide-canvas{position:relative;width:1600px;height:900px;overflow:hidden;transform-origin:top left;transform:scale(var(--s))}
+.bg-svg{position:absolute;inset:0;width:1600px;height:900px;display:block}
+.cover-content{position:absolute;z-index:2}
+.dna-card{position:absolute;left:1049px;top:642px;width:537px;height:244px;border-radius:12px;background:#111829;border:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 24px rgba(15,23,42,0.35);padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;color:#F1F5F9}
+.dna-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dna-title{font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dna-cat{flex-shrink:0;padding:5px 12px;border-radius:999px;background:rgba(229,184,75,0.18);color:#E5B84B;font-size:15px;font-weight:700}
+.dna-swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.swatch{display:flex;flex-direction:column;gap:6px}
+.swatch-chip{height:58px;border-radius:10px;border:1px solid rgba(255,255,255,0.12)}
+.swatch-meta{display:flex;justify-content:space-between;font-size:13px;color:#94A3B8;font-weight:600}
+.dna-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);font-size:14px;color:#94A3B8;font-weight:600}
+/* Pure-CSS full-slide focus via URL hash (#slide-1 .. #slide-5) */
+.board:has(.slot:target){background:transparent}
+.board:has(.slot:target) .slot:not(:target),
+.board:has(.slot:target) .dna-card{display:none}
+.board:has(.slot:target) .slot:target{left:0;top:0;width:1600px;height:900px;border-radius:0;border:none;box-shadow:none;z-index:20}
+.board:has(.slot:target) .slot:target .slide-canvas{transform:scale(1)}
+</style>
+</head>
+<body>
+<main class="board">
+  <section id="slide-1" class="slot slot-1">
+      <div class="slide-canvas" style="background:linear-gradient(135deg,#0B0912 0%,#1F1629 100%);color:#FFF8E6;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;">
+        <svg class="bg-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gOrbcreativegalagold" cx="35%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#F6DC8C" stop-opacity="0.82"/>
+              <stop offset="55%" stop-color="#E5B84B" stop-opacity="0.52"/>
+              <stop offset="100%" stop-color="#0B0912" stop-opacity="0.08"/>
+            </radialGradient>
+            <radialGradient id="gHalocreativegalagold" cx="74%" cy="48%" r="42%">
+              <stop offset="0%" stop-color="#E5B84B" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#0B0912" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1600" height="900" fill="url(#gHalocreativegalagold)"/>
+          <circle cx="1185" cy="450" r="230" fill="url(#gOrbcreativegalagold)"/>
+          <ellipse cx="1185" cy="450" rx="360" ry="102" transform="rotate(-18 1185 450)" fill="none" stroke="#F6DC8C" stroke-opacity="0.58" stroke-width="2.5"/>
+          <ellipse cx="1185" cy="450" rx="310" ry="74" transform="rotate(14 1185 450)" fill="none" stroke="#FFF8E6" stroke-opacity="0.22" stroke-width="1.5"/>
+          <circle cx="1485" cy="340" r="9" fill="#F6DC8C"/>
+          <circle cx="910" cy="540" r="6" fill="#E5B84B"/>
+          <circle cx="1310" cy="210" r="5" fill="#FFF8E6" fill-opacity="0.55"/>
+          <rect x="92" y="210" width="84" height="6" rx="3" fill="#E5B84B"/>
+        </svg>
+        <div class="cover-content" style="left:92px;top:256px;max-width:790px;">
+          <h1 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:76px;line-height:1.15;font-weight:800;margin:0;letter-spacing:-0.02em;color:#FFF8E6;">逐光同行 · 2026 年度盛典</h1>
+          <p style="font-size:30px;line-height:1.55;margin:30px 0 0;color:#C4B395;max-width:680px;">致敬每一位全力以赴的创造者与里程碑时刻</p>
+        </div>
+      </div></section>
+  <section id="slide-2" class="slot slot-2">
+    <div class="slide-canvas" style="background:#0E0C14;color:#FFF9EC;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;display:flex;">
+      <div style="width:510px;height:900px;background:rgba(34,28,42,0.72);color:#FFFFFF;padding:110px 64px;display:flex;flex-direction:column;justify-content:center;border-right:1.5px solid rgba(229,184,75,0.3);">
+        <div style="width:68px;height:6px;border-radius:3px;background:#E5B84B;margin-bottom:36px;"></div>
+        <div style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;font-weight:800;line-height:1.15;color:#FFFFFF;">核心目录</div>
+        <div style="margin-top:26px;font-size:24px;line-height:1.6;color:rgba(255,255,255,0.78);">逐光同行 · 2026 年度盛典</div>
+      </div>
+      <div style="flex:1;padding:135px 96px;display:flex;flex-direction:column;justify-content:center;">
+        
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid rgba(229,184,75,0.3);">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#E5B84B;min-width:78px;line-height:1;">01</span>
+        <span style="font-size:34px;font-weight:700;color:#FFF9EC;letter-spacing:-0.01em;">年度荣耀高光时刻</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid rgba(229,184,75,0.3);">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#F6DC8C;min-width:78px;line-height:1;">02</span>
+        <span style="font-size:34px;font-weight:700;color:#FFF9EC;letter-spacing:-0.01em;">核心团队突破表彰</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;border-bottom:1.5px solid rgba(229,184,75,0.3);">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#F6DC8C;min-width:78px;line-height:1;">03</span>
+        <span style="font-size:34px;font-weight:700;color:#FFF9EC;letter-spacing:-0.01em;">优秀个人荣誉殿堂</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:34px;padding:30px 0;">
+        <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:48px;font-weight:800;color:#F6DC8C;min-width:78px;line-height:1;">04</span>
+        <span style="font-size:34px;font-weight:700;color:#FFF9EC;letter-spacing:-0.01em;">奔赴 2027 新征程</span>
+      </div>
+      </div>
+    </div></section>
+  <section id="slide-3" class="slot slot-3">
+    <div class="slide-canvas" style="background:#0E0C14;color:#FFF9EC;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;position:relative;display:flex;align-items:center;padding:0 120px;">
+      <div style="position:absolute;right:90px;top:50%;transform:translateY(-50%);font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:340px;font-weight:900;line-height:1;color:#E5B84B;opacity:0.14;user-select:none;">01</div>
+      <div style="position:relative;z-index:2;max-width:1080px;">
+        <div style="display:flex;align-items:center;gap:28px;margin-bottom:34px;">
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#E5B84B;">01</span>
+          <span style="display:block;width:96px;height:5px;border-radius:3px;background:#F6DC8C;"></span>
+        </div>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:66px;font-weight:800;line-height:1.18;margin:0;color:#FFF9EC;letter-spacing:-0.02em;">星光不负赶路人的每一份坚持</h2>
+        <p style="font-size:30px;line-height:1.6;margin:30px 0 0;color:#B8AA92;max-width:880px;">365 个日夜并肩作战，共同铸就跨越周期的里程碑答卷</p>
+      </div>
+    </div></section>
+  <section id="slide-4" class="slot slot-4">
+    <div class="slide-canvas" style="background:#0E0C14;color:#FFF9EC;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#E5B84B;flex-shrink:0;"></span>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#FFF9EC;letter-spacing:-0.015em;">过去四年公司规模、专利数与客户口碑实现阶梯式荣耀跃升</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1.22fr 0.78fr;gap:48px;align-items:stretch;flex:1;">
+        <div style="display:flex;flex-direction:column;justify-content:space-between;">
+          <svg viewBox="0 0 840 490" style="width:100%;height:460px;" xmlns="http://www.w3.org/2000/svg">
+            <line x1="40" y1="418" x2="805" y2="418" stroke="rgba(229,184,75,0.3)" stroke-width="2"/>
+            
+          <text x="143" y="312" text-anchor="middle" fill="#FFF9EC" font-size="24" font-weight="800">205</text>
+          <rect x="95" y="328" width="96" height="36" rx="6" fill="#F6DC8C"/>
+          <rect x="95" y="366" width="96" height="49" fill="#E5B84B"/>
+          <text x="143" y="458" text-anchor="middle" fill="#B8AA92" font-size="24" font-weight="600">2023</text>
+          <text x="333" y="261" text-anchor="middle" fill="#FFF9EC" font-size="24" font-weight="800">325</text>
+          <rect x="285" y="277" width="96" height="55" rx="6" fill="#F6DC8C"/>
+          <rect x="285" y="334" width="96" height="81" fill="#E5B84B"/>
+          <text x="333" y="458" text-anchor="middle" fill="#B8AA92" font-size="24" font-weight="600">2024</text>
+          <text x="523" y="196" text-anchor="middle" fill="#FFF9EC" font-size="24" font-weight="800">478</text>
+          <rect x="475" y="212" width="96" height="80" rx="6" fill="#F6DC8C"/>
+          <rect x="475" y="294" width="96" height="121" fill="#E5B84B"/>
+          <text x="523" y="458" text-anchor="middle" fill="#B8AA92" font-size="24" font-weight="600">2025</text>
+          <text x="713" y="111" text-anchor="middle" fill="#FFF9EC" font-size="24" font-weight="800">680</text>
+          <rect x="665" y="127" width="96" height="110" rx="6" fill="#F6DC8C"/>
+          <rect x="665" y="239" width="96" height="176" fill="#E5B84B"/>
+          <text x="713" y="458" text-anchor="middle" fill="#B8AA92" font-size="24" font-weight="600">2026</text>
+            <rect x="44" y="18" width="22" height="22" rx="4" fill="#E5B84B"/>
+            <text x="78" y="36" fill="#B8AA92" font-size="22">服务标杆客户</text>
+            <rect x="290" y="18" width="22" height="22" rx="4" fill="#F6DC8C"/>
+            <text x="324" y="36" fill="#B8AA92" font-size="22">团队精英人数</text>
+          </svg>
+          <div style="border-left:5px solid #E5B84B;padding:14px 24px;background:rgba(229,184,75,0.18);border-radius:0 12px 12px 0;font-size:24px;color:#FFF9EC;font-weight:600;">
+            365 个日夜并肩作战，共同铸就跨越周期的里程碑答卷
+          </div>
+        </div>
+        <div style="background:rgba(34,28,42,0.72);border:1.5px solid rgba(229,184,75,0.3);border-radius:12px;overflow:hidden;align-self:center;display:flex;flex-direction:column;">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:24px 26px;background:rgba(229,184,75,0.18);font-size:22px;font-weight:700;color:#E5B84B;">
+            <span>阶段</span><span>服务标杆客户</span><span>团队精英人数</span>
+          </div>
+          
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid rgba(229,184,75,0.3);font-size:24px;">
+          <span style="font-weight:700;color:#FFF9EC;">2023</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#E5B84B;">120</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#F6DC8C;">85</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid rgba(229,184,75,0.3);font-size:24px;">
+          <span style="font-weight:700;color:#FFF9EC;">2024</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#E5B84B;">195</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#F6DC8C;">130</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid rgba(229,184,75,0.3);font-size:24px;">
+          <span style="font-weight:700;color:#FFF9EC;">2025</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#E5B84B;">290</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#F6DC8C;">188</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:22px 24px;border-bottom:1px solid rgba(229,184,75,0.3);font-size:24px;">
+          <span style="font-weight:700;color:#FFF9EC;">2026</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#E5B84B;">420</span>
+          <span style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-weight:700;color:#F6DC8C;">260</span>
+        </div>
+        </div>
+      </div>
+    </div></section>
+  <section id="slide-5" class="slot slot-5">
+    <div class="slide-canvas" style="background:#0E0C14;color:#FFF9EC;font-family:'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;padding:74px 86px;display:flex;flex-direction:column;gap:42px;">
+      <div style="display:flex;align-items:center;gap:22px;">
+        <span style="display:inline-block;width:10px;height:50px;border-radius:5px;background:#E5B84B;flex-shrink:0;"></span>
+        <h2 style="font-family:'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;font-size:44px;font-weight:800;line-height:1.2;margin:0;color:#FFF9EC;letter-spacing:-0.015em;">四大年度高光数字定格属于全员的荣耀印记</h2>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:28px;flex:1;">
+        
+          <div style="background:rgba(34,28,42,0.72);border:1.5px solid rgba(229,184,75,0.3);border-radius:16px;padding:40px 44px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:7px;background:#E5B84B;"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:26px;font-weight:700;color:#B8AA92;">行业领军客户</span>
+              <span style="padding:8px 18px;border-radius:999px;background:rgba(229,184,75,0.18);color:#E5B84B;font-size:20px;font-weight:700;">口碑铸就信赖</span>
+            </div>
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#E5B84B;letter-spacing:-0.02em;">420 家</div>
+          </div>
+          <div style="background:rgba(34,28,42,0.72);border:1.5px solid rgba(229,184,75,0.3);border-radius:16px;padding:40px 44px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:7px;background:#F6DC8C;"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:26px;font-weight:700;color:#B8AA92;">重磅年度奖项</span>
+              <span style="padding:8px 18px;border-radius:999px;background:rgba(246,220,140,0.14);color:#F6DC8C;font-size:20px;font-weight:700;">实力斩获认可</span>
+            </div>
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#FFF9EC;letter-spacing:-0.02em;">28 项</div>
+          </div>
+          <div style="background:rgba(34,28,42,0.72);border:1.5px solid rgba(229,184,75,0.3);border-radius:16px;padding:40px 44px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:7px;background:#E5B84B;"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:26px;font-weight:700;color:#B8AA92;">重大战役全胜</span>
+              <span style="padding:8px 18px;border-radius:999px;background:rgba(229,184,75,0.18);color:#E5B84B;font-size:20px;font-weight:700;">使命必达精神</span>
+            </div>
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#FFF9EC;letter-spacing:-0.02em;">100%</div>
+          </div>
+          <div style="background:rgba(34,28,42,0.72);border:1.5px solid rgba(229,184,75,0.3);border-radius:16px;padding:40px 44px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:7px;background:#F6DC8C;"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:26px;font-weight:700;color:#B8AA92;">奔赴下一个十年</span>
+              <span style="padding:8px 18px;border-radius:999px;background:rgba(246,220,140,0.14);color:#F6DC8C;font-size:20px;font-weight:700;">聚力再攀高峰</span>
+            </div>
+            <div style="font-family:'DIN Alternate', 'SF Pro Display', 'Segoe UI', sans-serif;font-size:78px;font-weight:900;line-height:1;color:#FFF9EC;letter-spacing:-0.02em;">10 周年</div>
+          </div>
+      </div>
+    </div></section>
+  <aside class="dna-card">
+    <div class="dna-top">
+      <div class="dna-title">年度盛典 · 表彰年会 · 黑金流光</div>
+      <span class="dna-cat">创意视觉</span>
+    </div>
+    <div class="dna-swatches">
+      <div class="swatch"><div class="swatch-chip" style="background:#E5B84B"></div><div class="swatch-meta"><span>主色</span><span>#E5B84B</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#F6DC8C"></div><div class="swatch-meta"><span>强调</span><span>#F6DC8C</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#0E0C14"></div><div class="swatch-meta"><span>内页底</span><span>#0E0C14</span></div></div><div class="swatch"><div class="swatch-chip" style="background:#0B0912"></div><div class="swatch-meta"><span>封面底</span><span>#0B0912</span></div></div>
+    </div>
+    <div class="dna-foot">
+      <span>衬线人文 · Serif + Sans</span>
+      <span>Aa 5 页全套视觉范式</span>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

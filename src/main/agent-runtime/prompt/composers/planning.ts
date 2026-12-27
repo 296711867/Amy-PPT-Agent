@@ -40,14 +40,19 @@ const designContractPromptCatalog = createPromptCatalog<DesignContractSystemTemp
   system: designContractSystemTemplate.trimEnd()
 })
 
-export function buildPlanningSystemPrompt(totalPages: number = 0): string {
-  return planningPromptCatalog.render('system', {
+export function buildPlanningSystemPrompt(
+  totalPages: number = 0,
+  layoutRulesDigest?: string
+): string {
+  const base = planningPromptCatalog.render('system', {
     contentLanguageRules: CONTENT_LANGUAGE_RULES,
     sourceMaterialPlanningRules: SOURCE_MATERIAL_PLANNING_RULES,
     totalPages,
     contentStructureCandidates: formatContentStructureCandidatePrompt(),
     universalLayoutCatalog: formatUniversalLayoutCatalogPrompt()
   })
+  const digest = typeof layoutRulesDigest === 'string' ? layoutRulesDigest.trim() : ''
+  return digest ? `${base}\n\n${digest}` : base
 }
 
 export function buildDesignContractSystemPrompt(args: {

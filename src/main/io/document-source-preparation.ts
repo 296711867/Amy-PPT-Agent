@@ -1,7 +1,7 @@
 /** 文档源文件准备：格式校验、docx/csv→markdown 转换、工作区落盘、大纲扫描。 */
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { createRequire } from 'module'
 import { nanoid } from 'nanoid'
 import type { ParsedDocumentPlanResult } from '@shared/generation'
@@ -20,8 +20,8 @@ export type PreparedSourceFile = ParsedDocumentPlanResult['files'][number] & {
   virtualPath: string
 }
 export const MAX_DOCUMENT_FILES = 1
-const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
-const SUPPORTED_EXTENSIONS = new Set(['.md', '.txt', '.text', '.csv', '.docx'])
+const MAX_DOCUMENT_SIZE = 15 * 1024 * 1024
+const SUPPORTED_EXTENSIONS = new Set(['.md', '.txt', '.text', '.csv', '.docx', '.pdf'])
 const SUPPORTED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
 export const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
   '.png': 'image/png',
@@ -78,6 +78,27 @@ const convertDocxToMarkdown = async (filePath: string): Promise<string> => {
   )
 }
 
+const convertPdfToMarkdown = async (filePath: string): Promise<string> => {
+  const { extractText, getDocumentProxy } = await import('unpdf')
+  const rawBytes = await fs.promises.readFile(filePath)
+  const pdf = await getDocumentProxy(new Uint8Array(rawBytes))
+  const extracted = await extractText(pdf, { mergePages: false })
+  const pages = Array.isArray(extracted.text)
+    ? extracted.text
+    : typeof extracted.text === 'string'
+      ? [extracted.text]
+      : []
+  const formatted = pages
+    .map((pageText, idx) => {
+      const cleaned = compactText(String(pageText || ''))
+      if (!cleaned) return ''
+      return pages.length > 1 ? `## 第 ${idx + 1} 页\n\n${cleaned}` : cleaned
+    })
+    .filter(Boolean)
+    .join('\n\n')
+  return compactText(formatted)
+}
+
 const toSafeFileName = (value: string): string =>
   value
     .replace(/[\\/:"*?<>|]+/g, '-')
@@ -99,7 +120,7 @@ export const prepareSourceFile = async (
   const ext = path.extname(filePath).toLowerCase()
   const isImage = SUPPORTED_IMAGE_EXTENSIONS.has(ext)
   if (!SUPPORTED_EXTENSIONS.has(ext) && !isImage) {
-    throw new Error('暂只支持 md、txt、csv、docx 文档，以及 png、jpg、jpeg、webp 图片')
+    throw new Error('暂只支持 pdf、docx、md、txt、csv 文档，以及 png、jpg、jpeg、webp 图片')
   }
   log.info('[documents:parsePlan] read source file', {
     fileName: path.basename(filePath),
@@ -125,7 +146,7 @@ export const prepareSourceFile = async (
   const stamp = Date.now()
   const uniqueId = nanoid(8)
   const workspaceName =
-    ext === '.docx' || ext === '.csv'
+    ext === '.docx' || ext === '.csv' || ext === '.pdf'
       ? `${stamp}-${uniqueId}-${safeBaseName || 'source'}.md`
       : `${stamp}-${uniqueId}-${safeBaseName}${ext}`
   const workspacePath = path.join(workspaceDir, workspaceName)
@@ -156,6 +177,27 @@ export const prepareSourceFile = async (
     )
     characterCount = markdown.length
     log.info('[documents:parsePlan] docx converted for reading', {
+      originalName: name,
+      workspaceName,
+      characterCount
+    })
+  } else if (ext === '.pdf') {
+    const markdown = await convertPdfToMarkdown(filePath)
+    if (!markdown) throw new Error(`${name} 未解析出可用文本（若是纯扫描图片 PDF，请转为图片或可复制文本后上传）`)
+    await fs.promises.writeFile(
+      workspacePath,
+      [
+        `# ${path.basename(name, ext)}`,
+        '',
+        '> Extracted from PDF document for presentation planning.',
+        '',
+        markdown
+      ].join('\n'),
+      'utf-8'
+    )
+    type = 'markdown'
+    characterCount = markdown.length
+    log.info('[documents:parsePlan] pdf converted for reading', {
       originalName: name,
       workspaceName,
       characterCount

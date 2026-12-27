@@ -5,7 +5,7 @@ const { logInfo, logAgentToolEvents } = vi.hoisted(() => ({
   logAgentToolEvents: vi.fn()
 }))
 
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/logger', () => ({
   default: { info: logInfo, warn: vi.fn(), error: vi.fn() }
 }))
 
@@ -123,7 +123,7 @@ describe('agent stream processor', () => {
     expect(result.conversationMessages).toHaveLength(2)
   })
 
-  it('reports an empty turn as no tool calls and no human message in history', async () => {
+  it('filters empty assistant turns to prevent continuation history pollution', async () => {
     const result = await processAgentStreamCore(
       chunks([[[], 'updates', { model: true, messages: [{ id: 'a1', type: 'ai', content: '' }] }]]),
       {
@@ -139,10 +139,71 @@ describe('agent stream processor', () => {
     expect(result.finalAssistantText).toBe('')
     expect(result.sawToolCall).toBe(false)
     expect(result.sawHumanMessage).toBe(false)
-    expect(result.conversationMessages).toHaveLength(1)
+    expect(result.conversationMessages).toHaveLength(0)
   })
 
-  it('ignores subagent subgraph updates when collecting conversation messages', async () => {
+  it('extracts nested LangGraph model/tools updates, messages tuples, and upgrades same-id messages', async () => {
+    const result = await processAgentStreamCore(
+      chunks([
+        [
+          [],
+          'updates',
+          {
+            model: {
+              messages: [
+                {
+                  id: 'a1',
+                  type: 'ai',
+                  content: [{ type: 'text', text: 'partial' }]
+                }
+              ]
+            }
+          }
+        ],
+        [
+          [],
+          'updates',
+          {
+            model: {
+              messages: [
+                {
+                  id: 'a1',
+                  type: 'ai',
+                  content: [{ type: 'text', text: 'complete' }],
+                  tool_calls: [{ id: 'call-1', name: 'update_single_page_file', args: {} }]
+                }
+              ]
+            }
+          }
+        ],
+        [
+          [],
+          'updates',
+          {
+            tools: {
+              messages: [{ id: 't1', type: 'tool', tool_call_id: 'call-1', content: 'Updated' }]
+            }
+          }
+        ],
+        [[], 'messages', [{ type: 'ai', content: 'streamed' }, { langgraph_node: 'model' }]]
+      ]),
+      {
+        runId: 'run-nested',
+        stage: 'rendering',
+        totalPages: 1,
+        provider: 'test',
+        model: 'test-model',
+        sessionId: 'session-nested'
+      }
+    )
+
+    expect(result.sawToolCall).toBe(true)
+    expect(result.finalAssistantText).toBe('complete')
+    expect(result.conversationMessages).toHaveLength(2)
+    expect((result.conversationMessages[0] as { tool_calls?: unknown[] }).tool_calls).toHaveLength(1)
+  })
+
+  it('ignores subagent subgraph updates when collecting conversation messages and text', async () => {
     const result = await processAgentStreamCore(
       chunks([
         [
@@ -150,7 +211,7 @@ describe('agent stream processor', () => {
           'updates',
           { messages: [{ id: 'sub-1', type: 'ai', content: 'inner', tool_calls: [{ id: 'sub-c1' }] }] }
         ],
-        [[], 'updates', { messages: [{ id: 'a1', type: 'ai', content: '' }] }]
+        [[], 'updates', { messages: [{ id: 'a1', type: 'ai', content: 'main reply' }] }]
       ]),
       {
         runId: 'run-5',
@@ -163,6 +224,7 @@ describe('agent stream processor', () => {
     )
 
     expect(result.sawToolCall).toBe(false)
+    expect(result.finalAssistantText).toBe('main reply')
     expect(result.conversationMessages).toHaveLength(1)
     expect((result.conversationMessages[0] as { id?: string }).id).toBe('a1')
   })

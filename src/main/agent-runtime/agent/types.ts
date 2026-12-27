@@ -5,6 +5,7 @@ import type {
   OutlineItem,
   SelectedElementRuntimeContext
 } from '@shared/generation'
+import type { LayoutRulesProfile } from '@shared/layout-rules'
 import type { SlideSizePreset } from '@shared/slide-size'
 
 export interface DeepAgentStreamResult {
@@ -31,6 +32,8 @@ export interface SessionDeckGenerationContext {
   styleSkillPrompt?: string
   /** Snapshot of the user-configured global layout profile for this run. */
   layoutRulesPrompt?: string
+  /** Structured SSOT layout + anti-habit profile snapshot for static/render hard gates. */
+  layoutRules?: LayoutRulesProfile
   styleKey?: string
   styleName?: string
   styleVersion?: string
@@ -44,6 +47,10 @@ export interface SessionDeckGenerationContext {
   designContract?: DesignContract
   /** Template generation must inspect the copied template page before rewriting it. */
   templatePageReadRequired?: boolean
+  /** Single-source rule mode resolved by the agent factory to keep prompts aligned with exposed skills. */
+  layoutRuleSource?: 'inline' | 'skill' | 'template'
+  /** Exact skill names mounted into the agent filesystem for this run. */
+  exposedSkillNames?: string[]
   // Edit-mode fields (filled when mode=edit)
   selectedPageId?: string
   selectedPageNumber?: number

@@ -1,0 +1,20 @@
+{
+  "style": "marketing-emerald-peach",
+  "name": {
+    "zh": "消费零售 · 品牌营销 · 墨绿桃粉",
+    "en": "Retail Emerald & Peach"
+  },
+  "description": "暖白画布撞色复古墨绿与柔和桃粉，极具新消费与时尚零售的高级辨识度",
+  "category": "营销活动",
+  "aliases": [
+    "营销活动",
+    "消费零售",
+    "墨绿桃粉",
+    "时尚品牌",
+    "美妆消费",
+    "联名策划"
+  ],
+  "styleCase": "营销活动、新消费品牌、零售提案、时尚联名",
+  "version": "2.0.0",
+  "source": "builtin"
+}

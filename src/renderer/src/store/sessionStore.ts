@@ -29,6 +29,8 @@ export interface Session {
   failed_count?: number | null
   totalTokens?: number | null
   thumbnailPath?: string | null
+  firstPageHtmlPath?: string | null
+  firstPageId?: string | null
 }
 
 export interface Message {

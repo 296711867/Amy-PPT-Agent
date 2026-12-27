@@ -7,8 +7,8 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { ipcMain } from 'electron'
-import log from 'electron-log/main.js'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
+import log from '@server/logger'
 import { parseJsonObject } from '../ipc/utils'
 import type { GenerationDbPort } from './context'
 import {

@@ -29,20 +29,20 @@ export function GenerationSidebar({
   onViewportScroll?: React.UIEventHandler<HTMLDivElement>
 }): React.JSX.Element {
   return (
-    <aside className="flex min-h-0 w-full shrink-0 flex-col gap-3 lg:w-[250px]">
-      <section className="rounded-lg border border-[var(--ui-border-strong)]/78 bg-[var(--ui-surface-elevated)]/88 p-3 text-primary shadow-[0_14px_30px_rgba(78,91,63,0.12)]">
+    <aside className="flex min-h-0 w-full shrink-0 flex-col gap-3 lg:w-[252px]">
+      <section className="rounded-2xl border border-border/80 bg-[var(--ui-surface-elevated)] p-3 text-foreground shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04),0_8px_22px_-10px_rgb(var(--ui-shadow-color)/0.1)]">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border-strong)]/80 bg-[var(--ui-surface-elevated)] text-primary transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/80 bg-[var(--ui-surface-solid)] text-foreground transition-colors hover:border-primary/40 hover:bg-accent/55 hover:text-primary"
             aria-label={backHomeLabel}
             title={backHomeLabel}
           >
             <Home className="h-4 w-4" />
           </button>
           <div className="flex min-h-8 min-w-0 flex-1 items-center">
-            <h1 className="truncate text-[15px] font-semibold leading-5 text-foreground" title={title}>
+            <h1 className="truncate text-[14.5px] font-semibold leading-5 text-foreground" title={title}>
               {title}
             </h1>
           </div>

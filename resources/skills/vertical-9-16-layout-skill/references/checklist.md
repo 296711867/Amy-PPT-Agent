@@ -4,7 +4,7 @@
 
 - Content exceeds 900x1600 or is clipped.
 - Primary text-bearing modules use absolute/fixed positioning instead of grid/flex flow.
-- Body text is below 18px, headings below 24px, or auxiliary text below 12px.
+- Visible text is below the canvas body floor (18px+ on 16:9, scaled on tall canvases), headings below floor, or slide contains banned PPT habits (footers, page numbers, bottom micro-text, content subtitles under title, eyebrow kickers).
 - The page has no top-to-bottom reading path.
 - A chart/list/table is unreadable at phone-screen width.
 
@@ -22,4 +22,4 @@
 - Support facts can be grouped under fewer labels.
 - The hook could be stronger as a question, number, or concrete claim.
 - The sequence rhythm is uneven across rows.
-- Source/footer text could be simplified into one auxiliary line.
+- Remove any bottom footer, page number, or source micro-text line.

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useT } from '@renderer/i18n'
 import { ipc, type UploadAssetsPayload } from '@renderer/lib/ipc'
+import { uploadBrowserFiles } from '@renderer/lib/ipc/core'
 import {
   useGenerateStore,
   useEditHistoryStore,
@@ -93,18 +94,13 @@ export function useChatPanelController(sessionId: string): ChatPanelController {
       toastWarning(t('sessionDetail.mediaOnly'))
       return
     }
-    const payloadFiles: UploadAssetsPayload['files'] = mediaFiles
-      .map((file) => ({
-        path: window.electron?.getPathForFile?.(file) || '',
-        name: file.name
-      }))
-      .filter((file) => file.path)
-    if (payloadFiles.length === 0) {
-      toastError(t('sessionDetail.mediaPathFailed'))
-      return
-    }
     useSessionDetailUiStore.getState().setIsUploadingAssets(true)
     try {
+      const uploaded = await uploadBrowserFiles(mediaFiles)
+      const payloadFiles: UploadAssetsPayload['files'] = uploaded.map((item) => ({
+        path: item.path,
+        name: item.name
+      }))
       const result = await ipc.uploadAssets({ sessionId, files: payloadFiles })
       if (result.assets.length > 0) {
         useSessionDetailUiStore.getState().addPendingAssets(result.assets)

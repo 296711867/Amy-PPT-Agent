@@ -1,5 +1,12 @@
 import * as cheerio from 'cheerio'
 import type { AnyNode } from 'domhandler'
+import {
+  AUXILIARY_TEXT_SELECTORS,
+  DEFAULT_LAYOUT_RULES,
+  normalizeUnifiedRules,
+  resolveCanvasFontFloors,
+  type LayoutRulesProfile
+} from '@shared/layout-rules'
 import type { SlideSizePreset } from '@shared/slide-size'
 import { isKnownIconId, resolveCloseIconId, searchIcons } from '../icons/icon-registry'
 
@@ -85,17 +92,7 @@ function resolveHorizontalPaddingPx(
   return parseHorizontalPaddingFromClass(cls) ?? parseHorizontalPaddingFromStyle(style)
 }
 
-const AUXILIARY_SELECTOR = [
-  'footer',
-  'small',
-  'figcaption',
-  '[data-ppt-text-role="auxiliary"]',
-  '[data-role="footer"]',
-  '[data-role="footnote"]',
-  '[data-role="source"]',
-  '[data-role="annotation"]',
-  '[data-role="page-number"]'
-].join(',')
+const AUXILIARY_SELECTOR = AUXILIARY_TEXT_SELECTORS.join(',')
 
 const TAILWIND_TEXT_SIZE_PX: Record<string, number> = {
   xs: 12,
@@ -113,25 +110,57 @@ const TAILWIND_TEXT_SIZE_PX: Record<string, number> = {
   '9xl': 128
 }
 
+const TAILWIND_TEXT_ARBITRARY_RE = /(?:^|\s)text-\[(\d+(?:\.\d+)?)px\](?=\s|$)/
+const TAILWIND_TEXT_TOKEN_RE = /(?:^|\s)text-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?=\s|$)/
+const TAILWIND_TEXT_TOKEN_REPLACE_RE =
+  /text-(?:xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?=\s|$)/
+
 function parseExplicitFontSizePx(cls: string | undefined, style: string | undefined): number | null {
-  const arbitrary = /(?:^|\s)text-\[(\d+(?:\.\d+)?)px\](?=\s|$)/.exec(cls || '')
+  const arbitrary = TAILWIND_TEXT_ARBITRARY_RE.exec(cls || '')
   if (arbitrary) return Number.parseFloat(arbitrary[1])
-  const token = /(?:^|\s)text-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?=\s|$)/.exec(
-    cls || ''
-  )
+  const token = TAILWIND_TEXT_TOKEN_RE.exec(cls || '')
   if (token) return TAILWIND_TEXT_SIZE_PX[token[1]] ?? null
   const inline = /font-size\s*:\s*(\d+(?:\.\d+)?)px/i.exec(style || '')
   return inline ? Number.parseFloat(inline[1]) : null
 }
 
 /** Rule 3 与修复函数共用的文本元素选择器。 */
-const TEXT_FLOOR_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,td,th,label,button,span'
+const TEXT_FLOOR_SELECTOR =
+  'h1,h2,h3,h4,h5,h6,p,li,blockquote,td,th,label,button,span,footer,small,figcaption'
 
-/** 画布字号下限：正文 18px、标题 24px（按 900 高度基准等比换算）。 */
-const resolveFontFloors = (slideSize: SlideSizePreset): { bodyFloorPx: number; headingFloorPx: number } => ({
-  bodyFloorPx: Math.round(18 * (slideSize.height / 900)),
-  headingFloorPx: Math.round(24 * (slideSize.height / 900))
-})
+interface FloorCandidate {
+  $el: cheerio.Cheerio<AnyNode>
+  cls: string
+  style: string
+  explicitPx: number
+  isHeading: boolean
+  floor: number
+}
+
+/** Shared candidate iterator so repairExplicitFontFloors and Rule 3 never drift apart. */
+function forEachBelowFloorCandidate(
+  $: cheerio.CheerioAPI,
+  slideSize: SlideSizePreset,
+  strictFontFloor: boolean,
+  visitor: (candidate: FloorCandidate) => void
+): void {
+  const { bodyFloorPx, headingFloorPx } = resolveCanvasFontFloors(slideSize.height, strictFontFloor)
+  $(TEXT_FLOOR_SELECTOR).each((_i, el) => {
+    const $el = $(el)
+    if ($el.closest('script,style,svg,canvas,.katex').length > 0) return
+    if (!$el.text().trim()) return
+    if (!strictFontFloor && $el.closest(AUXILIARY_SELECTOR).length > 0) return
+    const cls = $el.attr('class') || ''
+    const style = $el.attr('style') || ''
+    const explicitPx = parseExplicitFontSizePx(cls, style)
+    if (explicitPx === null) return
+    const tag = ($el.prop('tagName') || '').toLowerCase()
+    const isHeading = /^h[1-6]$/.test(tag) || $el.attr('data-role') === 'title'
+    const floor = isHeading ? headingFloorPx : bodyFloorPx
+    if (explicitPx >= floor) return
+    visitor({ $el, cls, style, explicitPx, isHeading, floor })
+  })
+}
 
 export interface FontFloorFix {
   locator: string
@@ -142,40 +171,23 @@ export interface FontFloorFix {
 /**
  * 确定性修复：把低于画布字号下限的显式字号（text-[Npx]、text-xl 等语义档、
  * 内联 font-size）抬高到对应下限。只处理会被 font-below-floor 拒绝的元素，
- * 辅助标记文本照旧豁免——模型反复带出 text-xl 模块标题这类 web 习惯小字号时，
- * 与其靠重试循环耗尽，不如落盘前机械抬到位。
+ * 辅助标记文本按 strictFontFloor 开关决定是否豁免。
  */
 export function repairExplicitFontFloors(
   html: string,
-  slideSize: SlideSizePreset
+  slideSize: SlideSizePreset,
+  options: { layoutRules?: LayoutRulesProfile } = {}
 ): { html: string; fixes: FontFloorFix[] } {
-  const { bodyFloorPx, headingFloorPx } = resolveFontFloors(slideSize)
+  const rules = options.layoutRules ? normalizeUnifiedRules(options.layoutRules) : DEFAULT_LAYOUT_RULES
+  const strictFontFloor = rules.enabled && rules.antiHabits.strictFontFloor
   const $ = cheerio.load(html, { scriptingEnabled: false })
   const fixes: FontFloorFix[] = []
-  $(TEXT_FLOOR_SELECTOR).each((_i, el) => {
-    const $el = $(el)
-    if ($el.closest('script,style,svg,canvas').length > 0) return
-    if (!$el.text().trim()) return
-    if ($el.closest(AUXILIARY_SELECTOR).length > 0) return
-    const cls = $el.attr('class') || ''
-    const style = $el.attr('style') || ''
-    const explicitPx = parseExplicitFontSizePx(cls, style)
-    if (explicitPx === null) return
-    const tag = ($el.prop('tagName') || '').toLowerCase()
-    const isHeading = /^h[1-6]$/.test(tag) || $el.attr('data-role') === 'title'
-    const floor = isHeading ? headingFloorPx : bodyFloorPx
-    if (explicitPx >= floor) return
+  forEachBelowFloorCandidate($, slideSize, strictFontFloor, ({ $el, cls, style, explicitPx, floor }) => {
     const locator = elementLocator($el)
-    if (/(?:^|\s)text-\[\d+(?:\.\d+)?px\](?=\s|$)/.test(cls)) {
+    if (TAILWIND_TEXT_ARBITRARY_RE.test(cls)) {
       $el.attr('class', cls.replace(/text-\[\d+(?:\.\d+)?px\]/, `text-[${floor}px]`))
-    } else if (/(?:^|\s)text-(?:xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?=\s|$)/.test(cls)) {
-      $el.attr(
-        'class',
-        cls.replace(
-          /text-(?:xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?=\s|$)/,
-          `text-[${floor}px]`
-        )
-      )
+    } else if (TAILWIND_TEXT_TOKEN_RE.test(cls)) {
+      $el.attr('class', cls.replace(TAILWIND_TEXT_TOKEN_REPLACE_RE, `text-[${floor}px]`))
     } else if (/font-size\s*:\s*[\d.]+px/i.test(style)) {
       $el.attr('style', style.replace(/font-size\s*:\s*[\d.]+px/i, `font-size: ${floor}px`))
     } else {
@@ -243,12 +255,42 @@ function isLargeIconText($el: cheerio.Cheerio<AnyNode>): boolean {
  * @param html 已包裹（含 section/main/.ppt-page-root）的完整落盘 HTML
  * @param slideSize 当前画布尺寸，用于按宽度计算 padding 下限
  */
+const FOOTER_MICROTEXT_PATTERN =
+  /^(?:第\s*\d+\s*页|page\s*\d+(?:\s*\/\s*\d+)?|p\.?\s*\d+|\d{1,2}\s*\/\s*\d{1,2}|©|copyright\b|版权所有|汇报人\s*[:：]|演讲人\s*[:：]|报告人\s*[:：]|数据来源\s*[:：]|资料来源\s*[:：]|信息来源\s*[:：]|来源\s*[:：]|注\s*[:：]|备注\s*[:：]|免责声明|confidential|internal\s+use\s+only)/i
+
+const KICKER_TEXT_PATTERN =
+  /^(?:PART\s*0?\d+|SECTION\s*0?\d+|CHAPTER\s*0?\d+|MODULE\s*0?\d+|STEP\s*0?\d+|0?\d+\s*[\/|·•-]\s*[A-Z][A-Z0-9\s&-]{1,28}|[A-Z]{2,}(?:[\s&/-]+[A-Z0-9]{2,}){0,3})$/
+
+const BOTTOM_TAKEAWAY_SELECTOR =
+  '[data-role="takeaway"],[data-role="summary"],[data-role="conclusion-bar"],[data-ppt-role="takeaway"]'
+
+const isCoverOrDividerIntent = (layoutIntent?: string): boolean => {
+  const normalized = String(layoutIntent || '').trim().toLowerCase()
+  return (
+    normalized === 'cover' ||
+    normalized === 'title' ||
+    normalized === 'section-divider' ||
+    normalized === 'divider' ||
+    normalized === 'ending' ||
+    normalized === 'quote'
+  )
+}
+
 export function validatePageQuality(
   html: string,
   slideSize: SlideSizePreset,
-  options: { preserveTemplateLayout?: boolean } = {}
+  options: {
+    preserveTemplateLayout?: boolean
+    layoutRules?: LayoutRulesProfile
+    layoutIntent?: string
+  } = {}
 ): QualityViolation[] {
   const violations: QualityViolation[] = []
+  const rules = options.layoutRules
+    ? normalizeUnifiedRules(options.layoutRules)
+    : DEFAULT_LAYOUT_RULES
+  const anti = rules.enabled ? rules.antiHabits : null
+  const strictFontFloor = Boolean(anti?.strictFontFloor)
   const $ = cheerio.load(html, { scriptingEnabled: false })
 
   // ---- Rule 1: emoji 当图标 ----
@@ -342,39 +384,47 @@ export function validatePageQuality(
     })
   }
 
-  // ---- Rule 3: 显式小字号 ----
-  const { bodyFloorPx, headingFloorPx } = resolveFontFloors(slideSize)
-  $(TEXT_FLOOR_SELECTOR).each((_i, el) => {
-    const $el = $(el)
-    if ($el.closest('script,style,svg,canvas').length > 0) return
-    if (!$el.text().trim()) return
-    if ($el.closest(AUXILIARY_SELECTOR).length > 0) return
-    const explicitPx = parseExplicitFontSizePx($el.attr('class'), $el.attr('style'))
-    if (explicitPx === null) return
-    const tag = ($el.prop('tagName') || '').toLowerCase()
-    // 标题带 [data-role="title"] 内部常含 kicker/副标题等非标题文字，
-    // 只有标题元素本身（h1-h6 或带 data-role="title" 的元素）适用标题下限，
-    // 其余子元素按正文下限处理，避免把 22px 副标题误判成标题字号不足。
-    const isHeading = /^h[1-6]$/.test(tag) || $el.attr('data-role') === 'title'
-    const floor = isHeading ? headingFloorPx : bodyFloorPx
-    if (explicitPx >= floor) return
+  // ---- Rule 3: 显式小字号（strictFontFloor 开启时封死 12px auxiliary 后门） ----
+  forEachBelowFloorCandidate($, slideSize, strictFontFloor, ({ $el, explicitPx, isHeading, floor }) => {
     violations.push({
       code: 'font-below-floor',
       severity: 'error',
       detail: `${elementLocator($el)} 显式字号 ${explicitPx}px，低于当前画布${isHeading ? '标题' : '正文'}下限 ${floor}px`,
-      fix: `把该文字提高到至少 ${floor}px；内容放不下时先精简文案或更换构图，不要缩小到投影不可读`
+      fix: `把该文字提高到至少 ${floor}px；内容放不下时先精简文案或更换构图，不要缩小到投影不可读，更不要试图用 auxiliary/small 绕过`
     })
   })
 
-  // ---- Rule 4: Web UI 倾向（advisory，不直接阻断有意展示产品界面的页面）----
-  const interactiveCount = $('nav,input,select,textarea,form,[role="button"],[role="tab"]').length
+  // ---- Rule 4: Web UI 倾向与装饰胶囊堆砌 ----
+  const interactiveCount = $('nav,input,select,textarea,form,button,[role="button"],[role="tab"]').length
   if (interactiveCount > 0) {
     violations.push({
       code: 'interactive-ui-controls',
-      severity: 'warn',
-      detail: `检测到 ${interactiveCount} 个导航、表单或交互控件，页面可能被写成可操作网页而不是静态演示画面`,
-      fix: '如果不是在展示真实产品界面，请改成静态文字、图形或截图式表达，并移除导航、按钮、表单和标签页语义'
+      severity: anti?.forbidWebUiClutter && !options.preserveTemplateLayout ? 'error' : 'warn',
+      detail: `检测到 ${interactiveCount} 个导航、按钮、表单或交互控件，页面被写成了网页控件而非原生演示画面`,
+      fix: '移除 <nav>/<button>/<input>/<form>/role="tab" 等伪网页控件，改为静态文字、图形或原生 PPT 模块'
     })
+  }
+
+  if (anti?.forbidWebUiClutter && !options.preserveTemplateLayout) {
+    const pillBadgeCount = $('[class]')
+      .toArray()
+      .filter((node) => {
+        const $node = $(node)
+        if ($node.closest('script,style,svg,canvas,table').length > 0) return false
+        const cls = $node.attr('class') || ''
+        if (!/(?:^|\s)rounded-full(?:\s|$)/.test(cls)) return false
+        if (looksLikeIconBacking(cls)) return false
+        const text = $node.text().replace(/\s+/g, ' ').trim()
+        return text.length >= 2 && text.length <= 24 && $node.children().length <= 1
+      }).length
+    if (pillBadgeCount >= 6) {
+      violations.push({
+        code: 'anti-habit-web-ui-clutter',
+        severity: 'error',
+        detail: `检测到 ${pillBadgeCount} 个圆角胶囊标签堆砌，页面视觉噪点过高`,
+        fix: '删除装饰性胶囊标签，把核心信息直接融入标题、指标或结构化正文模块（整页胶囊数控制在 0-3 个以内）'
+      })
+    }
   }
 
   const cardLikeCount = $('[class]').toArray().filter((node) => {
@@ -458,6 +508,217 @@ export function validatePageQuality(
       })
     }
   })
+
+  // ---- Rules 7-11: 统一「PPT 陋习清零」硬门禁 ----
+  if (anti && !options.preserveTemplateLayout) {
+    // Rule 7: 严禁各种底部小字（页脚/页码/版权/汇报人/底部来源/注释）
+    if (anti.forbidFooterMicroText) {
+      const explicitFooters = $(AUXILIARY_SELECTOR)
+        .toArray()
+        .filter((node) => {
+          const $node = $(node)
+          if ($node.closest('script,style,svg,canvas,table').length > 0) return false
+          return $node.text().replace(/\s+/g, ' ').trim().length > 0
+        })
+      if (explicitFooters.length > 0) {
+        const sample = $(explicitFooters[0]).text().replace(/\s+/g, ' ').trim().slice(0, 48)
+        violations.push({
+          code: 'anti-habit-footer-microtext',
+          severity: 'error',
+          detail: `检测到禁止的页脚/辅助小字元素 ${elementLocator($(explicitFooters[0]))}（“${sample}”）`,
+          fix: '彻底删除 <footer>/<small>/<figcaption> 及所有页脚、页码、版权、来源注释小字，保持页面底部干净留白'
+        })
+      } else {
+        // 检测未用 <footer> 标签但具有明显页脚/来源/页码特征的短文本块
+        let footerMicroHit: { locator: string; text: string } | null = null
+        $('p,span,div').each((_i, el) => {
+          if (footerMicroHit) return
+          const $el = $(el)
+          if ($el.closest('script,style,svg,canvas,table,.katex').length > 0) return
+          if ($el.children('p,div,section,article,ul,ol,table,canvas,svg').length > 0) return
+          const text = $el.text().replace(/\s+/g, ' ').trim()
+          if (!text || text.length > 90) return
+          const cls = $el.attr('class') || ''
+          const style = $el.attr('style') || ''
+          const explicitPx = parseExplicitFontSizePx(cls, style)
+          const hasFooterText = FOOTER_MICROTEXT_PATTERN.test(text)
+          const hasBottomHint =
+            /(?:^|\s)(?:bottom-0|bottom-1|bottom-2|bottom-3|bottom-4|bottom-5|bottom-6|bottom-8|mt-auto|border-t)(?:\s|$)/.test(
+              cls
+            ) || /(?:bottom\s*:\s*\d|border-top\s*:)/i.test(style)
+          if (hasFooterText || (hasBottomHint && explicitPx !== null && explicitPx <= 16)) {
+            footerMicroHit = { locator: elementLocator($el), text: text.slice(0, 48) }
+          }
+        })
+        if (footerMicroHit) {
+          const hit = footerMicroHit as { locator: string; text: string }
+          violations.push({
+            code: 'anti-habit-footer-microtext',
+            severity: 'error',
+            detail: `检测到底部小字/页码/来源标注 ${hit.locator}（“${hit.text}”）`,
+            fix: '删除页面底部的页码、日期、汇报人、版权、来源或细线微缩文字；必要来源请移至演讲备注或专门参考页'
+          })
+        }
+      }
+    }
+
+    // Rule 8: 严禁主标题下加小字/副标题（受 allowCoverSubtitle 控制）
+    const isCoverPage = isCoverOrDividerIntent(options.layoutIntent)
+    const allowSubtitleHere = isCoverPage && anti.allowCoverSubtitle
+    if (anti.forbidTitleSubtext && !allowSubtitleHere) {
+      const explicitSubtitles = $('[data-role="subtitle"],[data-ppt-text-role="subtitle"]')
+        .toArray()
+        .filter((node) => $(node).text().replace(/\s+/g, ' ').trim().length > 0)
+      if (explicitSubtitles.length > 0) {
+        const sample = $(explicitSubtitles[0]).text().replace(/\s+/g, ' ').trim().slice(0, 48)
+        violations.push({
+          code: 'anti-habit-title-subtext',
+          severity: 'error',
+          detail: `检测到禁止的主标题下副标题 ${elementLocator($(explicitSubtitles[0]))}（“${sample}”）`,
+          fix: '删除主标题下方的副标题、导语或英文翻译小字，用主标题直接表达本页核心结论'
+        })
+      } else {
+        // 检查 <header> / [data-role="title"] 内紧随 h1 后的附加小字段落
+        const $titleHeading = $('header h1, [data-role="title"] h1, [data-block-id="title"] h1').first()
+        if ($titleHeading.length > 0) {
+          const $next = $titleHeading.nextAll('p,span,div').first()
+          if ($next.length > 0 && $next.children('article,section,ul,ol,table,canvas,svg').length === 0) {
+            const subText = $next.text().replace(/\s+/g, ' ').trim()
+            const subPx = parseExplicitFontSizePx($next.attr('class'), $next.attr('style'))
+            const titlePx =
+              parseExplicitFontSizePx($titleHeading.attr('class'), $titleHeading.attr('style')) ?? 44
+            if (
+              subText.length > 0 &&
+              subText.length <= 95 &&
+              (subPx === null || subPx <= Math.round(titlePx * 0.65))
+            ) {
+              violations.push({
+                code: 'anti-habit-title-subtext',
+                severity: 'error',
+                detail: `主标题 <h1> 下方存在多余小字/副标题 ${elementLocator($next)}（“${subText.slice(0, 48)}”）`,
+                fix: '删除紧跟在 <h1> 下方的副标题、英文翻译或解释性小字；如有重要信息，请融入主标题或正文模块'
+              })
+            }
+          }
+        }
+      }
+    }
+
+    // Rule 9: 严禁主标题上方加眉标/英文小标签
+    if (anti.forbidTitleKicker) {
+      const explicitKickers = $(
+        '[data-role="kicker"],[data-role="eyebrow"],[data-ppt-text-role="kicker"]'
+      )
+        .toArray()
+        .filter((node) => $(node).text().replace(/\s+/g, ' ').trim().length > 0)
+      if (explicitKickers.length > 0) {
+        const sample = $(explicitKickers[0]).text().replace(/\s+/g, ' ').trim().slice(0, 40)
+        violations.push({
+          code: 'anti-habit-title-kicker',
+          severity: 'error',
+          detail: `检测到禁止的标题上方眉标 ${elementLocator($(explicitKickers[0]))}（“${sample}”）`,
+          fix: '删除标题上方的眉标（kicker/eyebrow）、PART 编号或英文小标签，直接以主标题作为视觉起点'
+        })
+      } else {
+        const $h1 = $('h1').first()
+        if ($h1.length > 0) {
+          const $prev = $h1.prevAll('p,span,div').first()
+          if ($prev.length > 0 && $prev.children('svg,img,canvas,table').length === 0) {
+            const prevText = $prev.text().replace(/\s+/g, ' ').trim()
+            const prevCls = $prev.attr('class') || ''
+            const looksLikeKicker =
+              prevText.length > 0 &&
+              prevText.length <= 42 &&
+              (KICKER_TEXT_PATTERN.test(prevText) ||
+                /(?:^|\s)(?:uppercase|tracking-widest|tracking-wider|rounded-full)(?:\s|$)/.test(
+                  prevCls
+                ))
+            if (looksLikeKicker) {
+              violations.push({
+                code: 'anti-habit-title-kicker',
+                severity: 'error',
+                detail: `主标题上方存在多余眉标/英文标签 ${elementLocator($prev)}（“${prevText}”）`,
+                fix: '删除 <h1> 上方的眉标、PART/SECTION 编号标签或装饰胶囊，让主标题干净居中/左对齐起笔'
+              })
+            }
+          }
+        }
+      }
+    }
+
+    // Rule 10: 严禁模块小标题下再加微缩英文副标或灰色小字说明
+    if (anti.forbidModuleSubtext) {
+      let moduleSubHit: { locator: string; text: string } | null = null
+      $('h2,h3,h4').each((_i, heading) => {
+        if (moduleSubHit) return
+        const $h = $(heading)
+        if ($h.closest('header,[data-role="title"],table').length > 0) return
+        const $next = $h.next('p,span,div')
+        if ($next.length === 0 || $next.children().length > 0) return
+        const text = $next.text().replace(/\s+/g, ' ').trim()
+        if (!text || text.length > 48) return
+        const cls = $next.attr('class') || ''
+        const px = parseExplicitFontSizePx(cls, $next.attr('style'))
+        const isTinyOrEnglishMicroTag =
+          (px !== null && px <= 16) ||
+          (/^[A-Za-z0-9\s&/_-]{3,42}$/.test(text) &&
+            /(?:uppercase|tracking-|opacity-|text-xs|text-sm|text-\[1[0-6]px\])/.test(cls))
+        if (isTinyOrEnglishMicroTag) {
+          moduleSubHit = { locator: elementLocator($next), text }
+        }
+      })
+      if (moduleSubHit) {
+        const hit = moduleSubHit as { locator: string; text: string }
+        violations.push({
+          code: 'anti-habit-module-subtext',
+          severity: 'error',
+          detail: `模块小标题下方存在微缩副标/英文装饰小字 ${hit.locator}（“${hit.text}”）`,
+          fix: '删除卡片或模块小标题下方的微缩英文翻译或灰色装饰副标，直接呈现 ≥18px 的正文要点'
+        })
+      }
+    }
+
+    // Rule 11: 严禁底部总结横条
+    if (anti.forbidBottomTakeawayBar && rules.summaryLineMode === 'off') {
+      const takeawayEls = $(BOTTOM_TAKEAWAY_SELECTOR)
+        .toArray()
+        .filter((node) => $(node).text().replace(/\s+/g, ' ').trim().length > 0)
+      if (takeawayEls.length > 0) {
+        const sample = $(takeawayEls[0]).text().replace(/\s+/g, ' ').trim().slice(0, 48)
+        violations.push({
+          code: 'anti-habit-bottom-takeaway',
+          severity: 'error',
+          detail: `检测到禁止的底部总结横条 ${elementLocator($(takeawayEls[0]))}（“${sample}”）`,
+          fix: '删除底部总结/结论横条，将核心结论提炼到主标题中并释放底部留白'
+        })
+      }
+    }
+  }
+
+  // ---- Rule 12: 静态盒模型横向越界风险（w-full + 正左外边距/位移必冲出画布右侧） ----
+  if (!options.preserveTemplateLayout) {
+    $('[class]').each((_i, el) => {
+      const $el = $(el)
+      if ($el.closest('script,style,svg,canvas').length > 0) return
+      const cls = $el.attr('class') || ''
+      const isFullWidth = /(?:^|\s)(?:w-full|w-\[100%\])(?:\s|$)/.test(cls)
+      if (!isFullWidth) return
+      const isPositionedDecorative = /(?:^|\s)(?:absolute|fixed)(?:\s|$)/.test(cls)
+      if (isPositionedDecorative) return
+      const positiveShiftMatch =
+        /(?:^|\s)(ml-\[\d+(?:\.\d+)?(?:%|px|rem)\]|ml-(?:[4-9]|[1-9]\d+)|translate-x-\[?\d+)/.exec(
+          cls
+        )
+      if (positiveShiftMatch) {
+        violations.push({
+          code: 'box-horizontal-overflow-risk',
+          severity: 'error',
+          detail: `${elementLocator($el)} 同时使用了 w-full 与正左偏移 ${positiveShiftMatch[1]}，总宽度超过 100% 会冲出画布右边缘`,
+          fix: '移除 w-full 或改用缩减宽度（如 w-[84%] ml-auto）或父容器 pl-* + flex-1 min-w-0，严禁 w-full 与正 ml-*/translate-x-* 混用'
+        })
+      }
+    })
+  }
 
   return violations
 }

@@ -1,8 +1,8 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import fs from 'fs'
 import path from 'path'
 import { nanoid } from 'nanoid'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type {
   GeneratedImageAsset,
   ImageGenerationHistoryRecord,
@@ -26,6 +26,9 @@ import {
 import { buildImagePromptGenerationMessages } from '../agent-runtime/prompt'
 import {
   resolveImageGenerationProvider,
+  searchOpenStockImages,
+  type OpenStockLicenseFilter,
+  type OpenStockOrientation,
   type ResolvedImageModelConfig
 } from '../agent-runtime/provider/image'
 import {
@@ -560,5 +563,32 @@ export function registerImageGenerationHandlers(
       error: state.error || null,
       updatedAt: state.updatedAt
     }
+  })
+
+  // Zero-config open-license stock photo search (Openverse + Wikimedia Commons, borrowed from ppt-master)
+  ipcMain.handle('images:searchOpenStock', async (_event, payload: unknown) => {
+    const record =
+      payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
+    const query = typeof record.query === 'string' ? record.query.trim() : ''
+    if (!query) return { candidates: [] }
+    const orientationRaw = typeof record.orientation === 'string' ? record.orientation.trim() : 'landscape'
+    const orientation: OpenStockOrientation =
+      orientationRaw === 'portrait' || orientationRaw === 'square' || orientationRaw === 'any'
+        ? orientationRaw
+        : 'landscape'
+    const licenseFilter: OpenStockLicenseFilter =
+      record.strictNoAttribution === true ? 'no-attribution-only' : 'all'
+    const requiredTerms = Array.isArray(record.requiredTerms)
+      ? record.requiredTerms.map((item) => String(item).trim()).filter(Boolean)
+      : undefined
+    const limit = typeof record.limit === 'number' && Number.isFinite(record.limit) ? record.limit : 8
+    const candidates = await searchOpenStockImages({
+      query,
+      orientation,
+      licenseFilter,
+      requiredTerms,
+      limit
+    })
+    return { candidates }
   })
 }

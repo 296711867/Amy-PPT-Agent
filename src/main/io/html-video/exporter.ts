@@ -1,11 +1,12 @@
-import { BrowserWindow, type NativeImage } from 'electron'
-import { is } from '@electron-toolkit/utils'
-import log from 'electron-log/main.js'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { pathToFileURL } from 'url'
 import { spawn } from 'child_process'
+import type { Page } from 'playwright-core'
+import { getResourcesRoot, isDevMode } from '@server/env'
+import log from '@server/logger'
+import { navigatePageToSlideFile, withRenderPage } from '@server/renderer/chromium'
+import { resizePngBuffer } from '@server/renderer/png-utils'
 import type { SessionPageFile } from '../../ipc/context'
 import type { ExportProgressStage } from '@shared/export-progress'
 
@@ -403,7 +404,7 @@ export type VideoExportOptions = {
     height: number
   }
   waitForPrintReadySignal: (args: {
-    win: BrowserWindow
+    page: Page
     pageId: string
     timeoutMs: number
   }) => Promise<{ timedOut: boolean }>
@@ -525,11 +526,7 @@ const platformArchKey = (): string => `${process.platform}-${process.arch}`
 
 const bundledFfmpegFileName = (): string => (process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg')
 
-const resourceRoots = (): string[] => {
-  return is.dev
-    ? [path.join(process.cwd(), 'resources')]
-    : [path.join(process.resourcesPath, 'app.asar.unpacked', 'resources')]
-}
+const resourceRoots = (): string[] => [getResourcesRoot()]
 
 const candidateBundledFfmpegPaths = (): string[] => {
   const key = platformArchKey()
@@ -586,58 +583,44 @@ export const resolveBundledFfmpegPath = async (): Promise<string | null> => {
   return null
 }
 
-const createVideoBrowserWindow = (width: number, height: number): BrowserWindow => {
-  const win = new BrowserWindow({
-    show: false,
-    width,
-    height,
-    backgroundColor: '#ffffff',
-    webPreferences: {
-      contextIsolation: true,
-      sandbox: false,
-      nodeIntegration: false,
-      backgroundThrottling: false,
-      offscreen: false
-    }
-  })
-  win.webContents.setZoomFactor(1)
-  win.setContentSize(width, height)
-  return win
-}
-
 const loadVideoPage = async (args: {
-  win: BrowserWindow
+  browserPage: Page
   page: VideoExportPage
   layout: VideoExportFrameLayout
   timeoutMs: number
   settleMs: number
   waitForPrintReadySignal: VideoExportOptions['waitForPrintReadySignal']
 }): Promise<{ timedOut: boolean }> => {
-  const pageUrl = new URL(pathToFileURL(args.page.htmlPath).toString())
-  pageUrl.searchParams.set('fit', 'off')
-  pageUrl.searchParams.set('print', '1')
-  pageUrl.searchParams.set('export', '1')
-  pageUrl.searchParams.set('video', '1')
-  pageUrl.searchParams.set('pageId', args.page.pageId)
-  pageUrl.searchParams.set('printTimeoutMs', String(args.timeoutMs))
-  pageUrl.searchParams.set(
-    '_pptMasterExpected',
-    fs.existsSync(path.join(path.dirname(args.page.htmlPath), 'master', 'master.css')) ? '1' : '0'
-  )
-  pageUrl.searchParams.set(
-    '_pptMasterElementsExpected',
-    fs.existsSync(path.join(path.dirname(args.page.htmlPath), 'master', 'master.html')) ? '1' : '0'
-  )
-  pageUrl.searchParams.set('_ts', String(Date.now()))
-
   const readyWaitPromise = args.waitForPrintReadySignal({
-    win: args.win,
+    page: args.browserPage,
     pageId: args.page.pageId,
     timeoutMs: args.timeoutMs
   })
 
-  await args.win.loadURL(pageUrl.toString())
-  await args.win.webContents.executeJavaScript(buildApplyVideoFrameLayoutScript(args.layout), true)
+  await navigatePageToSlideFile(args.browserPage, args.page.htmlPath, {
+    timeoutMs: Math.max(15_000, args.timeoutMs),
+    queryParams: {
+      fit: 'off',
+      print: '1',
+      export: '1',
+      video: '1',
+      pageId: args.page.pageId,
+      printTimeoutMs: String(args.timeoutMs),
+      _pptMasterExpected: fs.existsSync(
+        path.join(path.dirname(args.page.htmlPath), 'master', 'master.css')
+      )
+        ? '1'
+        : '0',
+      _pptMasterElementsExpected: fs.existsSync(
+        path.join(path.dirname(args.page.htmlPath), 'master', 'master.html')
+      )
+        ? '1'
+        : '0',
+      _ts: String(Date.now())
+    }
+  })
+
+  await args.browserPage.evaluate(buildApplyVideoFrameLayoutScript(args.layout))
   const readyResult = await readyWaitPromise
   if (readyResult.timedOut) {
     log.warn('[export:video] print ready timeout', {
@@ -647,42 +630,35 @@ const loadVideoPage = async (args: {
     })
   }
   await sleep(args.settleMs)
-  await args.win.webContents.executeJavaScript(buildApplyVideoFrameLayoutScript(args.layout), true)
-  await args.win.webContents.executeJavaScript(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT, true)
+  await args.browserPage.evaluate(buildApplyVideoFrameLayoutScript(args.layout))
+  await args.browserPage.evaluate(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT)
   return readyResult
 }
 
 const captureFullFrame = async (
-  win: BrowserWindow,
+  browserPage: Page,
   width = VIDEO_WIDTH,
   height = VIDEO_HEIGHT
-): Promise<NativeImage> => {
-  await win.webContents.executeJavaScript(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT, true)
-  return win.webContents.capturePage({
-    x: 0,
-    y: 0,
-    width,
-    height
+): Promise<Buffer> => {
+  await browserPage.evaluate(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT)
+  return browserPage.screenshot({
+    type: 'png',
+    clip: { x: 0, y: 0, width, height }
   })
 }
 
-const warmUpCapture = async (win: BrowserWindow, width: number, height: number): Promise<void> => {
-  await win.webContents.executeJavaScript(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT, true)
-  await sleep(process.platform === 'win32' ? 120 : 60)
-  await captureFullFrame(win, width, height).catch(() => null)
-  await win.webContents.executeJavaScript(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT, true)
+const warmUpCapture = async (browserPage: Page, width: number, height: number): Promise<void> => {
+  await browserPage.evaluate(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT)
+  await sleep(process.platform === 'win32' ? 100 : 60)
+  await captureFullFrame(browserPage, width, height).catch(() => null)
+  await browserPage.evaluate(WAIT_FOR_VIDEO_CAPTURE_FRAME_SCRIPT)
 }
 
 export const normalizeCapturedVideoFrameImage = (
-  image: NativeImage,
+  image: Buffer,
   width: number = VIDEO_EXPORT_FRAME_SIZE.width,
   height: number = VIDEO_EXPORT_FRAME_SIZE.height
-): NativeImage =>
-  image.resize({
-    width,
-    height,
-    quality: 'best'
-  })
+): Buffer => resizePngBuffer(image, width, height)
 
 const runFfmpeg = async (args: {
   ffmpegPath: string
@@ -776,18 +752,17 @@ const normalizeTimeline = (value: unknown): VideoPageTimeline => {
 }
 
 const writeCapturedFrame = async (args: {
-  win: BrowserWindow
+  browserPage: Page
   frameDir: string
   frameIndex: number
   width: number
   height: number
 }): Promise<string> => {
-  const image = normalizeCapturedVideoFrameImage(
-    await captureFullFrame(args.win, args.width, args.height),
+  const png = normalizeCapturedVideoFrameImage(
+    await captureFullFrame(args.browserPage, args.width, args.height),
     args.width,
     args.height
   )
-  const png = image.toPNG({ scaleFactor: 1 })
   const imagePath = path.join(
     args.frameDir,
     `frame-${String(args.frameIndex).padStart(6, '0')}.png`
@@ -843,134 +818,134 @@ export const exportHtmlPagesToVideo = async (
   const warnings: string[] = []
   let imageIndex = 0
   let frameCount = 0
-  const win = createVideoBrowserWindow(width, height)
   const concatEntries: string[] = []
   let lastConcatImagePath = ''
 
-  try {
-    for (const [pageIndex, page] of options.pages.entries()) {
-      log.info('[export:video] capture page', {
-        pageId: page.pageId,
-        htmlPath: page.htmlPath,
-        framesPerPage,
-        fps,
-        captureFps
-      })
-      const readyResult = await loadVideoPage({
-        win,
-        page,
-        layout,
-        timeoutMs: options.timeoutMs,
-        settleMs: options.settleMs,
-        waitForPrintReadySignal: options.waitForPrintReadySignal
-      })
-      if (readyResult.timedOut) {
-        warnings.push(`页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`)
-      }
-
-      const timeline = normalizeTimeline(
-        await win.webContents.executeJavaScript(PREPARE_PAGE_FOR_ANIMATED_VIDEO_SCRIPT, true)
-      )
-      const pageDurationMs = Math.max(secondsPerPage * 1000, timeline.suggestedDurationMs)
-      const rawPageFrameCount = Math.max(1, Math.ceil((pageDurationMs / 1000) * captureFps))
-      const pageFrameCount = Math.min(MAX_ANIMATED_PAGE_CAPTURE_FRAMES, rawPageFrameCount)
-      const frameDurationSeconds = pageDurationMs / 1000 / pageFrameCount
-
-      if (timeline.animationCount > 0) {
-        log.info('[export:video] capture animated page frames', {
+  await withRenderPage(
+    { width, height, timeoutMs: Math.max(30_000, options.timeoutMs + 10_000) },
+    async (browserPage) => {
+      for (const [pageIndex, page] of options.pages.entries()) {
+        log.info('[export:video] capture page', {
           pageId: page.pageId,
-          animationCount: timeline.animationCount,
-          clickStepCount: timeline.clickStepCount,
-          animationEndMs: timeline.animationEndMs,
-          chartSettleMs: timeline.chartSettleMs,
-          pageFrameCount,
-          rawPageFrameCount,
-          pageDurationMs
+          htmlPath: page.htmlPath,
+          framesPerPage,
+          fps,
+          captureFps
         })
-        await win.webContents.executeJavaScript(SEEK_PAGE_FOR_ANIMATED_VIDEO_SCRIPT(0), true)
-        await warmUpCapture(win, width, height)
-        const firstAnimatedFrameIndex = pageIndex === 0 ? 1 : 0
-        if (pageIndex === 0) {
-          imageIndex += 1
-          const posterImagePath = await writeCapturedFrame({
-            win,
-            frameDir,
-            frameIndex: imageIndex,
-            width,
-            height
-          })
-          appendConcatImage({
-            concatEntries,
-            imagePath: posterImagePath,
-            frameDir,
-            durationSeconds: frameDurationSeconds
-          })
-          lastConcatImagePath = posterImagePath
-          log.info('[export:video] prepended first page poster frame', {
+        const readyResult = await loadVideoPage({
+          browserPage,
+          page,
+          layout,
+          timeoutMs: options.timeoutMs,
+          settleMs: options.settleMs,
+          waitForPrintReadySignal: options.waitForPrintReadySignal
+        })
+        if (readyResult.timedOut) {
+          warnings.push(`页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`)
+        }
+
+        const timeline = normalizeTimeline(
+          await browserPage.evaluate(PREPARE_PAGE_FOR_ANIMATED_VIDEO_SCRIPT)
+        )
+        const pageDurationMs = Math.max(secondsPerPage * 1000, timeline.suggestedDurationMs)
+        const rawPageFrameCount = Math.max(1, Math.ceil((pageDurationMs / 1000) * captureFps))
+        const pageFrameCount = Math.min(MAX_ANIMATED_PAGE_CAPTURE_FRAMES, rawPageFrameCount)
+        const frameDurationSeconds = pageDurationMs / 1000 / pageFrameCount
+
+        if (timeline.animationCount > 0) {
+          log.info('[export:video] capture animated page frames', {
             pageId: page.pageId,
-            durationSeconds: frameDurationSeconds
+            animationCount: timeline.animationCount,
+            clickStepCount: timeline.clickStepCount,
+            animationEndMs: timeline.animationEndMs,
+            chartSettleMs: timeline.chartSettleMs,
+            pageFrameCount,
+            rawPageFrameCount,
+            pageDurationMs
           })
+          await browserPage.evaluate(SEEK_PAGE_FOR_ANIMATED_VIDEO_SCRIPT(0))
+          await warmUpCapture(browserPage, width, height)
+          const firstAnimatedFrameIndex = pageIndex === 0 ? 1 : 0
+          if (pageIndex === 0) {
+            imageIndex += 1
+            const posterImagePath = await writeCapturedFrame({
+              browserPage,
+              frameDir,
+              frameIndex: imageIndex,
+              width,
+              height
+            })
+            appendConcatImage({
+              concatEntries,
+              imagePath: posterImagePath,
+              frameDir,
+              durationSeconds: frameDurationSeconds
+            })
+            lastConcatImagePath = posterImagePath
+            log.info('[export:video] prepended first page poster frame', {
+              pageId: page.pageId,
+              durationSeconds: frameDurationSeconds
+            })
+          }
+          for (let i = firstAnimatedFrameIndex; i < pageFrameCount; i += 1) {
+            const timeMs = Math.min(pageDurationMs, Math.round(i * frameDurationSeconds * 1000))
+            await browserPage.evaluate(SEEK_PAGE_FOR_ANIMATED_VIDEO_SCRIPT(timeMs))
+            imageIndex += 1
+            const imagePath = await writeCapturedFrame({
+              browserPage,
+              frameDir,
+              frameIndex: imageIndex,
+              width,
+              height
+            })
+            appendConcatImage({
+              concatEntries,
+              imagePath,
+              frameDir,
+              durationSeconds: frameDurationSeconds
+            })
+            lastConcatImagePath = imagePath
+          }
+          frameCount += pageFrameCount
+          options.onProgress?.({
+            stage: 'rendering',
+            current: pageIndex + 1,
+            total: options.pages.length
+          })
+          continue
         }
-        for (let i = firstAnimatedFrameIndex; i < pageFrameCount; i += 1) {
-          const timeMs = Math.min(pageDurationMs, Math.round(i * frameDurationSeconds * 1000))
-          await win.webContents.executeJavaScript(SEEK_PAGE_FOR_ANIMATED_VIDEO_SCRIPT(timeMs), true)
-          imageIndex += 1
-          const imagePath = await writeCapturedFrame({
-            win,
-            frameDir,
-            frameIndex: imageIndex,
-            width,
-            height
-          })
-          appendConcatImage({
-            concatEntries,
-            imagePath,
-            frameDir,
-            durationSeconds: frameDurationSeconds
-          })
-          lastConcatImagePath = imagePath
-        }
-        frameCount += pageFrameCount
+
+        await browserPage.evaluate(PREPARE_PAGE_FOR_STATIC_VIDEO_SCRIPT)
+        await sleep(120)
+        await warmUpCapture(browserPage, width, height)
+        const staticDurationSeconds = Math.max(
+          secondsPerPage,
+          timeline.suggestedDurationMs > 0 ? timeline.suggestedDurationMs / 1000 : 0
+        )
+        imageIndex += 1
+        const imagePath = await writeCapturedFrame({
+          browserPage,
+          frameDir,
+          frameIndex: imageIndex,
+          width,
+          height
+        })
+        appendConcatImage({
+          concatEntries,
+          imagePath,
+          frameDir,
+          durationSeconds: staticDurationSeconds
+        })
+        lastConcatImagePath = imagePath
+        frameCount += Math.max(1, Math.ceil(staticDurationSeconds * fps))
         options.onProgress?.({
           stage: 'rendering',
           current: pageIndex + 1,
           total: options.pages.length
         })
-        continue
       }
-
-      await win.webContents.executeJavaScript(PREPARE_PAGE_FOR_STATIC_VIDEO_SCRIPT, true)
-      await sleep(120)
-      await warmUpCapture(win, width, height)
-      const staticDurationSeconds = Math.max(
-        secondsPerPage,
-        timeline.suggestedDurationMs > 0 ? timeline.suggestedDurationMs / 1000 : 0
-      )
-      imageIndex += 1
-      const imagePath = await writeCapturedFrame({
-        win,
-        frameDir,
-        frameIndex: imageIndex,
-        width,
-        height
-      })
-      appendConcatImage({
-        concatEntries,
-        imagePath,
-        frameDir,
-        durationSeconds: staticDurationSeconds
-      })
-      lastConcatImagePath = imagePath
-      frameCount += Math.max(1, Math.ceil(staticDurationSeconds * fps))
-      options.onProgress?.({
-        stage: 'rendering',
-        current: pageIndex + 1,
-        total: options.pages.length
-      })
     }
-  } finally {
-    if (!win.isDestroyed()) win.destroy()
-  }
+  )
 
   if (lastConcatImagePath) {
     const relativePath = path.relative(frameDir, lastConcatImagePath)
@@ -1006,7 +981,7 @@ export const exportHtmlPagesToVideo = async (
     }
   } finally {
     if (
-      !is.dev ||
+      !isDevMode() ||
       (process.env.AMY_PPT_KEEP_VIDEO_EXPORT_TMP !== '1' &&
         process.env.OHMYPPT_KEEP_VIDEO_EXPORT_TMP !== '1')
     ) {

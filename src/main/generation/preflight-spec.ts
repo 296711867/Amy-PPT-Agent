@@ -5,7 +5,7 @@
  */
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { OutlineItem } from '@shared/generation'
 import { AMY_IMAGE_PLACEHOLDER_PATH } from '@shared/generation'
 import { getUniversalLayoutImageCount } from '@shared/universal-layouts'

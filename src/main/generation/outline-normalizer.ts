@@ -14,8 +14,9 @@ export const MAX_ITEM_DETAIL_LENGTH = 60
 export const normalizeOutlineText = (raw: string): string => {
   const text = raw.replace(/\s+/g, ' ').trim()
   if (!text) return ''
+  // Preserve decimal points (e.g. 34.2%, 0.03%, 3.1x) and thousand-group commas (e.g. 2,860)
   const chunks = text
-    .split(/[；;。.!?\n、,，|/]/g)
+    .split(/(?:[；;。!?\n、，|\/]|(?<!\d)\.(?!\d)|,(?!\d{3}\b))/g)
     .map((item) => item.trim())
     .filter((item) => item.length > 0)
   const compact = (

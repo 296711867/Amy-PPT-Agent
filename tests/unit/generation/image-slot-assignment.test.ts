@@ -62,4 +62,22 @@ describe('ensureImageSlotLayouts', () => {
     const items = textDeck(2)
     expect(ensureImageSlotLayouts(items, 'placeholder')).toEqual(items)
   })
+
+  it('never overwrites chart, diagram-*, table, or big-number slides with image placeholders', () => {
+    const items = [
+      { title: 'Cover', layoutId: undefined, layoutIntent: 'cover' as const, visualFormat: 'cover' },
+      { title: 'KPI', layoutId: undefined, layoutIntent: 'data-focus' as const, visualFormat: 'big-number' },
+      { title: 'Trend', layoutId: undefined, layoutIntent: 'data-focus' as const, visualFormat: 'chart' },
+      { title: 'Arch', layoutId: undefined, layoutIntent: 'process' as const, visualFormat: 'diagram-architecture' },
+      { title: 'Table', layoutId: undefined, layoutIntent: 'comparison' as const, visualFormat: 'table' },
+      { title: 'Story', layoutId: 'three-cards-row', layoutIntent: 'concept' as const, visualFormat: 'card-grid' },
+      { title: 'End', layoutId: undefined, layoutIntent: 'summary' as const, visualFormat: 'ending' }
+    ]
+    const result = ensureImageSlotLayouts(items, 'placeholder')
+    expect(getUniversalLayoutImageCount(result[1].layoutId)).toBe(0)
+    expect(getUniversalLayoutImageCount(result[2].layoutId)).toBe(0)
+    expect(getUniversalLayoutImageCount(result[3].layoutId)).toBe(0)
+    expect(getUniversalLayoutImageCount(result[4].layoutId)).toBe(0)
+    expect(getUniversalLayoutImageCount(result[5].layoutId)).toBeGreaterThan(0)
+  })
 })

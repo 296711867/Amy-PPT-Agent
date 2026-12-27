@@ -22,11 +22,11 @@ const imageHandlersState = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({
-  ipcMain: imageHandlersState.ipcMainMock
+vi.mock('@server/rpc-bus', () => ({
+  rpcBus: imageHandlersState.ipcMainMock
 }))
 
-vi.mock('electron-log/main.js', () => ({
+vi.mock('@server/logger', () => ({
   default: imageHandlersState.logMock
 }))
 

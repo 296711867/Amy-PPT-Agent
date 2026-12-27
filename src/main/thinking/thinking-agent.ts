@@ -1,5 +1,5 @@
 import { LRUCache } from 'lru-cache'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { resolveModel } from '../agent'
 import type { ModelRuntimeConfig } from '../agent'
 import { FilesystemBackend, createDeepAgent } from 'deepagents'
@@ -570,6 +570,7 @@ export async function runThinkingChat(args: RunThinkingChatArgs): Promise<Thinki
     sourcesDir,
     userMessage,
     recentMessages,
+    layoutRulesPlanningDigest,
     provider,
     apiKey,
     model,
@@ -597,7 +598,8 @@ export async function runThinkingChat(args: RunThinkingChatArgs): Promise<Thinki
     contextMd: inputContextMd,
     sourcesDir,
     userMessage,
-    recentMessages
+    recentMessages,
+    layoutRulesPlanningDigest
   })
 
   const { systemPrompt, userMessage: fullUserMessage } = initialContext

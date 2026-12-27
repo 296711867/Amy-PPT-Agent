@@ -1,5 +1,5 @@
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { GenerateChunkEvent } from '@shared/generation'
 import type { SlideSizePreset } from '@shared/slide-size'
 import { progressText } from '@shared/progress'
@@ -322,7 +322,7 @@ export async function runVisualDeckReview(args: {
           ? response.content
           : Array.isArray(response.content)
             ? response.content
-                .map((part) =>
+                .map((part: unknown) =>
                   part && typeof part === 'object' && 'text' in part
                     ? String((part as { text?: string }).text || '')
                     : ''

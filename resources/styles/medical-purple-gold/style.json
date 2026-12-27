@@ -1,0 +1,20 @@
+{
+  "style": "medical-purple-gold",
+  "name": {
+    "zh": "生物医药 · 学术论坛 · 靛紫浅金",
+    "en": "Biotech Royal Indigo"
+  },
+  "description": "高端珠光白底配深邃科研靛紫与柔和香槟金，自带国际生物医药峰会与创新药路演格调",
+  "category": "医疗/医药",
+  "aliases": [
+    "医疗/医药",
+    "生物医药",
+    "紫金",
+    "学术论坛",
+    "创新药",
+    "生命科学"
+  ],
+  "styleCase": "医疗/医药、创新药路演、学术论坛、生命科学",
+  "version": "2.0.0",
+  "source": "builtin"
+}

@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import {
   PRODUCT_SKILLS_ROUTE,
   REQUIRED_PRODUCT_SKILL_NAMES,

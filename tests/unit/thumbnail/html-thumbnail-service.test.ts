@@ -5,34 +5,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   userDataPath: `/tmp/ohmyppt-thumbnail-test-${Date.now()}`,
-  capturePage: vi.fn(async () => ({
-    resize: vi.fn(() => ({ toPNG: vi.fn(() => Buffer.from('png')) }))
-  })),
-  destroy: vi.fn(),
-  loadFile: vi.fn(async () => undefined),
-  executeJavaScript: vi.fn(async () => undefined),
-  setContentSize: vi.fn(),
-  setZoomFactor: vi.fn()
+  capturePage: vi.fn(async () => Buffer.from('png')),
+  navigatePageToSlideFile: vi.fn(async () => undefined),
+  waitForPrintReadyOnPage: vi.fn(async () => ({ timedOut: false })),
+  evaluate: vi.fn(async () => undefined)
 }))
 
-vi.mock('electron', () => ({
-  app: { getPath: vi.fn(() => state.userDataPath) },
-  BrowserWindow: vi.fn(function () {
-    return {
-      loadFile: state.loadFile,
-      setContentSize: state.setContentSize,
-      isDestroyed: vi.fn(() => false),
-      destroy: state.destroy,
-      webContents: {
-        capturePage: state.capturePage,
-        executeJavaScript: state.executeJavaScript,
-        setZoomFactor: state.setZoomFactor
-      }
-    }
-  })
+vi.mock('@server/env', () => ({
+  getUserDataRoot: vi.fn(() => state.userDataPath),
+  isDevMode: vi.fn(() => true)
 }))
-vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
-vi.mock('../../../src/main/io/assets-handlers', () => ({ allowLocalAssetRoot: vi.fn() }))
+vi.mock('@server/renderer/chromium', () => ({
+  navigatePageToSlideFile: state.navigatePageToSlideFile,
+  waitForPrintReadyOnPage: state.waitForPrintReadyOnPage,
+  waitForSlideDocumentReady: vi.fn(async () => undefined),
+  settleFrozenSlideForCapture: vi.fn(async () => undefined),
+  captureScaledPngScreenshot: vi.fn(async (page: { screenshot: () => Promise<Buffer> }) =>
+    page.screenshot()
+  ),
+  withRenderPage: vi.fn(async (_opts: unknown, task: (page: unknown) => Promise<unknown>) =>
+    task({
+      evaluate: state.evaluate,
+      screenshot: state.capturePage
+    })
+  )
+}))
+vi.mock('@server/renderer/png-utils', () => ({
+  resizePngBuffer: vi.fn((buffer: Buffer) => buffer)
+}))
+vi.mock('../../../src/main/io/local-asset-roots', () => ({ allowLocalAssetRoot: vi.fn() }))
 
 describe('html thumbnail background service', () => {
   beforeEach(() => {
@@ -281,9 +282,7 @@ describe('html thumbnail background service', () => {
       fs.writeFileSync(sourcePath, '<!doctype html><html><body>second</body></html>')
       const changedTime = new Date(Date.now() + 2_000)
       fs.utimesSync(sourcePath, changedTime, changedTime)
-      return {
-        resize: vi.fn(() => ({ toPNG: vi.fn(() => Buffer.from('stale')) }))
-      }
+      return Buffer.from('stale')
     })
 
     const service = await import('../../../src/main/io/thumbnails/html-thumbnail-service')
@@ -330,9 +329,7 @@ describe('html thumbnail background service', () => {
       maxActiveCaptures = Math.max(maxActiveCaptures, activeCaptures)
       await new Promise<void>((resolve) => releaseCaptures.push(resolve))
       activeCaptures -= 1
-      return {
-        resize: vi.fn(() => ({ toPNG: vi.fn(() => Buffer.from('png')) }))
-      }
+      return Buffer.from('png')
     })
 
     const service = await import('../../../src/main/io/thumbnails/html-thumbnail-service')

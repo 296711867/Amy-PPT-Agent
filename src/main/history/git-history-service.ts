@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import crypto from 'crypto'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import * as git from 'isomorphic-git'
 import { nanoid } from 'nanoid'
 import type { PPTDatabase } from '../db/database'

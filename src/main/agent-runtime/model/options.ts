@@ -14,10 +14,11 @@ export interface OpenAIModelOptionsInput {
   thinkingParameterMode?: ThinkingParameterMode
 }
 
-// GLM-5.x 起官方不再支持关闭思考：thinking.type=disabled 属于未定义行为，
-// coding 端点上实测会随机返回「只有思考、无正文、无 tool_calls」的空回合，
-// 直接表现为页面生成的「页面未写入」。对这类模型一律不发 thinking 参数。
-const ALWAYS_THINKING_MODEL_RE = /^glm[-_]?([5-9]|[1-9]\d)/i
+// GLM-5.x 旗舰思考模型（glm-5 / glm-5.2 / glm-5.3 等）官方不支持关闭思考：
+// thinking.type=disabled 在 coding 端点上可能触发空回合；对这类模型一律不发 thinking 参数。
+// 但带 -flash / _flash 后缀的轻量快思考模型（如 glm-5.3-flash）实测原生支持 thinking.type=disabled，
+// 在默认 auto 模式下关闭长思考可将单页生成提速 10x+ 并消除空回合。
+const ALWAYS_THINKING_MODEL_RE = /^glm[-_]?([5-9]|[1-9]\d)(?!.*[-_]flash\b)/i
 
 export const shouldDisableOpenAICompatibleThinking = (baseUrl: string, model?: string): boolean => {
   if (ALWAYS_THINKING_MODEL_RE.test((model || '').trim())) return false

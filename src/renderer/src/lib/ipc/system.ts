@@ -1,5 +1,5 @@
 /** 系统与事件域 IPC：全局事件监听、应用信息、演示放映、演讲稿、Thinking 工作台。 */
-import { getIpc } from "./core"
+import { getIpc, openPreviewUrl, triggerBrowserDownload } from "./core"
 import type {
   GenerateChunkEvent,
   PptxImportProgressPayload
@@ -44,14 +44,40 @@ export const systemIpc = {
     getIpc().on(channel, handler)
     return () => getIpc().removeListener(channel, handler)
   },
+  resolvePreviewUrl: (payload: {
+    filePath: string
+    sessionId?: string
+    pageId?: string
+    thumbnail?: boolean
+    revision?: string | number
+    bridge?: boolean
+  }) =>
+    getIpc().invoke('preview:resolveUrl', payload) as Promise<{
+      url: string
+      mountId: string
+      revision: string
+    }>,
+  getRuntimeHealth: () =>
+    getIpc().invoke('runtime:getHealth') as Promise<{
+      ok: boolean
+      version: string
+      previewOrigin: string
+      chromium: { available: boolean; executablePath: string | null; error?: string }
+    }>,
   getAppVersion: () =>
     getIpc().invoke('app:getVersion') as Promise<{
       version: string
     }>,
   reportElectronSmokeReady: () =>
     getIpc().invoke('app:smokeReady') as Promise<{ accepted: boolean }>,
-  openPresentation: (payload: { sessionId: string; startIndex?: number }) =>
-    getIpc().invoke('presentation:open', payload) as Promise<{ success: boolean }>,
+  openPresentation: async (payload: { sessionId: string; startIndex?: number }) => {
+    const res = (await getIpc().invoke('presentation:open', payload)) as {
+      success: boolean
+      url?: string
+    }
+    if (res?.success && res.url) openPreviewUrl(res.url)
+    return res
+  },
   generateSpeechScript: (sessionId: string, config: SpeechConfig & { currentPageId?: string }) =>
     getIpc().invoke('speech:generateScript', { sessionId, ...config }) as Promise<{
       success: boolean
@@ -61,11 +87,16 @@ export const systemIpc = {
       success: boolean
       script: string | null
     }>,
-  openSpeechScriptFile: (sessionId: string) =>
-    getIpc().invoke('speech:openScriptFile', { sessionId }) as Promise<{
+  openSpeechScriptFile: async (sessionId: string) => {
+    const res = (await getIpc().invoke('speech:openScriptFile', { sessionId })) as {
       success: boolean
       path: string
-    }>,
+      downloadUrl?: string
+      fileName?: string
+    }
+    if (res?.downloadUrl) triggerBrowserDownload(res.downloadUrl, res.fileName)
+    return res
+  },
   clearSpeechScript: (sessionId: string) =>
     getIpc().invoke('speech:clearScript', { sessionId }) as Promise<{ success: boolean }>,
   onSpeechProgress: (

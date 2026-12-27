@@ -1,3 +1,4 @@
+import { AUXILIARY_TEXT_SELECTORS, resolveCanvasFontFloors } from '@shared/layout-rules'
 import { requireSlideSize, type SlideSizePreset } from '@shared/slide-size'
 
 export const buildBasePageStyleTag = (input: SlideSizePreset): string => {
@@ -81,6 +82,30 @@ export const buildBasePageStyleTag = (input: SlideSizePreset): string => {
     min-height: 100%;
     height: 100%;
   }
+  .ppt-page-content > [data-page-scaffold="1"] > main[data-role="content"],
+  .ppt-page-content [data-page-scaffold="1"] main[data-role="content"] {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .ppt-page-content > [data-page-scaffold="1"] > main[data-role="content"] > :only-child {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    flex: 1 1 0%;
+  }
+  .ppt-page-content > [data-page-scaffold="1"] > main[data-role="content"] > :only-child > main {
+    height: 100%;
+    min-height: 100%;
+    flex: 1 1 0%;
+  }
+  .ppt-page-root.ppt-measuring .ppt-page-content :not(svg):not(svg *) {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
   .ppt-page-content canvas {
     display: block;
     width: 100%;
@@ -102,48 +127,42 @@ export const buildBasePageStyleTag = (input: SlideSizePreset): string => {
   .ppt-page-content [data-block-id*="plot"] {
     min-width: 0;
   }
-  [data-role="title"] h1,
-  header[data-block-id="title"] h1,
-  h1[data-role="title"],
-  h1[data-block-id="title"] {
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) [data-role="title"] h1,
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) header[data-block-id="title"] h1,
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) h1[data-role="title"],
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) h1[data-block-id="title"] {
     font-size: 48px !important;
     line-height: 1.2 !important;
   }
-  [data-role="title"] h1.text-5xl,
-  header[data-block-id="title"] h1.text-5xl,
-  h1[data-role="title"].text-5xl,
-  h1[data-block-id="title"].text-5xl {
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) [data-role="title"] h1.text-5xl,
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) header[data-block-id="title"] h1.text-5xl,
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) h1[data-role="title"].text-5xl,
+  .ppt-page-root:not([data-ppt-layout-intent="cover"]):not([data-ppt-layout-intent="title"]):not([data-ppt-layout-intent="section-divider"]):not([data-ppt-layout-intent="ending"]):not([data-ppt-layout-intent="quote"]) h1[data-block-id="title"].text-5xl {
     font-size: 48px !important;
   }
 </style>`
 }
 
-export const buildFitScript = (input: SlideSizePreset): string => {
+export const buildFitScript = (
+  input: SlideSizePreset,
+  options: { strictFontFloor?: boolean } = {}
+): string => {
   const slideSize = requireSlideSize(input)
-  const heightScale = slideSize.height / 900
-  const legacyMinFont = Math.round(14 * heightScale)
-  const auxiliaryMinFont = Math.round(12 * heightScale)
-  const bodyMinFont = Math.round(18 * heightScale)
-  const headingMinFont = Math.round(24 * heightScale)
+  const strictFontFloor = options.strictFontFloor !== false
+  const { bodyFloorPx, headingFloorPx, auxiliaryFloorPx, legacyFloorPx } = resolveCanvasFontFloors(
+    slideSize.height,
+    strictFontFloor
+  )
   return `<script id="ppt-page-fit">
 (() => {
   const WIDTH = ${slideSize.width};
   const HEIGHT = ${slideSize.height};
-  const LEGACY_MIN_FONT = ${legacyMinFont};
-  const AUXILIARY_MIN_FONT = ${auxiliaryMinFont};
-  const BODY_MIN_FONT = ${bodyMinFont};
-  const HEADING_MIN_FONT = ${headingMinFont};
-  const AUXILIARY_TEXT_SELECTOR = [
-    "footer",
-    "small",
-    "figcaption",
-    '[data-ppt-text-role="auxiliary"]',
-    '[data-role="footer"]',
-    '[data-role="footnote"]',
-    '[data-role="source"]',
-    '[data-role="annotation"]',
-    '[data-role="page-number"]'
-  ].join(",");
+  const STRICT_FONT_FLOOR = ${strictFontFloor ? 'true' : 'false'};
+  const LEGACY_MIN_FONT = ${legacyFloorPx};
+  const AUXILIARY_MIN_FONT = ${auxiliaryFloorPx};
+  const BODY_MIN_FONT = ${bodyFloorPx};
+  const HEADING_MIN_FONT = ${headingFloorPx};
+  const AUXILIARY_TEXT_SELECTOR = ${JSON.stringify(AUXILIARY_TEXT_SELECTORS)}.join(",");
   const search = new URLSearchParams(window.location.search);
   const disableFit = search.get("fit") === "off";
   const findRoot = () =>
@@ -166,7 +185,7 @@ export const buildFitScript = (input: SlideSizePreset): string => {
     }
     return Array.from(elements);
   };
-  const isAuxiliaryText = (node) => Boolean(node.closest(AUXILIARY_TEXT_SELECTOR));
+  const isAuxiliaryText = (node) => !STRICT_FONT_FLOOR && Boolean(node.closest(AUXILIARY_TEXT_SELECTOR));
   const resolveMinimumFontSize = (node, readableRoot) => {
     if (!readableRoot || !readableRoot.contains(node)) return LEGACY_MIN_FONT;
     if (isAuxiliaryText(node)) return AUXILIARY_MIN_FONT;
@@ -222,50 +241,86 @@ export const buildFitScript = (input: SlideSizePreset): string => {
     }
 
     scope.style.transform = "scale(1)";
-    const measuredContent = content || scope;
-    const readableRoot = measuredContent.querySelector('[data-ppt-readable-fonts="1"]');
-    const textEntries = collectTextElements(measuredContent).map((node) => ({
-      node,
-      minimum: resolveMinimumFontSize(node, readableRoot),
-      size: Number.parseFloat(getComputedStyle(node).fontSize || "16")
-    }));
-    if (readableRoot) {
-      textEntries.forEach((entry) => {
-        if (entry.minimum <= 0) return;
-        if (Number.isFinite(entry.size) && entry.size < entry.minimum) {
-          entry.size = entry.minimum;
-          entry.node.style.setProperty("font-size", entry.minimum + "px", "important");
-        }
-      });
-    }
-    if (disableFit) {
-      return;
-    }
-    const targetWidth = Math.max(1, Math.floor(scope.clientWidth || root.clientWidth || WIDTH));
-    const targetHeight = Math.max(1, Math.floor(scope.clientHeight || root.clientHeight || HEIGHT));
-    let guard = 0;
-    while ((measuredContent.scrollWidth > targetWidth || measuredContent.scrollHeight > targetHeight) && guard < 12) {
-      let changed = false;
-      textEntries.forEach((entry) => {
-        if (Number.isFinite(entry.size) && entry.size > entry.minimum) {
-          entry.size = Math.max(entry.minimum, Math.floor(entry.size * 0.94));
-          entry.node.style.setProperty("font-size", entry.size + "px", "important");
-          changed = true;
-        }
-      });
-      if (!changed) break;
-      guard += 1;
-    }
+    root.classList.add("ppt-measuring");
+    try {
+      const measuredContent = content || scope;
+      const readableRoot = measuredContent.querySelector('[data-ppt-readable-fonts="1"]');
+      const textEntries = collectTextElements(measuredContent).map((node) => ({
+        node,
+        minimum: resolveMinimumFontSize(node, readableRoot),
+        size: Number.parseFloat(getComputedStyle(node).fontSize || "16"),
+        initialInlineSize: node.style.getPropertyValue("font-size"),
+        initialInlinePriority: node.style.getPropertyPriority("font-size")
+      }));
+      if (readableRoot) {
+        textEntries.forEach((entry) => {
+          if (entry.minimum <= 0) return;
+          if (Number.isFinite(entry.size) && entry.size < entry.minimum) {
+            entry.size = entry.minimum;
+            entry.node.style.setProperty("font-size", entry.minimum + "px", "important");
+            entry.initialInlineSize = entry.minimum + "px";
+            entry.initialInlinePriority = "important";
+          }
+        });
+      }
+      if (disableFit) {
+        return;
+      }
+      const targetWidth = Math.max(1, Math.floor(scope.clientWidth || root.clientWidth || WIDTH));
+      const targetHeight = Math.max(1, Math.floor(scope.clientHeight || root.clientHeight || HEIGHT));
+      const initialScrollW = measuredContent.scrollWidth;
+      const initialScrollH = measuredContent.scrollHeight;
+      let guard = 0;
+      while ((measuredContent.scrollWidth > targetWidth || measuredContent.scrollHeight > targetHeight) && guard < 12) {
+        let changed = false;
+        textEntries.forEach((entry) => {
+          if (Number.isFinite(entry.size) && entry.size > entry.minimum) {
+            entry.size = Math.max(entry.minimum, Math.floor(entry.size * 0.94));
+            entry.node.style.setProperty("font-size", entry.size + "px", "important");
+            changed = true;
+          }
+        });
+        if (!changed) break;
+        guard += 1;
+      }
 
-    const scale = Math.min(
-      1,
-      targetWidth / Math.max(measuredContent.scrollWidth, 1),
-      targetHeight / Math.max(measuredContent.scrollHeight, 1)
-    );
-    scope.style.transform = "scale(" + scale.toFixed(4) + ")";
+      // If shrinking text did not reduce overflow at all (e.g. non-text fixed container),
+      // restore original font sizes rather than leaving crushed typography behind.
+      if (
+        guard > 0 &&
+        measuredContent.scrollWidth >= initialScrollW &&
+        measuredContent.scrollHeight >= initialScrollH
+      ) {
+        textEntries.forEach((entry) => {
+          if (entry.initialInlineSize) {
+            entry.node.style.setProperty("font-size", entry.initialInlineSize, entry.initialInlinePriority || "");
+          } else {
+            entry.node.style.removeProperty("font-size");
+          }
+        });
+      }
+
+      const scale = Math.min(
+        1,
+        targetWidth / Math.max(measuredContent.scrollWidth, 1),
+        targetHeight / Math.max(measuredContent.scrollHeight, 1)
+      );
+      if (measuredContent.scrollWidth > targetWidth + 2 || measuredContent.scrollHeight > targetHeight + 2) {
+        root.dataset.pptFitOverflow = measuredContent.scrollWidth > targetWidth + 2 ? "x" : "y";
+      } else {
+        delete root.dataset.pptFitOverflow;
+      }
+      scope.style.transform = "scale(" + scale.toFixed(4) + ")";
+    } finally {
+      root.classList.remove("ppt-measuring");
+    }
   }
 
-  window.addEventListener("load", () => requestAnimationFrame(fitPage), { once: true });
+  window.addEventListener(
+    "load",
+    () => requestAnimationFrame(() => requestAnimationFrame(fitPage)),
+    { once: true }
+  );
   window.addEventListener("resize", fitPage);
 })();
 </script>`
@@ -355,8 +410,12 @@ export const DEFAULT_MOTION_SCRIPT = `<script id="ppt-default-motion">
 
   function runLegacyMotion(root) {
     var targets = Array.from(
-      root.querySelectorAll(".opacity-0, [data-anime], [data-animate], h1, h2, h3, p, li, .card, .panel, .text-section, .diagram-section, .timeline-node, section, section > *")
-    ).slice(0, 16);
+      root.querySelectorAll(".opacity-0, [data-anime], [data-animate], h1, h2, h3, p, li, .card, .panel, .text-section, .diagram-section, .timeline-node")
+    )
+      .filter(function (el) {
+        return !el.matches('[data-page-scaffold="1"], [data-role="content"]');
+      })
+      .slice(0, 16);
     if (targets.length === 0) {
       revealFallback(root);
       return;

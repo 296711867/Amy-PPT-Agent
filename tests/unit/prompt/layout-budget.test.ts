@@ -202,7 +202,7 @@ const editSystem = readProjectFile('src/main/agent-runtime/prompt/composers/edit
     expect(combined).toMatch(/h-\[240px\]/i)
   })
 
-  it('keeps body and heading font floors semantic while exempting auxiliary text', () => {
+  it('enforces strict body and heading font floors without 12px auxiliary loopholes', () => {
     const sharedPrompt = readProjectFile('src/main/agent-runtime/prompt/composers/shared.ts')
     const layoutSkill = readProjectFile('resources/skills/amy-ppt-layout/SKILL.md')
     const checklist = readProjectFile('resources/skills/amy-ppt-layout/references/checklist.md')
@@ -212,12 +212,11 @@ const editSystem = readProjectFile('src/main/agent-runtime/prompt/composers/edit
     expect(combined).toContain('18px')
     expect(combined).toContain('text-2xl')
     expect(combined).toContain('24px')
-    expect(combined).toContain('data-ppt-text-role="auxiliary"')
     expect(layoutSkill).toContain('this is a floor, not a fixed heading size')
-    expect(layoutSkill).toContain('Decorative chips, badges, status tags')
-    expect(sharedPrompt).toContain('优先使用 User Layout Profile 的字号目标')
-    expect(checklist).toContain('may be 12–17px')
-    expect(combined).toContain('auxiliary text below 12px')
+    expect(layoutSkill).toContain('Unified Anti-Habit Rules')
+    expect(sharedPrompt).toContain('Amy-PPT 统一创作规则')
+    expect(checklist).not.toContain('may be 12–17px')
+    expect(combined).not.toContain('data-ppt-text-role="auxiliary"')
     expect(combined).not.toContain('text-base(16px)')
     expect(combined).not.toContain('text-base` (16px) is the floor')
   })

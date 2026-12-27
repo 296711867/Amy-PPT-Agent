@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { ModelRuntimeConfig } from '../model/usage'
 import type { DeepAgentStreamResult } from './types'
 

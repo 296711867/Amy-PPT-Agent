@@ -1,6 +1,6 @@
 /** Generation orchestration: LLM planning + DeepAgent execution. */
 import pLimit from 'p-limit'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { sleep } from '../ipc/utils'
 import { progressText } from '@shared/progress'
 import { createRuntimeConcurrencyGate } from './concurrency-gate'
@@ -39,9 +39,9 @@ export const runDeepAgentDeckGeneration = async (
   const pageSummaryMap = new Map<number, string>()
   const pageConcurrencyPreference = normalizePageConcurrencyPreference(args.pageConcurrency)
   const initialWorkerCount = resolvePageWorkerCount(pageConcurrencyPreference, totalPages)
-  // 限流时把闸门降到 1（只降不升），未开始的页面自动改为逐页生成。
+  // 限流时把闸门 AIMD 折半降级（6→3→1 / 4→2→1 / 3→1，只降不升），未开始的页面自动平滑降速。
   const pageConcurrencyGate = createRuntimeConcurrencyGate(initialWorkerCount)
-  const useDualWorkerQueue = initialWorkerCount === 2
+  const useParallelWorkers = initialWorkerCount > 1
   const progress = createPageProgressTracker({
     runId: args.runId,
     totalPages,
@@ -67,7 +67,7 @@ export const runDeepAgentDeckGeneration = async (
     projectDir: args.projectDir,
     indexPath: args.indexPath,
     totalPages,
-    fixedConcurrency: useDualWorkerQueue ? 2 : 1,
+    fixedConcurrency: initialWorkerCount,
     pageConcurrency: pageConcurrencyPreference,
     designContract: args.designContract
       ? {
@@ -98,9 +98,9 @@ export const runDeepAgentDeckGeneration = async (
     pageConcurrencyPreference
   })
 
-  const workerCount = useDualWorkerQueue ? 2 : 1
-  const PAGE_GENERATION_STAGGER_MS = 500
-  if (useDualWorkerQueue) {
+  const workerCount = initialWorkerCount
+  const PAGE_GENERATION_STAGGER_MS = 150
+  if (useParallelWorkers) {
     progress.emitRenderingStatus({
       label: renderingLabel,
       progress: 14,
@@ -116,10 +116,9 @@ export const runDeepAgentDeckGeneration = async (
         if (circuitBreaker.getState().paused) return
         if (args.signal?.aborted)
           throw new Error(uiText(args.appLocale, '生成已取消', 'Generation canceled'))
-        const workerLabel = useDualWorkerQueue ? 'limit-worker' : 'single-worker'
-        const launchDelayMs = useDualWorkerQueue
-          ? (index % workerCount) * PAGE_GENERATION_STAGGER_MS
-          : 0
+        const workerLabel = useParallelWorkers ? 'limit-worker' : 'single-worker'
+        const launchDelayMs =
+          useParallelWorkers && index < workerCount ? index * PAGE_GENERATION_STAGGER_MS : 0
         if (launchDelayMs > 0) {
           log.info('[deepagent] queue stagger delay', {
             sessionId: args.sessionId,

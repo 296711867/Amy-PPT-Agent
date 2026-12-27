@@ -1,8 +1,8 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain, type RpcInvokeEvent } from '@server/rpc-bus'
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import * as cheerio from 'cheerio'
 import type { IpcContext } from '../ipc/context'
 import { resolvePageHtmlPath } from '../generation/generation-utils'
@@ -12,6 +12,10 @@ import {
   recordHistoryOperationStrict
 } from '../history/git-history-service'
 import { replacePageContentFragment } from '../presentation/html/page-writer-core'
+import {
+  repairExplicitFontFloors,
+  validatePageQuality
+} from '../presentation/html/page-quality-validator'
 import type { DesignContract } from '@shared/generation'
 import { resolveGlobalModelTimeouts, resolveModelConfigForTask } from '../config/model-config-utils'
 import { requireSessionSlideSize, type SlideSizePreset } from '@shared/slide-size'
@@ -20,9 +24,10 @@ import type { ModelTimeoutProfile } from '@shared/model-timeout'
 import { JobCoordinator, sessionLockKey, type JobLease } from '../agent-runtime'
 import { scopeModelRuntimeToSession, type ModelRuntimeConfig } from '../agent-runtime/model'
 import {
-  buildLayoutRulesPrompt,
+  compileUnifiedRules,
   LAYOUT_RULES_SETTING_KEY,
-  normalizeLayoutRules
+  sanitizeStyleSkillPrompt,
+  type LayoutRulesProfile
 } from '@shared/layout-rules'
 import { runPageBeautifyAgent } from './page-beautify-agent'
 
@@ -73,6 +78,7 @@ type PageBeautifyContext = {
   projectId: string
   styleId: string
   styleSkillPrompt: string
+  layoutRules: LayoutRulesProfile
   layoutRulesPrompt: string
   styleCase: string
   styleKey: string
@@ -256,12 +262,15 @@ async function resolvePageBeautifyContext(
   if (!fs.existsSync(htmlPath)) throw new Error('一键美化的目标页面文件不存在')
 
   const sessionRecord = session as unknown as Record<string, unknown>
-  const styleSkillPrompt =
+  const slideSize = requireSessionSlideSize(sessionRecord)
+  const compiledRules = compileUnifiedRules(settings[LAYOUT_RULES_SETTING_KEY], slideSize)
+  const rawStyleSkillPrompt =
     styleSnapshot.styleSkill?.trim() ||
     (styleSnapshot.description
       ? `Use ${styleSnapshot.styleKey} style: ${styleSnapshot.description}`
       : `Use ${styleSnapshot.styleKey} style.`)
-  const slideSize = requireSessionSlideSize(sessionRecord)
+  const styleSkillPrompt =
+    sanitizeStyleSkillPrompt(rawStyleSkillPrompt, compiledRules.rules) || rawStyleSkillPrompt
 
   return {
     sessionId: args.sessionId,
@@ -287,10 +296,8 @@ async function resolvePageBeautifyContext(
     projectId: project.id,
     styleId: styleSnapshot.styleId,
     styleSkillPrompt,
-    layoutRulesPrompt: buildLayoutRulesPrompt(
-      normalizeLayoutRules(settings[LAYOUT_RULES_SETTING_KEY]),
-      slideSize
-    ),
+    layoutRules: compiledRules.rules,
+    layoutRulesPrompt: compiledRules.prompt,
     styleCase: styleSnapshot.styleCase || '',
     styleKey: styleSnapshot.styleKey,
     styleName: styleSnapshot.styleName,
@@ -338,7 +345,7 @@ export class PageBeautifyJobService {
   ) {}
 
   async start(
-    _event: Electron.IpcMainInvokeEvent,
+    _event: RpcInvokeEvent,
     payload: unknown
   ): Promise<{ success: boolean; runId?: string; alreadyRunning?: boolean }> {
     const input = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
@@ -760,18 +767,35 @@ export class PageBeautifyJobService {
             content: fragment,
             pageId: job.targetPageId
           })
+          const floorRepaired = repairExplicitFontFloors(candidate.html, job.context.slideSize, {
+            layoutRules: job.context.layoutRules
+          })
+          const checkedHtml = floorRepaired.html
+          const qualityViolations = validatePageQuality(checkedHtml, job.context.slideSize, {
+            layoutRules: job.context.layoutRules,
+            layoutIntent: job.context.target.layoutIntent
+          }).filter((item) => item.severity === 'error')
+          if (qualityViolations.length > 0) {
+            throw new Error(
+              [
+                '美化结果未通过 Amy-PPT 统一质量与陋习清零门禁，请修正后重新提交：',
+                ...qualityViolations.slice(0, 6).map((v) => `- [${v.code}] ${v.detail} -> ${v.fix}`)
+              ].join('\n')
+            )
+          }
+          const finalCandidate = { ...candidate, html: checkedHtml }
           if (
-            candidate.content.trim() !== originalFragment.trim() &&
+            finalCandidate.content.trim() !== originalFragment.trim() &&
             !hasMeaningfulPageBeautifyChange(
               originalFragment,
-              extractPageBeautifyContent(candidate.html)
+              extractPageBeautifyContent(finalCandidate.html)
             )
           ) {
             throw new Error(
               '未检测到有效的布局改版。不要只修改文字、数字、注释、动画或 data 属性；请重构排版并自行审查版式。'
             )
           }
-          persisted = candidate
+          persisted = finalCandidate
           break
         } catch (error) {
           if (job.lease.signal.aborted || attempt === 1) throw error

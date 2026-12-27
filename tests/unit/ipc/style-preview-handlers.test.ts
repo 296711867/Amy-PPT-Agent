@@ -19,8 +19,8 @@ const state = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({ ipcMain: state.ipcMain }))
-vi.mock('electron-log/main.js', () => ({ default: { info: vi.fn() } }))
+vi.mock('@server/rpc-bus', () => ({ rpcBus: state.ipcMain }))
+vi.mock('@server/logger', () => ({ default: { info: vi.fn() } }))
 vi.mock('../../../src/main/styles/catalog', () => ({
   getStylePackageDirectory: state.getStylePackageDirectory,
   saveGeneratedStylePreview: state.saveGeneratedStylePreview

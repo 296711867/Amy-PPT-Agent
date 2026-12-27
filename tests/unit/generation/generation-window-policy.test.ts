@@ -102,20 +102,7 @@ describe('generation window policy', () => {
     ).toBe(false)
   })
 
-  it('restores, shows, and focuses the main window when needed', () => {
-    const window = {
-      isDestroyed: vi.fn(() => false),
-      isMinimized: vi.fn(() => true),
-      isVisible: vi.fn(() => false),
-      restore: vi.fn(),
-      show: vi.fn(),
-      focus: vi.fn()
-    }
-
-    revealGenerationWindow(window as never)
-
-    expect(window.restore).toHaveBeenCalledOnce()
-    expect(window.show).toHaveBeenCalledOnce()
-    expect(window.focus).toHaveBeenCalledOnce()
+  it('treats revealGenerationWindow as a safe no-op in pure Web runtime', () => {
+    expect(() => revealGenerationWindow()).not.toThrow()
   })
 })

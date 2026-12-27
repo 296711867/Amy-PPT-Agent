@@ -1,21 +1,20 @@
-import { app } from 'electron'
-import { is } from '@electron-toolkit/utils'
-import path from 'node:path'
 import { mkdir } from 'node:fs/promises'
+import path from 'node:path'
+import { getResourcesRoot, getUserDataRoot, isDevMode } from '@server/env'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
 import { allowLocalAssetRoot } from '../io/local-asset-roots'
 
 export function resolveBundledStylesSourcePath(): string {
-  return is.dev
-    ? path.join(process.cwd(), 'resources', 'styles')
-    : path.join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'styles')
+  return path.join(getResourcesRoot(), 'styles')
 }
 
 export function resolveInstalledStylesPath(): string {
-  return path.join(app.getPath('userData'), is.dev ? 'styles-dev' : 'styles')
+  return path.join(getUserDataRoot(), isDevMode() ? 'styles-dev' : 'styles')
 }
 
 export async function ensureInstalledStylesPath(installedRootPath: string): Promise<void> {
   await mkdir(path.join(installedRootPath, 'system'), { recursive: true })
   await mkdir(path.join(installedRootPath, 'user'), { recursive: true })
   allowLocalAssetRoot(installedRootPath)
+  registerAllowedWorkspaceRoot(installedRootPath)
 }

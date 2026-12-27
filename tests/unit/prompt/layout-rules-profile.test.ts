@@ -28,19 +28,19 @@ const baseContext: SessionDeckGenerationContext = {
   appLocale: 'en'
 }
 
-describe('layout rules prompt injection', () => {
-  it('injects the profile into deck generation', () => {
+describe('layout rules prompt injection (Unified Rules v4)', () => {
+  it('injects the unified rules profile into deck generation', () => {
     const prompt = buildDeckAgentSystemPrompt('test-style', baseContext)
 
-    expect(prompt).toContain('## User PPT Composition Profile')
+    expect(prompt).toContain('## Amy-PPT Unified Presentation Rules')
+    expect(prompt).toContain('绝对禁止的 PPT 陋习')
     expect(prompt).toContain('dashboard shells')
     expect(prompt).toContain('trend-exhibit, staircase-strips')
-    expect(prompt).toContain('### Web-layout failure check')
     expect(prompt).toContain('## Team layout rule')
-    expect(prompt).toContain('system safety/canvas/export hard rules > explicit current edit request')
+    expect(prompt).toContain('STRICT PRIORITY ORDER')
   })
 
-  it('promotes the title band to a deck-level hard contract', () => {
+  it('promotes the title band and anti-habit rules to deck-level contracts', () => {
     const prompt = buildLayoutRulesPrompt(
       {
         preset: 'consulting',
@@ -51,14 +51,11 @@ describe('layout rules prompt injection', () => {
     )
 
     expect(prompt).toContain('- 标题带基准：')
-    expect(prompt).toContain('对齐统一')
-    expect(prompt).toContain('字号统一为 slide title 档')
-    expect(prompt).toContain('要么整套都有、要么整套都没有')
-    expect(prompt).toContain('不得更换标题位置、对齐或装饰形态')
-    expect(prompt).not.toContain('标题位置和主视觉方向')
+    expect(prompt).toContain('禁止标题上方眉标/标签')
+    expect(prompt).toContain('禁止内容页标题下方副标题/小字')
   })
 
-  it('injects the profile into every edit scope', () => {
+  it('injects the unified profile into every edit scope', () => {
     const contexts: SessionDeckGenerationContext[] = [
       { ...baseContext, mode: 'edit', editScope: 'presentation-container' },
       {
@@ -79,7 +76,7 @@ describe('layout rules prompt injection', () => {
 
     for (const context of contexts) {
       const prompt = buildEditAgentSystemPrompt('test-style', context)
-      expect(prompt).toContain('## User PPT Composition Profile')
+      expect(prompt).toContain('## Amy-PPT Unified Presentation Rules')
       expect(prompt).toContain('## Team layout rule')
     }
   })
@@ -90,6 +87,6 @@ describe('layout rules prompt injection', () => {
       layoutRulesPrompt: ''
     })
 
-    expect(prompt).not.toContain('## User PPT Composition Profile')
+    expect(prompt).not.toContain('## Amy-PPT Unified Presentation Rules')
   })
 })

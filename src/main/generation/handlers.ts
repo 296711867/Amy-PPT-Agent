@@ -1,6 +1,6 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import crypto from 'crypto'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { getSessionRunPageCounts } from '../ipc/runtime/session-run-state'
 import { createEmitAssistantMessage } from './generation-utils'
 import { executeDeckGeneration, resolveDeckContext } from './deck-flow'

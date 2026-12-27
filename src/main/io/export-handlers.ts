@@ -1,10 +1,11 @@
-import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
-import log from 'electron-log/main.js'
+import { getResourcesRoot, getWebExportsRoot } from '@server/env'
+import { registerDownloadToken } from '@server/files/mounts'
+import log from '@server/logger'
+import { rpcBus as ipcMain, type RpcInvokeEvent } from '@server/rpc-bus'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
-import { is } from '@electron-toolkit/utils'
 import { nanoid } from 'nanoid'
 import pLimit from 'p-limit'
 import { zipSync } from 'fflate'
@@ -47,7 +48,10 @@ type PptxExportPayload = {
   secondsPerPage?: unknown
 }
 
-const EXPORT_PAGE_RENDER_CONCURRENCY = Math.max(1, Math.min(2, os.cpus().length || 1))
+const EXPORT_PAGE_RENDER_CONCURRENCY = Math.max(
+  2,
+  Math.min(4, Math.floor((os.cpus().length || 4) / 2))
+)
 
 const clampExportProgress = (progress: number): number =>
   Math.max(0, Math.min(100, Math.round(progress)))
@@ -64,7 +68,7 @@ const scaleExportProgress = (
 }
 
 const createExportProgressSender =
-  (event: IpcMainInvokeEvent, sessionId: string, kind: ExportKind) =>
+  (event: RpcInvokeEvent, sessionId: string, kind: ExportKind) =>
   (payload: {
     stage: ExportProgressStage
     progress: number
@@ -308,7 +312,6 @@ const writeMacAppZip = (
 
 export function registerExportHandlers(ctx: IpcContext): void {
   const {
-    mainWindow,
     db,
     resolveSessionPageFiles,
     renderPageToPdfBuffer,
@@ -321,6 +324,165 @@ export function registerExportHandlers(ctx: IpcContext): void {
     const projectDir = await ctx.resolveSessionProjectDir(sessionId)
     await ensureSessionRuntimeCompatible(ctx, projectDir)
     return resolveSessionPageFiles(sessionId)
+  }
+
+  type ExportPageFile = Awaited<ReturnType<typeof resolveExportSessionPageFiles>>['pages'][number]
+
+  const resolveExportBaseName = (session: Record<string, unknown>, sessionId: string): string => {
+    const sessionTitle =
+      typeof session.title === 'string' && session.title.trim().length > 0
+        ? session.title.trim()
+        : `amy-ppt-${sessionId}`
+    return sanitizeExportBaseName(sessionTitle, `amy-ppt-${sessionId}`)
+  }
+
+  const renderPagesToPngBatched = async (args: {
+    sessionId: string
+    kind: 'pdf' | 'longImage' | 'png'
+    pages: ExportPageFile[]
+    slideSize: ReturnType<typeof requireSessionSlideSize>
+    sendProgress: ReturnType<typeof createExportProgressSender>
+    progressStart: number
+    progressEnd: number
+    onRendered: (
+      page: ExportPageFile,
+      rendered: { pngBuffer: Buffer; warning?: string }
+    ) => Promise<void> | void
+  }): Promise<string[]> => {
+    const warnings: string[] = []
+    let renderedCount = 0
+    for (let start = 0; start < args.pages.length; start += EXPORT_PAGE_RENDER_CONCURRENCY) {
+      const pageBatch = args.pages.slice(start, start + EXPORT_PAGE_RENDER_CONCURRENCY)
+      const renderedBatch = await mapPageBatch(pageBatch, async (page) => {
+        log.info(`[export:${args.kind}] render page`, {
+          sessionId: args.sessionId,
+          pageId: page.pageId,
+          htmlPath: page.htmlPath
+        })
+        const rendered = await renderPageToPdfBuffer({
+          page,
+          timeoutMs: EXPORT_PAGE_READY_TIMEOUT_MS,
+          slideSize: args.slideSize
+        })
+        return { page, rendered }
+      })
+      for (const { page, rendered } of renderedBatch) {
+        if (rendered.warning) warnings.push(rendered.warning)
+        await args.onRendered(page, rendered)
+        renderedCount += 1
+        args.sendProgress({
+          stage: 'rendering',
+          progress: scaleExportProgress(
+            renderedCount,
+            args.pages.length,
+            args.progressStart,
+            args.progressEnd
+          ),
+          current: renderedCount,
+          total: args.pages.length
+        })
+      }
+    }
+    return warnings
+  }
+
+  const runRenderedWebExport = async (args: {
+    event: RpcInvokeEvent
+    payload: unknown
+    kind: 'pdf' | 'longImage' | 'png'
+    fileNameForBase: (sanitizedBaseName: string) => string
+    progressEnd: number
+    buildOutput: (params: {
+      sessionId: string
+      pages: Awaited<ReturnType<typeof resolveExportSessionPageFiles>>['pages']
+      slideSize: ReturnType<typeof requireSessionSlideSize>
+      sendProgress: ReturnType<typeof createExportProgressSender>
+      renderBatched: (
+        onRendered: (
+          page: Awaited<ReturnType<typeof resolveExportSessionPageFiles>>['pages'][number],
+          rendered: { pngBuffer: Buffer; warning?: string }
+        ) => Promise<void> | void
+      ) => Promise<string[]>
+    }) => Promise<{ bytes: Uint8Array | Buffer; warnings: string[] }>
+  }) => {
+    const sessionId = parseSessionId(args.payload)
+    if (!sessionId) {
+      throw new Error('sessionId 不能为空')
+    }
+
+    const { session, pages } = await resolveExportSessionPageFiles(sessionId)
+    const slideSize = requireSessionSlideSize(session)
+    const downloadFileName = args.fileNameForBase(resolveExportBaseName(session, sessionId))
+    const outputFilePath = path.join(getWebExportsRoot(), `${Date.now()}-${downloadFileName}`)
+    const sendProgress = createExportProgressSender(args.event, sessionId, args.kind)
+    let outputTransaction: ExportOutputTransaction | null = null
+
+    try {
+      outputTransaction = await createExportOutputTransaction(outputFilePath)
+      sendProgress({
+        stage: 'preparing',
+        progress: 3,
+        current: 0,
+        total: pages.length
+      })
+
+      const { bytes, warnings } = await args.buildOutput({
+        sessionId,
+        pages,
+        slideSize,
+        sendProgress,
+        renderBatched: (onRendered) =>
+          renderPagesToPngBatched({
+            sessionId,
+            kind: args.kind,
+            pages,
+            slideSize,
+            sendProgress,
+            progressStart: 8,
+            progressEnd: args.progressEnd,
+            onRendered
+          })
+      })
+
+      sendProgress({
+        stage: 'writing',
+        progress: 94,
+        current: pages.length,
+        total: pages.length
+      })
+      await fs.promises.writeFile(outputTransaction.tempPath, bytes)
+      await outputTransaction.commit()
+      const project = await db.getProject(sessionId)
+      if (project?.id) {
+        await db.updateProjectStatus(project.id, 'exported')
+      }
+
+      log.info(`[export:${args.kind}] completed`, {
+        sessionId,
+        pageCount: pages.length,
+        filePath: outputFilePath,
+        warningCount: warnings.length
+      })
+      const dl = registerDownloadToken(outputFilePath, downloadFileName)
+      return {
+        success: true,
+        cancelled: false,
+        path: outputFilePath,
+        downloadUrl: dl.downloadUrl,
+        fileName: dl.fileName,
+        pageCount: pages.length,
+        warnings
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      log.error(`[export:${args.kind}] failed`, {
+        sessionId,
+        message
+      })
+      throw error
+    } finally {
+      await outputTransaction?.cleanup()
+    }
   }
 
   ipcMain.handle('export:capabilities', async (): Promise<ExportCapabilities> => {
@@ -345,73 +507,26 @@ export function registerExportHandlers(ctx: IpcContext): void {
     }
   })
 
-  ipcMain.handle('export:pdf', async (event, payload: unknown) => {
-    const sessionId = parseSessionId(payload)
-    if (!sessionId) {
-      throw new Error('sessionId 不能为空')
-    }
+  ipcMain.handle('export:pdf', async (event, payload: unknown) =>
+    runRenderedWebExport({
+      event,
+      payload,
+      kind: 'pdf',
+      fileNameForBase: (base) => `${base}.pdf`,
+      progressEnd: 88,
+      buildOutput: async ({ slideSize, renderBatched }) => {
+        const mergedPdf = await PDFDocument.create()
+        const longEdgePoints = 16 * 72
+        const pdfPageWidth =
+          slideSize.width >= slideSize.height
+            ? longEdgePoints
+            : longEdgePoints * (slideSize.width / slideSize.height)
+        const pdfPageHeight =
+          slideSize.height >= slideSize.width
+            ? longEdgePoints
+            : longEdgePoints * (slideSize.height / slideSize.width)
 
-    const { session, pages, projectDir } = await resolveExportSessionPageFiles(sessionId)
-    const slideSize = requireSessionSlideSize(session)
-    const sessionTitle =
-      typeof session.title === 'string' && session.title.trim().length > 0
-        ? session.title.trim()
-        : `amy-ppt-${sessionId}`
-    const sanitizedBaseName = sanitizeExportBaseName(sessionTitle, `amy-ppt-${sessionId}`)
-
-    const ownerWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-    const saveResult = await dialog.showSaveDialog(ownerWindow, {
-      title: '导出 PDF',
-      defaultPath: path.join(path.dirname(projectDir), `${sanitizedBaseName}.pdf`),
-      filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      properties: ['createDirectory', 'showOverwriteConfirmation']
-    })
-
-    if (saveResult.canceled || !saveResult.filePath) {
-      return { success: false, cancelled: true }
-    }
-
-    const sendProgress = createExportProgressSender(event, sessionId, 'pdf')
-    const warnings: string[] = []
-    let outputTransaction: ExportOutputTransaction | null = null
-    try {
-      outputTransaction = await createExportOutputTransaction(saveResult.filePath)
-      let renderedCount = 0
-      sendProgress({
-        stage: 'preparing',
-        progress: 3,
-        current: 0,
-        total: pages.length
-      })
-      const mergedPdf = await PDFDocument.create()
-      const longEdgePoints = 16 * 72
-      const pdfPageWidth =
-        slideSize.width >= slideSize.height
-          ? longEdgePoints
-          : longEdgePoints * (slideSize.width / slideSize.height)
-      const pdfPageHeight =
-        slideSize.height >= slideSize.width
-          ? longEdgePoints
-          : longEdgePoints * (slideSize.height / slideSize.width)
-
-      for (let start = 0; start < pages.length; start += EXPORT_PAGE_RENDER_CONCURRENCY) {
-        const pageBatch = pages.slice(start, start + EXPORT_PAGE_RENDER_CONCURRENCY)
-        const renderedPages = await mapPageBatch(pageBatch, async (page) => {
-          log.info('[export:pdf] render page', {
-            sessionId,
-            pageId: page.pageId,
-            htmlPath: page.htmlPath
-          })
-          return renderPageToPdfBuffer({
-            page,
-            timeoutMs: EXPORT_PAGE_READY_TIMEOUT_MS,
-            slideSize
-          })
-        })
-
-        for (const rendered of renderedPages) {
-          if (rendered.warning) warnings.push(rendered.warning)
+        const warnings = await renderBatched(async (_page, rendered) => {
           const embeddedImage = await mergedPdf.embedPng(rendered.pngBuffer)
           const pageDoc = mergedPdf.addPage([pdfPageWidth, pdfPageHeight])
           pageDoc.drawImage(embeddedImage, {
@@ -420,274 +535,59 @@ export function registerExportHandlers(ctx: IpcContext): void {
             width: pdfPageWidth,
             height: pdfPageHeight
           })
-          renderedCount += 1
-          sendProgress({
-            stage: 'rendering',
-            progress: scaleExportProgress(renderedCount, pages.length, 8, 88),
-            current: renderedCount,
-            total: pages.length
-          })
-        }
-      }
-
-      sendProgress({
-        stage: 'writing',
-        progress: 94,
-        current: pages.length,
-        total: pages.length
-      })
-      const outputBytes = await mergedPdf.save()
-      await fs.promises.writeFile(outputTransaction.tempPath, outputBytes)
-      await outputTransaction.commit()
-      const project = await db.getProject(sessionId)
-      if (project?.id) {
-        await db.updateProjectStatus(project.id, 'exported')
-      }
-
-      log.info('[export:pdf] completed', {
-        sessionId,
-        pageCount: pages.length,
-        filePath: saveResult.filePath,
-        warningCount: warnings.length
-      })
-      shell.showItemInFolder(saveResult.filePath)
-      return {
-        success: true,
-        cancelled: false,
-        path: saveResult.filePath,
-        pageCount: pages.length,
-        warnings
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      log.error('[export:pdf] failed', {
-        sessionId,
-        message
-      })
-      throw error
-    } finally {
-      await outputTransaction?.cleanup()
-    }
-  })
-
-  ipcMain.handle('export:longImage', async (event, payload: unknown) => {
-    const sessionId = parseSessionId(payload)
-    if (!sessionId) {
-      throw new Error('sessionId 不能为空')
-    }
-
-    const { session, pages, projectDir } = await resolveExportSessionPageFiles(sessionId)
-    const slideSize = requireSessionSlideSize(session)
-    const sessionTitle =
-      typeof session.title === 'string' && session.title.trim().length > 0
-        ? session.title.trim()
-        : `amy-ppt-${sessionId}`
-    const sanitizedBaseName = sanitizeExportBaseName(sessionTitle, `amy-ppt-${sessionId}`)
-
-    const ownerWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-    const saveResult = await dialog.showSaveDialog(ownerWindow, {
-      title: '导出长图',
-      defaultPath: path.join(path.dirname(projectDir), `${sanitizedBaseName}-long.png`),
-      filters: [{ name: 'PNG', extensions: ['png'] }],
-      properties: ['createDirectory', 'showOverwriteConfirmation']
-    })
-
-    if (saveResult.canceled || !saveResult.filePath) {
-      return { success: false, cancelled: true }
-    }
-
-    const sendProgress = createExportProgressSender(event, sessionId, 'longImage')
-    const warnings: string[] = []
-    let outputTransaction: ExportOutputTransaction | null = null
-    try {
-      outputTransaction = await createExportOutputTransaction(saveResult.filePath)
-      sendProgress({
-        stage: 'preparing',
-        progress: 3,
-        current: 0,
-        total: pages.length
-      })
-
-      const pagePngBuffers: Buffer[] = []
-      let renderedCount = 0
-      for (let start = 0; start < pages.length; start += EXPORT_PAGE_RENDER_CONCURRENCY) {
-        const pageBatch = pages.slice(start, start + EXPORT_PAGE_RENDER_CONCURRENCY)
-        const renderedPages = await mapPageBatch(pageBatch, async (page) => {
-          log.info('[export:longImage] render page', {
-            sessionId,
-            pageId: page.pageId,
-            htmlPath: page.htmlPath
-          })
-          return renderPageToPdfBuffer({
-            page,
-            timeoutMs: EXPORT_PAGE_READY_TIMEOUT_MS,
-            slideSize
-          })
         })
+        return { bytes: await mergedPdf.save(), warnings }
+      }
+    })
+  )
 
-        for (const rendered of renderedPages) {
-          if (rendered.warning) warnings.push(rendered.warning)
+  ipcMain.handle('export:longImage', async (event, payload: unknown) =>
+    runRenderedWebExport({
+      event,
+      payload,
+      kind: 'longImage',
+      fileNameForBase: (base) => `${base}-long.png`,
+      progressEnd: 80,
+      buildOutput: async ({ pages, sendProgress, renderBatched }) => {
+        const pagePngBuffers: Buffer[] = []
+        const warnings = await renderBatched((_page, rendered) => {
           pagePngBuffers.push(rendered.pngBuffer)
-          renderedCount += 1
-          sendProgress({
-            stage: 'rendering',
-            progress: scaleExportProgress(renderedCount, pages.length, 8, 80),
-            current: renderedCount,
-            total: pages.length
-          })
-        }
-      }
-
-      sendProgress({
-        stage: 'packaging',
-        progress: 88,
-        current: pages.length,
-        total: pages.length
-      })
-      const mergedPng = stitchPngBuffersVertical(pagePngBuffers)
-
-      sendProgress({
-        stage: 'writing',
-        progress: 94,
-        current: pages.length,
-        total: pages.length
-      })
-      await fs.promises.writeFile(outputTransaction.tempPath, mergedPng)
-      await outputTransaction.commit()
-      const project = await db.getProject(sessionId)
-      if (project?.id) {
-        await db.updateProjectStatus(project.id, 'exported')
-      }
-
-      log.info('[export:longImage] completed', {
-        sessionId,
-        pageCount: pages.length,
-        filePath: saveResult.filePath,
-        warningCount: warnings.length
-      })
-      shell.showItemInFolder(saveResult.filePath)
-      return {
-        success: true,
-        cancelled: false,
-        path: saveResult.filePath,
-        pageCount: pages.length,
-        warnings
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      log.error('[export:longImage] failed', {
-        sessionId,
-        message
-      })
-      throw error
-    } finally {
-      await outputTransaction?.cleanup()
-    }
-  })
-
-  ipcMain.handle('export:png', async (event, payload: unknown) => {
-    const sessionId = parseSessionId(payload)
-    if (!sessionId) {
-      throw new Error('sessionId 不能为空')
-    }
-
-    const { session, pages, projectDir } = await resolveExportSessionPageFiles(sessionId)
-    const slideSize = requireSessionSlideSize(session)
-
-    const ownerWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-    const directoryResult = await dialog.showOpenDialog(ownerWindow, {
-      title: '选择 PNG 导出目录',
-      defaultPath: path.dirname(projectDir),
-      buttonLabel: '导出到此目录',
-      properties: ['openDirectory', 'createDirectory']
-    })
-
-    if (directoryResult.canceled || directoryResult.filePaths.length === 0) {
-      return { success: false, cancelled: true }
-    }
-
-    const outputParentDir = directoryResult.filePaths[0]
-    const outputDir = path.join(outputParentDir, `amy-ppt-export-image_${nanoid(8)}`)
-    const sendProgress = createExportProgressSender(event, sessionId, 'png')
-    const warnings: string[] = []
-    let outputTransaction: ExportOutputTransaction | null = null
-
-    try {
-      outputTransaction = await createExportOutputTransaction(outputDir)
-      let renderedCount = 0
-      sendProgress({
-        stage: 'preparing',
-        progress: 3,
-        current: 0,
-        total: pages.length
-      })
-      await fs.promises.mkdir(outputTransaction.tempPath, { recursive: true })
-      const stagingOutputPath = outputTransaction.tempPath
-      for (let start = 0; start < pages.length; start += EXPORT_PAGE_RENDER_CONCURRENCY) {
-        const pageBatch = pages.slice(start, start + EXPORT_PAGE_RENDER_CONCURRENCY)
-        const batchWarnings = await mapPageBatch(pageBatch, async (page) => {
-          log.info('[export:png] render page', {
-            sessionId,
-            pageId: page.pageId,
-            htmlPath: page.htmlPath
-          })
-          const rendered = await renderPageToPdfBuffer({
-            page,
-            timeoutMs: EXPORT_PAGE_READY_TIMEOUT_MS,
-            slideSize
-          })
-          await fs.promises.writeFile(
-            path.join(stagingOutputPath, buildPngFileName(page.pageNumber, page.title)),
-            rendered.pngBuffer
-          )
-          return rendered.warning
         })
-        warnings.push(...batchWarnings.filter(isString))
-        renderedCount += pageBatch.length
         sendProgress({
-          stage: 'rendering',
-          progress: scaleExportProgress(renderedCount, pages.length, 8, 92),
-          current: renderedCount,
+          stage: 'packaging',
+          progress: 88,
+          current: pages.length,
           total: pages.length
         })
+        return { bytes: stitchPngBuffersVertical(pagePngBuffers), warnings }
       }
+    })
+  )
 
-      await outputTransaction.commit()
-
-      const project = await db.getProject(sessionId)
-      if (project?.id) {
-        await db.updateProjectStatus(project.id, 'exported')
+  ipcMain.handle('export:png', async (event, payload: unknown) =>
+    runRenderedWebExport({
+      event,
+      payload,
+      kind: 'png',
+      fileNameForBase: (base) => `${base}-images.zip`,
+      progressEnd: 86,
+      buildOutput: async ({ pages, sendProgress, renderBatched }) => {
+        const pngZipFiles: Record<string, Uint8Array> = {}
+        const warnings = await renderBatched((page, rendered) => {
+          pngZipFiles[buildPngFileName(page.pageNumber, page.title)] = new Uint8Array(
+            rendered.pngBuffer
+          )
+        })
+        sendProgress({
+          stage: 'packaging',
+          progress: 92,
+          current: pages.length,
+          total: pages.length
+        })
+        return { bytes: Buffer.from(zipSync(pngZipFiles)), warnings }
       }
-
-      log.info('[export:png] completed', {
-        sessionId,
-        pageCount: pages.length,
-        directoryPath: outputDir,
-        warningCount: warnings.length
-      })
-      shell.openPath(outputDir).catch(() => {
-        shell.showItemInFolder(outputDir)
-      })
-      return {
-        success: true,
-        cancelled: false,
-        path: outputDir,
-        pageCount: pages.length,
-        warnings
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      log.error('[export:png] failed', {
-        sessionId,
-        message
-      })
-      throw error
-    } finally {
-      await outputTransaction?.cleanup()
-    }
-  })
+    })
+  )
 
   ipcMain.handle('export:pptx', async (event, payload: unknown) => {
     const sessionId = parseSessionId(payload)
@@ -723,25 +623,15 @@ export function registerExportHandlers(ctx: IpcContext): void {
       `amy-ppt-${sessionId}`
     )
 
-    const ownerWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-    const saveResult = await dialog.showSaveDialog(ownerWindow, {
-      title: '导出 PPTX',
-      defaultPath: path.join(path.dirname(projectDir), `${sanitizedBaseName}.pptx`),
-      filters: [{ name: 'PowerPoint', extensions: ['pptx'] }],
-      properties: ['createDirectory', 'showOverwriteConfirmation']
-    })
-
-    if (saveResult.canceled || !saveResult.filePath) {
-      return { success: false, cancelled: true }
-    }
+    const downloadFileName = `${sanitizedBaseName}.pptx`
+    const outputFilePath = path.join(getWebExportsRoot(), `${Date.now()}-${downloadFileName}`)
 
     const sendProgress = createExportProgressSender(event, sessionId, 'pptx')
     const warnings: string[] = []
     let outputTransaction: ExportOutputTransaction | null = null
 
     try {
-      outputTransaction = await createExportOutputTransaction(saveResult.filePath)
+      outputTransaction = await createExportOutputTransaction(outputFilePath)
       let extractedCount = 0
       sendProgress({
         stage: 'preparing',
@@ -868,18 +758,20 @@ export function registerExportHandlers(ctx: IpcContext): void {
       log.info('[export:pptx] completed', {
         sessionId,
         pageCount: slides.length,
-        filePath: saveResult.filePath,
+        filePath: outputFilePath,
         warningCount: warnings.length,
         imageOnly,
         sessionPageId: requestedPageId || undefined,
         fontEmbedMode,
         embeddedFontCount: embeddedFonts.length
       })
-      shell.showItemInFolder(saveResult.filePath)
+      const dl = registerDownloadToken(outputFilePath, downloadFileName)
       return {
         success: true,
         cancelled: false,
-        path: saveResult.filePath,
+        path: outputFilePath,
+        downloadUrl: dl.downloadUrl,
+        fileName: dl.fileName,
         pageCount: slides.length,
         warnings
       }
@@ -936,23 +828,13 @@ export function registerExportHandlers(ctx: IpcContext): void {
       `amy-ppt-${sessionId}`
     )
 
-    const ownerWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-    const saveResult = await dialog.showSaveDialog(ownerWindow, {
-      title: '导出视频',
-      defaultPath: path.join(path.dirname(projectDir), `${sanitizedBaseName}.mp4`),
-      filters: [{ name: 'MP4 Video', extensions: ['mp4'] }],
-      properties: ['createDirectory', 'showOverwriteConfirmation']
-    })
-
-    if (saveResult.canceled || !saveResult.filePath) {
-      return { success: false, cancelled: true }
-    }
+    const downloadFileName = `${sanitizedBaseName}.mp4`
+    const outputFilePath = path.join(getWebExportsRoot(), `${Date.now()}-${downloadFileName}`)
 
     const sendProgress = createExportProgressSender(event, sessionId, 'video')
     let outputTransaction: ExportOutputTransaction | null = null
     try {
-      outputTransaction = await createExportOutputTransaction(saveResult.filePath)
+      outputTransaction = await createExportOutputTransaction(outputFilePath)
       sendProgress({
         stage: 'preparing',
         progress: 3,
@@ -962,7 +844,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
       log.info('[export:video] starting', {
         sessionId,
         pageCount: pages.length,
-        filePath: saveResult.filePath,
+        filePath: outputFilePath,
         fps,
         secondsPerPage,
         slideWidth: slideSize.width,
@@ -1006,14 +888,16 @@ export function registerExportHandlers(ctx: IpcContext): void {
         pageCount: exported.pageCount,
         frameCount: exported.frameCount,
         durationMs: exported.durationMs,
-        filePath: saveResult.filePath,
+        filePath: outputFilePath,
         warningCount: exported.warnings.length
       })
-      shell.showItemInFolder(saveResult.filePath)
+      const dl = registerDownloadToken(outputFilePath, downloadFileName)
       return {
         success: true,
         cancelled: false,
-        path: saveResult.filePath,
+        path: outputFilePath,
+        downloadUrl: dl.downloadUrl,
+        fileName: dl.fileName,
         pageCount: exported.pageCount,
         durationMs: exported.durationMs,
         frameCount: exported.frameCount,
@@ -1054,37 +938,26 @@ export function registerExportHandlers(ctx: IpcContext): void {
       outlines
     })
 
-    const ownerWindow =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
-    const saveResult = await dialog.showSaveDialog(ownerWindow, {
-      title: '导出大纲',
-      defaultPath: path.join(path.dirname(projectDir), `${baseName}.md`),
-      filters: [
-        { name: 'Markdown', extensions: ['md'] },
-        { name: 'Text', extensions: ['txt'] }
-      ],
-      properties: ['createDirectory', 'showOverwriteConfirmation']
-    })
-
-    if (saveResult.canceled || !saveResult.filePath) {
-      return { success: false, cancelled: true }
-    }
+    const downloadFileName = `${baseName}.md`
+    const outputFilePath = path.join(getWebExportsRoot(), `${Date.now()}-${downloadFileName}`)
 
     let outputTransaction: ExportOutputTransaction | null = null
     try {
-      outputTransaction = await createExportOutputTransaction(saveResult.filePath)
+      outputTransaction = await createExportOutputTransaction(outputFilePath)
       await fs.promises.writeFile(outputTransaction.tempPath, content, 'utf-8')
       await outputTransaction.commit()
       log.info('[export:outlinesMarkdown] completed', {
         sessionId,
-        filePath: saveResult.filePath,
+        filePath: outputFilePath,
         byteLength: Buffer.byteLength(content, 'utf-8')
       })
-      shell.showItemInFolder(saveResult.filePath)
+      const dl = registerDownloadToken(outputFilePath, downloadFileName)
       return {
         success: true,
         cancelled: false,
-        path: saveResult.filePath,
+        path: outputFilePath,
+        downloadUrl: dl.downloadUrl,
+        fileName: dl.fileName,
         warnings: []
       }
     } catch (error) {
@@ -1109,9 +982,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
       const { session, projectDir } = await resolveExportSessionPageFiles(sessionId)
 
       // Find pre-compiled viewer binary in resources
-      const resourcesDir = is.dev
-        ? path.join(process.cwd(), 'resources')
-        : path.join(process.resourcesPath, 'app.asar.unpacked', 'resources')
+      const resourcesDir = getResourcesRoot()
 
       const targets = [
         {
@@ -1141,26 +1012,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
         typeof session.title === 'string' && session.title.trim() ? session.title.trim() : 'slides'
       const sessionName = sanitizeExportBaseName(rawTitle, 'slides')
 
-      // Let user choose save directory
-      const ownerWindow =
-        BrowserWindow.fromWebContents(event.sender) ??
-        BrowserWindow.getFocusedWindow() ??
-        mainWindow
-      const saveResult = await dialog.showOpenDialog(ownerWindow, {
-        title: '选择打包导出目录',
-        defaultPath: path.dirname(projectDir),
-        properties: ['openDirectory', 'createDirectory'],
-        buttonLabel: '导出到此目录'
-      })
-      if (saveResult.canceled || !saveResult.filePaths[0]) {
-        return { success: false, cancelled: true }
-      }
-
-      const outputParentDir = saveResult.filePaths[0]
-      if (await isSameOrChildPath(outputParentDir, projectDir)) {
-        throw new Error('打包导出目录不能选择当前会话目录或其子目录，请选择会话目录外的位置。')
-      }
-
+      const outputParentDir = getWebExportsRoot()
       const sendProgress = createExportProgressSender(event, sessionId, 'slidePack')
       // Create output folder
       const outputFolder = path.join(outputParentDir, `amy-ppt-${nanoid(8)}`)
@@ -1274,13 +1126,20 @@ export function registerExportHandlers(ctx: IpcContext): void {
 
       await outputTransaction.commit()
 
-      await shell.openPath(outputFolder)
+      const packZipFiles: Record<string, Uint8Array> = {}
+      collectDirectoryZipFiles(outputFolder, `${sessionName}-slide-pack`, packZipFiles)
+      const packDownloadName = `${sessionName}-slide-pack.zip`
+      const packZipPath = path.join(getWebExportsRoot(), `${Date.now()}-${packDownloadName}`)
+      await fs.promises.writeFile(packZipPath, Buffer.from(zipSync(packZipFiles)))
+      const dl = registerDownloadToken(packZipPath, packDownloadName)
 
       log.info('[export:slidePack] completed', { sessionId, outputFolder, files: generatedFiles })
 
       return {
         success: true,
-        path: path.join(outputFolder, generatedFiles[0]),
+        path: packZipPath,
+        downloadUrl: dl.downloadUrl,
+        fileName: dl.fileName,
         cancelled: false,
         pageCount: generatedFiles.length,
         warnings: []
@@ -1307,29 +1166,14 @@ export function registerExportHandlers(ctx: IpcContext): void {
           : `amy-ppt-${sessionId}`
       const sessionName = sanitizeExportBaseName(rawTitle, `amy-ppt-${sessionId}`)
 
-      const ownerWindow =
-        BrowserWindow.fromWebContents(event.sender) ??
-        BrowserWindow.getFocusedWindow() ??
-        mainWindow
-      const saveResult = await dialog.showSaveDialog(ownerWindow, {
-        title: '导出 ZIP 会话文件包',
-        defaultPath: path.join(path.dirname(projectDir), `${sessionName}-session.zip`),
-        filters: [{ name: 'ZIP', extensions: ['zip'] }],
-        properties: ['createDirectory', 'showOverwriteConfirmation']
-      })
-      if (saveResult.canceled || !saveResult.filePath) {
-        return { success: false, cancelled: true }
-      }
-
-      if (await isSameOrChildPath(saveResult.filePath, projectDir)) {
-        throw new Error('ZIP 会话文件包不能导出到当前会话目录或其子目录，请选择会话目录外的位置。')
-      }
+      const downloadFileName = `${sessionName}-session.zip`
+      const outputFilePath = path.join(getWebExportsRoot(), `${Date.now()}-${downloadFileName}`)
 
       const sendProgress = createExportProgressSender(event, sessionId, 'sessionZip')
       log.info('[export:sessionZip] starting', {
         sessionId,
         projectDir,
-        filePath: saveResult.filePath
+        filePath: outputFilePath
       })
       sendProgress({
         stage: 'preparing',
@@ -1348,22 +1192,24 @@ export function registerExportHandlers(ctx: IpcContext): void {
         stage: 'writing',
         progress: 94
       })
-      outputTransaction = await createExportOutputTransaction(saveResult.filePath)
+      outputTransaction = await createExportOutputTransaction(outputFilePath)
       await fs.promises.writeFile(outputTransaction.tempPath, Buffer.from(zipData))
       await outputTransaction.commit()
 
       log.info('[export:sessionZip] completed', {
         sessionId,
-        filePath: saveResult.filePath,
+        filePath: outputFilePath,
         fileCount: Object.keys(zipFiles).length,
         zipSize: zipData.byteLength
       })
-      shell.showItemInFolder(saveResult.filePath)
+      const dl = registerDownloadToken(outputFilePath, downloadFileName)
 
       return {
         success: true,
         cancelled: false,
-        path: saveResult.filePath,
+        path: outputFilePath,
+        downloadUrl: dl.downloadUrl,
+        fileName: dl.fileName,
         pageCount: Object.keys(zipFiles).length,
         warnings: []
       }

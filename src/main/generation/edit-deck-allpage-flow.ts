@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { nanoid } from 'nanoid'
 import { progressText } from '@shared/progress'
 import { normalizeLayoutIntent } from '@shared/layout-intent'
@@ -255,6 +255,7 @@ export async function executeDeckAllPageEditGeneration(
     temperature: PAGE_EDIT_DEFAULT_TEMPERATURE,
     styleId: context.styleId,
     styleSkillPrompt: context.styleSkill.prompt,
+    layoutRules: context.layoutRules,
     layoutRulesPrompt: context.layoutRulesPrompt,
     styleKey: context.styleKey,
     styleName: context.styleName,

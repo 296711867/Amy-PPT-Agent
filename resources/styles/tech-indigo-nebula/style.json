@@ -1,0 +1,20 @@
+{
+  "style": "tech-indigo-nebula",
+  "name": {
+    "zh": "半透微光 · 数据汇报 · 墨紫靛蓝",
+    "en": "Indigo Nebula Glass"
+  },
+  "description": "深墨紫靛蓝星环微光画布，暗调透明玻璃堆叠柱图与细线表格浑然一体",
+  "category": "科技/数字化",
+  "aliases": [
+    "推荐",
+    "科技/数字化",
+    "半透微光",
+    "墨紫靛蓝",
+    "数据汇报",
+    "暗色玻璃"
+  ],
+  "styleCase": "科技/数字化、数据汇报、AI 产品、年度技术复盘",
+  "version": "2.0.0",
+  "source": "builtin"
+}

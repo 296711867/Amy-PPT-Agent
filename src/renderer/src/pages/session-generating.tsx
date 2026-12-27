@@ -268,17 +268,27 @@ const mergePreviewPage = (
   pages: GenerationPreviewPage[],
   incoming: GenerationPreviewPage,
   totalPages: number,
-  lang: Lang
+  lang: Lang,
+  options?: { replay?: boolean }
 ): GenerationPreviewPage[] => {
   const placeholders = buildPagePlaceholders(totalPages, lang, pages)
   const index = placeholders.findIndex((page) => page.pageNumber === incoming.pageNumber)
   const previousPage = index >= 0 ? placeholders[index] : undefined
+  const unchangedReplay =
+    Boolean(options?.replay) &&
+    previousPage?.status === 'completed' &&
+    previousPage.htmlPath === incoming.htmlPath &&
+    previousPage.sourceUrl === incoming.sourceUrl
   const nextPage = {
     ...incoming,
     id: incoming.id || incoming.pageId || `page-${incoming.pageNumber}`,
     pageId: incoming.pageId || `page-${incoming.pageNumber}`,
     status: incoming.status,
-    previewVersion: (previousPage?.previewVersion || 0) + 1
+    error: incoming.status === 'completed' ? null : incoming.error,
+    retrying: false,
+    previewVersion: unchangedReplay
+      ? previousPage?.previewVersion || 1
+      : (previousPage?.previewVersion || 0) + 1
   }
   if (index >= 0) {
     placeholders[index] = {
@@ -308,6 +318,8 @@ const buildPreviewPagesFromGeneratedPages = (
       htmlPath: page.htmlPath,
       pageId: page.pageId || `page-${page.pageNumber}`,
       sourceUrl: page.sourceUrl,
+      error: page.error || null,
+      retrying: false,
       status:
         page.status === 'failed'
           ? 'failed'
@@ -331,6 +343,8 @@ const updatePreviewPageStatus = (
     pageId?: string
     htmlPath?: string
     sourceUrl?: string
+    error?: string | null
+    retrying?: boolean
     status: GenerationPreviewPage['status']
   },
   totalPages: number,
@@ -341,7 +355,7 @@ const updatePreviewPageStatus = (
     .map((page) => {
       if (page.pageNumber !== incoming.pageNumber) return page
       const nextStatus =
-        page.status === 'completed' && incoming.status === 'generating'
+        page.status === 'completed' && incoming.status === 'generating' && !incoming.retrying
           ? page.status
           : incoming.status
       return {
@@ -351,6 +365,13 @@ const updatePreviewPageStatus = (
         htmlPath: incoming.htmlPath || page.htmlPath,
         sourceUrl: incoming.sourceUrl || page.sourceUrl,
         title: incoming.title || page.title,
+        error:
+          nextStatus === 'failed'
+            ? (incoming.error ?? page.error ?? null)
+            : nextStatus === 'completed' || nextStatus === 'generating'
+              ? null
+              : page.error,
+        retrying: incoming.retrying ?? (nextStatus === 'generating' ? page.retrying : false),
         status: nextStatus
       }
     })
@@ -397,6 +418,8 @@ export function SessionGeneratingPage({
   const [slideSize, setSlideSize] = useState<SlideSizePreset | null>(null)
   const [presentationTitle, setPresentationTitle] = useState<string>('')
   const [cancelPending, setCancelPending] = useState(false)
+  const [retryingPageId, setRetryingPageId] = useState<string | null>(null)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const generatingPath =
     generationKind === 'template' && id
       ? `/sessions/${id}/template-generating`
@@ -623,7 +646,8 @@ export function SessionGeneratingPage({
               status: 'completed'
             },
             Math.max(prev.length, event.payload.totalPages || event.payload.pageNumber),
-            lang
+            lang,
+            options
           )
         )
         appendEvent(
@@ -653,6 +677,7 @@ export function SessionGeneratingPage({
               title: event.payload.title,
               htmlPath: event.payload.htmlPath,
               pageId: event.payload.pageId || `page-${event.payload.pageNumber}`,
+              error: event.type === 'page_failed' ? event.payload.error || null : null,
               status:
                 event.type === 'page_planned'
                   ? 'pending'
@@ -678,6 +703,42 @@ export function SessionGeneratingPage({
 
       if (event.type === 'run_completed') {
         if (!active) return
+        setRetryingPageId(null)
+        const isSinglePageRetry = event.payload.activityKind === 'single-page-retry'
+        const remainingFailed =
+          typeof event.payload.failedPageCount === 'number'
+            ? event.payload.failedPageCount
+            : 0
+        if (isSinglePageRetry && remainingFailed > 0) {
+          terminalStatusRef.current = 'failed'
+          setStatus('failed')
+          applyTotalPages(event.payload.totalPages)
+          appendEvent(
+            friendlyText(
+              lang,
+              `单页重试已完成，仍有 ${remainingFailed} 页待处理`,
+              `Single-page retry completed; ${remainingFailed} page(s) still failed`
+            ),
+            event.payload.timestamp
+          )
+          void ipc
+            .getSession(id)
+            .then(({ session, generatedPages }) => {
+              if (!active) return
+              const snapshot = session as GenerationSessionSnapshot | null
+              setEditorGate(getEditorGate(snapshot))
+              setHasRetryablePages(generatedPages.length > 0)
+              setPreviewPages(
+                buildPreviewPagesFromGeneratedPages(
+                  typeof snapshot?.page_count === 'number' ? snapshot.page_count : 0,
+                  generatedPages,
+                  lang
+                )
+              )
+            })
+            .catch(() => {})
+          return
+        }
         terminalStatusRef.current = 'completed'
         setStatus('completed')
         applyProgress(100, { allowTerminal: true })
@@ -1076,20 +1137,30 @@ export function SessionGeneratingPage({
   useEffect(() => {
     if (status !== 'queued' && status !== 'running') {
       setCancelPending(false)
+      return
     }
+    const timer = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1)
+    }, 1000)
+    return () => window.clearInterval(timer)
   }, [status])
 
   const displayProgress = Math.max(0, Math.min(100, Math.round(progress)))
-  const fullyGenerated = isSessionFullyGenerated(editorGate)
-  const canEnterEditor = getEditorGate(
-    { page_count: editorGate.totalCount, generatedCount: editorGate.generatedCount },
-    0.68
-  ).canEdit
-  const showProgressEditorShortcut = canEnterEditor && !state?.retry
   const completedPreviewCount = previewPages.filter((page) => page.status === 'completed').length
-  const failedPreviewLabels = previewPages
-    .filter((page) => page.status === 'failed')
-    .map((page) => `P${page.pageNumber}`)
+  const failedPreviewPages = previewPages.filter((page) => page.status === 'failed')
+  const liveGeneratedCount = Math.max(editorGate.generatedCount, completedPreviewCount)
+  const liveTotalCount = Math.max(editorGate.totalCount, totalPages, previewPages.length)
+  const liveGate = getEditorGate({
+    page_count: liveTotalCount,
+    generatedCount: liveGeneratedCount,
+    failedCount: failedPreviewPages.length
+  })
+  const fullyGenerated = isSessionFullyGenerated(liveGate)
+  const canEnterEditor = liveGate.canEdit
+  const showProgressEditorShortcut = canEnterEditor && !state?.retry
+  const canRetrySinglePage =
+    status !== 'running' && status !== 'queued' && !retryingPageId
+  const failedPreviewLabels = failedPreviewPages.map((page) => `P${page.pageNumber}`)
   const failedPageSummary =
     failedPreviewLabels.length > 0
       ? friendlyText(
@@ -1129,6 +1200,80 @@ export function SessionGeneratingPage({
       }
     })
   }
+  const handleRetrySinglePage = async (page: GenerationPreviewPage): Promise<void> => {
+    if (!id || !canRetrySinglePage) return
+    const targetPageId = page.pageId || page.id
+    if (!targetPageId) return
+    const resolvedModelConfigId = await ensureModelActive(selectedModelConfigId)
+    if (!resolvedModelConfigId) return
+
+    setRetryingPageId(targetPageId)
+    setStatus('running')
+    setError(null)
+    terminalStatusRef.current = null
+    setPreviewPages((prev) =>
+      updatePreviewPageStatus(
+        prev,
+        {
+          id: page.id,
+          pageNumber: page.pageNumber,
+          title: page.title,
+          pageId: targetPageId,
+          status: 'generating',
+          retrying: true,
+          error: null
+        },
+        Math.max(prev.length, totalPages),
+        lang
+      )
+    )
+    appendEvent(
+      friendlyText(
+        lang,
+        `开始重试第 ${page.pageNumber} 页 · ${page.title}`,
+        `Retrying page ${page.pageNumber} · ${page.title}`
+      ),
+      new Date().toISOString()
+    )
+    try {
+      const result = await ipc.retrySinglePage({
+        sessionId: id,
+        pageId: targetPageId,
+        modelConfigId: resolvedModelConfigId
+      })
+      if (result?.runId) {
+        activeRunIdRef.current = result.runId
+      }
+      if (result?.alreadyRunning) {
+        setRetryingPageId(null)
+        appendEvent(t('generating.stillRunning'), new Date().toISOString())
+      }
+    } catch (err) {
+      const msg = friendlyFailureMessage(
+        err instanceof Error ? err.message : String(err),
+        lang
+      )
+      setRetryingPageId(null)
+      setStatus('failed')
+      setError(msg)
+      setPreviewPages((prev) =>
+        updatePreviewPageStatus(
+          prev,
+          {
+            id: page.id,
+            pageNumber: page.pageNumber,
+            title: page.title,
+            pageId: targetPageId,
+            status: 'failed',
+            retrying: false,
+            error: err instanceof Error ? err.message : String(err)
+          },
+          Math.max(prev.length, totalPages),
+          lang
+        )
+      )
+    }
+  }
   const handleRegenerate = (modelConfigId: string): void => {
     if (!id) return
     navigate(generatingPath, {
@@ -1158,7 +1303,7 @@ export function SessionGeneratingPage({
   }
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[var(--ui-selected)]">
+    <div className="relative flex h-full flex-col overflow-hidden bg-background">
       <style>{`
         @keyframes gen-shimmer-move { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
         @keyframes gen-page-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -1166,34 +1311,32 @@ export function SessionGeneratingPage({
         @keyframes amy-logo-shadow { 0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.2; } 42% { transform: translateX(-50%) scaleX(0.68); opacity: 0.09; } }
         @keyframes amy-logo-float { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); } 50% { transform: translate3d(0, -14px, 0) rotate(3deg); } }
         @keyframes amy-logo-spark { 0%, 100% { transform: scale(0.72) rotate(0deg); opacity: 0.25; } 50% { transform: scale(1.18) rotate(90deg); opacity: 0.9; } }
-        .amy-logo-scene { background: radial-gradient(circle at 78% 58%, rgba(245, 142, 119, 0.22), transparent 27%), linear-gradient(145deg, #fff8f0 0%, #f9eadf 52%, #f2dfd3 100%); }
-        .amy-logo-stage { position: absolute; right: clamp(2rem, 8vw, 9rem); bottom: 8%; width: clamp(190px, 21vw, 320px); aspect-ratio: 1; opacity: 0.82; }
+        .amy-logo-scene { background: radial-gradient(circle at 78% 58%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 32%), var(--background); }
+        .amy-logo-stage { position: absolute; right: clamp(2rem, 8vw, 9rem); bottom: 8%; width: clamp(190px, 21vw, 320px); aspect-ratio: 1; opacity: 0.45; }
         .amy-logo-character { position: absolute; inset: 0; transform-origin: center bottom; animation: amy-logo-bounce 2.5s cubic-bezier(.45,.05,.35,1) infinite; }
-        .amy-logo-character img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 20px 26px rgba(75, 48, 38, 0.16)); image-rendering: auto; }
-        .amy-logo-shadow { position: absolute; left: 50%; bottom: -3%; width: 62%; height: 9%; border-radius: 50%; background: #65483d; filter: blur(11px); animation: amy-logo-shadow 2.5s cubic-bezier(.45,.05,.35,1) infinite; }
-        .amy-logo-orbit { position: absolute; display: grid; gap: 14px; animation: amy-logo-float 4.8s ease-in-out infinite; opacity: 0.42; }
-        .amy-logo-orbit span { display: block; width: 76px; height: 48px; border: 2px solid rgba(184, 102, 87, 0.32); border-radius: 8px; background: rgba(255, 247, 239, 0.7); box-shadow: 0 12px 28px rgba(89, 57, 45, 0.08); }
-        .amy-logo-orbit span::before { content: ''; display: block; width: 46%; height: 5px; margin: 12px 10px 0; border-radius: 3px; background: rgba(245, 142, 119, 0.55); box-shadow: 0 10px 0 rgba(39, 52, 47, 0.16); }
+        .amy-logo-character img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 20px 26px rgba(75, 48, 38, 0.14)); image-rendering: auto; }
+        .amy-logo-shadow { position: absolute; left: 50%; bottom: -3%; width: 62%; height: 9%; border-radius: 50%; background: var(--foreground); opacity: 0.12; filter: blur(11px); animation: amy-logo-shadow 2.5s cubic-bezier(.45,.05,.35,1) infinite; }
+        .amy-logo-orbit { position: absolute; display: grid; gap: 14px; animation: amy-logo-float 4.8s ease-in-out infinite; opacity: 0.3; }
+        .amy-logo-orbit span { display: block; width: 76px; height: 48px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--ui-surface-elevated); }
+        .amy-logo-orbit span::before { content: ''; display: block; width: 46%; height: 5px; margin: 12px 10px 0; border-radius: 3px; background: var(--primary); opacity: 0.45; }
         .amy-logo-orbit-left { left: 4%; top: 18%; transform: rotate(-8deg); }
         .amy-logo-orbit-right { right: 3%; top: 12%; transform: rotate(8deg); animation-delay: -1.4s; }
-        .amy-logo-spark { position: absolute; z-index: 2; color: #e76d5c; font-size: 34px; font-weight: 700; animation: amy-logo-spark 2s ease-in-out infinite; }
+        .amy-logo-spark { position: absolute; z-index: 2; color: var(--primary); font-size: 28px; font-weight: 700; animation: amy-logo-spark 2s ease-in-out infinite; }
         .amy-logo-spark-one { left: 2%; top: 15%; }
-        .amy-logo-spark-two { right: 4%; top: 34%; animation-delay: -1s; color: #d9a82e; font-size: 25px; }
+        .amy-logo-spark-two { right: 4%; top: 34%; animation-delay: -1s; opacity: 0.65; font-size: 22px; }
         @media (prefers-reduced-motion: reduce) { .amy-logo-character, .amy-logo-shadow, .amy-logo-orbit, .amy-logo-spark { animation: none !important; } }
       `}</style>
 
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <AmyLogoMotion />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,248,240,0.82)_0%,rgba(255,248,240,0.65)_42%,rgba(255,248,240,0.34)_100%)]" />
+        <div className="absolute inset-0 bg-background/72 backdrop-blur-[1px]" />
       </div>
 
-      <div className="app-drag-region app-titlebar relative z-20 flex items-center bg-muted/90 backdrop-blur-sm" />
-
-      <div className="app-no-drag relative z-10 flex min-h-0 flex-1 flex-col gap-4 px-5 pb-5 pt-4 lg:flex-row">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 px-5 py-5 lg:flex-row">
         <GenerationSidebar
           title={presentationTitle || t('generating.title')}
           backHomeLabel={t('generating.backToSessions')}
-          logTitle={friendlyText(lang, '生成日志', 'Generation log')}
+          logTitle={friendlyText(lang, '生成进度', 'Generation Activity')}
           pageCountLabel={`${completedPreviewCount}/${displayedTotalPages}`}
           growingLabel={t('generating.growing')}
           failedLabel={t('generating.failed')}
@@ -1218,7 +1361,9 @@ export function SessionGeneratingPage({
             stageLabels={stageLabels}
             currentStage={currentStage}
             completedPageCount={completedPreviewCount}
+            failedPageCount={failedPreviewPages.length}
             totalPages={displayedTotalPages}
+            elapsedSeconds={elapsedSeconds}
             error={failureMessage}
             technicalError={pauseTechnicalDetail || pauseFailure?.technicalDetail || null}
             pendingPageCount={pendingPageCount}
@@ -1245,7 +1390,13 @@ export function SessionGeneratingPage({
             onCancel={handleCancelGeneration}
           />
 
-          <GenerationPreviewGrid pages={previewPages} slideSize={slideSize} />
+          <GenerationPreviewGrid
+            pages={previewPages}
+            slideSize={slideSize}
+            canRetrySinglePage={canRetrySinglePage}
+            retryLabel={friendlyText(lang, '重试此页', 'Retry Slide')}
+            onRetryPage={(page) => void handleRetrySinglePage(page)}
+          />
         </main>
       </div>
     </div>

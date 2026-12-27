@@ -1,7 +1,7 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain, type RpcInvokeEvent } from '@server/rpc-bus'
 import crypto from 'crypto'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { SessionStyleSnapshotRow } from '../db/records'
 import type { IpcContext } from '../ipc/context'
 import { resolveEditContext } from '../generation/edit-flow'
@@ -76,7 +76,7 @@ export class StyleSwitchJobService {
   ) {}
 
   async start(
-    event: Electron.IpcMainInvokeEvent,
+    event: RpcInvokeEvent,
     payload: unknown,
     options?: { pageIds?: string[]; sourceRunId?: string; retryCounts?: Record<string, number> }
   ): Promise<{
@@ -276,7 +276,8 @@ export class StyleSwitchJobService {
         temperature: this.ctx.DESIGN_CONTRACT_TEMPERATURE,
         styleId: context.styleId,
         styleSkillPrompt: context.styleSkill.prompt,
-        layoutRulesPrompt: context.layoutRulesPrompt,
+        layoutRules: context.layoutRules,
+    layoutRulesPrompt: context.layoutRulesPrompt,
         styleKey: context.styleKey,
         styleName: context.styleName,
         styleVersion: context.styleVersion,
@@ -365,7 +366,7 @@ export class StyleSwitchJobService {
   }
 
   async retryPage(
-    event: Electron.IpcMainInvokeEvent,
+    event: RpcInvokeEvent,
     payload: unknown
   ): Promise<{ success: boolean; runId?: string; styleId: string; alreadyRunning?: boolean }> {
     const record =
@@ -397,7 +398,7 @@ export class StyleSwitchJobService {
   }
 
   async retryFailed(
-    event: Electron.IpcMainInvokeEvent,
+    event: RpcInvokeEvent,
     payload: unknown
   ): Promise<{
     success: boolean

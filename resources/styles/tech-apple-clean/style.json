@@ -1,0 +1,20 @@
+{
+  "style": "tech-apple-clean",
+  "name": {
+    "zh": "极简科技 · 产品发布 · 银白电蓝",
+    "en": "Silicon Clean White"
+  },
+  "description": "纯白画布、银灰圆润胶囊与标志性电光蓝，巨幅留白配超大核心数据，极简科技发布首选",
+  "category": "科技/数字化",
+  "aliases": [
+    "品牌风格",
+    "科技/数字化",
+    "苹果风",
+    "银白电蓝",
+    "极简科技",
+    "产品发布"
+  ],
+  "styleCase": "科技/数字化、产品发布、软件推介、用户体验",
+  "version": "2.0.0",
+  "source": "builtin"
+}

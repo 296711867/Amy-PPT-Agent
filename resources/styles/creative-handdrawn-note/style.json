@@ -1,0 +1,21 @@
+{
+  "style": "creative-handdrawn-note",
+  "name": {
+    "zh": "手绘笔记 · 成果汇报 · 黄橙米白",
+    "en": "Warm Sketchbook Note"
+  },
+  "description": "微纹理暖米手账纸底配琥珀橙黄与炭棕细描边，亲切有温度，工作坊复盘与创意展示爆款",
+  "category": "创意视觉",
+  "aliases": [
+    "热门",
+    "创意视觉",
+    "手绘笔记",
+    "手账风",
+    "黄橙米白",
+    "创意复盘",
+    "分享"
+  ],
+  "styleCase": "创意视觉、团队复盘、工作坊分享、个人总结",
+  "version": "2.0.0",
+  "source": "builtin"
+}

@@ -1,6 +1,6 @@
 /** 单发文档计划模型调用：prompt 组装 + 一次模型调用返回原始响应。 */
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { extractModelText, resolveModel } from '../agent-runtime/model'
 import type { ModelRuntimeConfig } from '../agent-runtime/model'
 import { resolveModelTimeoutMs } from '@shared/model-timeout'

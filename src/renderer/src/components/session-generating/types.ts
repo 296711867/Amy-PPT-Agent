@@ -17,6 +17,8 @@ export type GenerationPreviewPage = {
   sourceUrl?: string
   status: GenerationPageStatus
   previewVersion?: number
+  error?: string | null
+  retrying?: boolean
 }
 
 export type GenerationLogEvent = {

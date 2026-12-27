@@ -3,7 +3,7 @@ import type {
   ImageGenerationResult,
   ResolvedImageModelConfig
 } from '../types'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { collectImageResults, joinUrl, readJsonResponse, readRecord, readString } from './utils'
 
 const DEFAULT_BASE_URL = 'https://apihub.agnes-ai.com/v1'

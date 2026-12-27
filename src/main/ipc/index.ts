@@ -1,11 +1,16 @@
-import { BrowserWindow } from 'electron'
+import fs from 'fs'
+import path from 'path'
 import type { PPTDatabase } from '../db/database'
 import type { AgentManager } from '../agent-runtime/agent'
+import { rpcBus } from '@server/rpc-bus'
+import { getAppVersion, getPreviewOrigin } from '@server/env'
+import { buildPreviewUrlForFile, registerAllowedWorkspaceRoot } from '@server/files/mounts'
+import { checkChromiumAvailability } from '@server/renderer/chromium'
 import { createIpcContext } from './context'
 import { registerSessionHandlers } from '../session/handlers'
 import { registerSessionImportHandlers } from '../session/import-handlers'
 import { registerSessionSaveAsNewHandler } from '../session/save-as-new'
-import { registerAssetHandlers, registerLocalAssetProtocol } from '../io/assets-handlers'
+import { registerAssetHandlers } from '../io/assets-handlers'
 import { registerThumbnailHandlers } from '../io/thumbnails/handlers'
 import { registerGenerationHandlers } from '../generation/handlers'
 import { createGenerationContext } from '../generation/context'
@@ -44,13 +49,7 @@ import { registerLayoutAssetHandlers } from '../layout-assets/handlers'
 import { registerLayoutControlHandlers } from '../generation/layout-controls'
 import { registerSessionEventHandlers } from '../generation/session-event-handlers'
 
-export { registerLocalAssetProtocol }
-
-export function setupIPC(
-  mainWindow: BrowserWindow,
-  db: PPTDatabase,
-  agentManager: AgentManager
-): void {
+export function setupIPC(db: PPTDatabase, agentManager: AgentManager): void {
   const runtimeEvents = new TypedEventBus({
     onListenerError: (error, event) => {
       console.warn('[runtime:event] listener failed', {
@@ -60,23 +59,69 @@ export function setupIPC(
       })
     }
   })
+
   const runtimeEventBridge = new RuntimeEventBridge(runtimeEvents)
-  runtimeEventBridge.registerWindowBroadcast({
-    subscriberId: 'legacy-generate-chunk-broadcast',
-    windows: () => BrowserWindow.getAllWindows(),
-    translate: translateLegacyRuntimeEvent,
-    onSendError: ({ windowId, error }) => {
-      console.warn('[generate:chunk] send failed', {
-        windowId,
-        message: error instanceof Error ? error.message : String(error)
-      })
+  runtimeEventBridge.register({
+    subscriberId: 'web-sse-broadcast',
+    send: (event) => {
+      const message = translateLegacyRuntimeEvent(event)
+      if (!message) return
+      rpcBus.broadcast(message.channel, message.payload)
     }
   })
-  const context = createIpcContext(mainWindow, db, agentManager, runtimeEvents, {
+
+  const context = createIpcContext(db, agentManager, runtimeEvents, {
     recorder: new DbModelUsageRecorder(db)
   })
   const jobCoordinator = new JobCoordinator()
   const generationContext = createGenerationContext(context)
+
+  // Web-runtime core RPCs
+  rpcBus.handle('runtime:getHealth', () => ({
+    ok: true,
+    version: getAppVersion(),
+    previewOrigin: getPreviewOrigin(),
+    chromium: checkChromiumAvailability()
+  }))
+
+  rpcBus.handle(
+    'preview:resolveUrl',
+    async (
+      _event,
+      payload: {
+        filePath?: string
+        sessionId?: string
+        pageId?: string
+        thumbnail?: boolean
+        revision?: string | number
+        bridge?: boolean
+      }
+    ) => {
+      const rawPath = typeof payload?.filePath === 'string' ? payload.filePath.trim() : ''
+      if (!rawPath) throw new Error('预览文件路径不能为空')
+
+      // Ensure session storage roots & existing project roots (including relocated folders) are registered
+      const storagePath = await context.resolveStoragePath().catch(() => null)
+      if (storagePath) registerAllowedWorkspaceRoot(storagePath)
+      if (payload?.sessionId) {
+        const resolvedDir = await context.resolveSessionProjectDir(payload.sessionId).catch(() => null)
+        if (resolvedDir) registerAllowedWorkspaceRoot(resolvedDir)
+        const project = await db.getProject(payload.sessionId)
+        if (project?.root_path) registerAllowedWorkspaceRoot(project.root_path)
+      }
+      const parentDir = path.dirname(path.resolve(rawPath))
+      if (fs.existsSync(path.join(parentDir, 'index.html'))) {
+        registerAllowedWorkspaceRoot(parentDir)
+      }
+
+      return buildPreviewUrlForFile(rawPath, {
+        revision: payload?.revision,
+        pageId: payload?.pageId,
+        thumbnail: payload?.thumbnail,
+        bridge: payload?.bridge !== false
+      })
+    }
+  )
 
   registerSessionHandlers(context, {
     suspendSessionWork: (sessionId) =>

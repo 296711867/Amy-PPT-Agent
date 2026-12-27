@@ -55,7 +55,7 @@ describe('TemplateCard rendering', () => {
 
     expect(container.querySelectorAll('img')).toHaveLength(1)
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      'local-asset://%2Fcache%2Ftemplate-1.png'
+      '/api/local-asset?path=%2Fcache%2Ftemplate-1.png'
     )
     expect(container.querySelectorAll('iframe')).toHaveLength(0)
     expect(container.textContent).not.toMatch(/\d{2}:\d{2}/)
@@ -80,7 +80,7 @@ describe('TemplateCard rendering', () => {
     })
 
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      'local-asset://C%3A%5CUsers%5CChan%5CAppData%5CRoaming%5COhMyPPT%5Ccover.png'
+      '/api/local-asset?path=C%3A%5CUsers%5CChan%5CAppData%5CRoaming%5COhMyPPT%5Ccover.png'
     )
     await act(async () => root.unmount())
   })

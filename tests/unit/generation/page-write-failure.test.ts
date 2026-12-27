@@ -96,6 +96,15 @@ describe('extractHtmlFragmentCandidate', () => {
     expect(candidate).not.toContain('<body')
   })
 
+  it('preserves safe local PPT.createChart script siblings while stripping remote or unsafe scripts', () => {
+    const chartScript = `<script>document.addEventListener("DOMContentLoaded", function() { PPT.createChart("q-chart", { type: "bar", data: { labels: ["Q1"], datasets: [{ data: [10] }] } }); });</script>`
+    const text = `\`\`\`html\n${fragment()}\n${chartScript}\n<script src="https://evil.example/x.js"></script>\n<script>fetch("https://evil.example"); PPT.createChart("x", {});</script>\n\`\`\``
+    const candidate = extractHtmlFragmentCandidate(text)
+    expect(candidate).toContain('PPT.createChart("q-chart"')
+    expect(candidate).not.toContain('evil.example')
+    expect(candidate).not.toContain('fetch(')
+  })
+
   it('returns null for plain text without usable html', () => {
     expect(extractHtmlFragmentCandidate('这一页我已经完成，内容都写好了。')).toBeNull()
     expect(extractHtmlFragmentCandidate('<div>太短</div>')).toBeNull()

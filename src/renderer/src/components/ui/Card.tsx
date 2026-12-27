@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'soft-card rounded-lg bg-card text-card-foreground',
+        'soft-card rounded-2xl bg-[var(--ui-surface-elevated)] text-card-foreground',
         className
       )}
       {...props}

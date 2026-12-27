@@ -22,8 +22,8 @@ const state = vi.hoisted(() => {
   }
 })
 
-vi.mock('electron', () => ({ ipcMain: state.ipcMain }))
-vi.mock('electron-log/main.js', () => ({ default: { warn: vi.fn() } }))
+vi.mock('@server/rpc-bus', () => ({ rpcBus: state.ipcMain }))
+vi.mock('@server/logger', () => ({ default: { warn: vi.fn() } }))
 vi.mock('../../../src/main/history/git-history-service', () => ({
   GitHistoryService: state.GitHistoryService
 }))

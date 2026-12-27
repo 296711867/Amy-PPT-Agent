@@ -40,10 +40,9 @@ describe('canvas-aware font floors', () => {
     expect(script).toContain('const BODY_MIN_FONT = 32;')
     // Math.round(24 * 1.777) = 43
     expect(script).toContain('const HEADING_MIN_FONT = 43;')
-    // Math.round(12 * 1.777) = 21
-    expect(script).toContain('const AUXILIARY_MIN_FONT = 21;')
-    // Math.round(14 * 1.777) = 25
-    expect(script).toContain('const LEGACY_MIN_FONT = 25;')
+    // Strict font floor (v4 default): auxiliary and legacy floors equal body floor
+    expect(script).toContain('const AUXILIARY_MIN_FONT = 32;')
+    expect(script).toContain('const LEGACY_MIN_FONT = 32;')
   })
 
   it('keeps the original 18/24/12/14 floors on the 900h reference canvas', () => {
@@ -52,8 +51,11 @@ describe('canvas-aware font floors', () => {
 
     expect(script).toContain('const BODY_MIN_FONT = 18;')
     expect(script).toContain('const HEADING_MIN_FONT = 24;')
-    expect(script).toContain('const AUXILIARY_MIN_FONT = 12;')
-    expect(script).toContain('const LEGACY_MIN_FONT = 14;')
+    expect(script).toContain('const AUXILIARY_MIN_FONT = 18;')
+    expect(script).toContain('const LEGACY_MIN_FONT = 18;')
+    const relaxed = buildFitScript(wide, { strictFontFloor: false })
+    expect(relaxed).toContain('const AUXILIARY_MIN_FONT = 12;')
+    expect(relaxed).toContain('const LEGACY_MIN_FONT = 14;')
   })
 
   it('uses an intermediate scale for 1200h canvases (4:3 / 1:1)', () => {
@@ -63,8 +65,8 @@ describe('canvas-aware font floors', () => {
     // 1200/900 = 1.333; Math.round(18 * 1.333) = 24, Math.round(24 * 1.333) = 32
     expect(script).toContain('const BODY_MIN_FONT = 24;')
     expect(script).toContain('const HEADING_MIN_FONT = 32;')
-    expect(script).toContain('const AUXILIARY_MIN_FONT = 16;')
-    expect(script).toContain('const LEGACY_MIN_FONT = 19;')
+    expect(script).toContain('const AUXILIARY_MIN_FONT = 24;')
+    expect(script).toContain('const LEGACY_MIN_FONT = 24;')
   })
 
   it('uses the largest scale for 1660h xiaohongshu canvas', () => {
@@ -74,7 +76,7 @@ describe('canvas-aware font floors', () => {
     // 1660/900 = 1.844; Math.round(18 * 1.844) = 33, Math.round(24 * 1.844) = 44
     expect(script).toContain('const BODY_MIN_FONT = 33;')
     expect(script).toContain('const HEADING_MIN_FONT = 44;')
-    expect(script).toContain('const AUXILIARY_MIN_FONT = 22;')
-    expect(script).toContain('const LEGACY_MIN_FONT = 26;')
+    expect(script).toContain('const AUXILIARY_MIN_FONT = 33;')
+    expect(script).toContain('const LEGACY_MIN_FONT = 33;')
   })
 })

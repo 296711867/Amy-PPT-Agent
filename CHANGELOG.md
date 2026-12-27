@@ -1,5 +1,12 @@
 # Amy-PPT Changelog
 
+## 2.0.0 - 2026-12-26 (Pure Web Edition + Unified Rules v4)
+
+- **100% Pure Web Architecture (Electron Removed)**: Replaced Electron, `electron-builder`, `electron-vite`, `<webview>`, and `safeStorage` with a dual-origin Node 22 HTTP/SSE server (`:3210` API/SPA + `:3211` isolated preview origin), typed `postMessage` editor bridge (`AMY_PREVIEW_PROTOCOL`), `playwright-core` Chrome/Edge render pool, and AES-256-GCM (`enc:v2:`) credential storage.
+- **Streamlined SaaS Web UI + Unified Amy Warm Coral Theme**: Rebuilt the Web shell with a collapsible sidebar, top utility header (unified-rules pill, active model quick-switcher, theme/language switchers), dot-canvas centered single-card Home page (attached `Quick Generate PPT` & `PPT Beautify / Import` folder tabs, unified prompt/paste/upload input, 3 bottom controls, 4-column style gallery with `+ Upload Enterprise Template` first card), and clean linear project workbench. Eliminated legacy sage green leaks and `.rounded-full` CSS overrides.
+- **Fused `oh-my-ppt` v3.2 Capabilities**: Expanded built-in styles from 44 to **84 styles** (`manifest.json` `5.0.1`), upgraded `@arcsin1/html2pptx` to `0.2.1` and `@arcsin1/presentation-editor-runtime` to `0.0.8`, added local PDF parsing via `unpdf`, and added AI style recommendation (`styles:recommend`).
+- **Unified PPT Rules (Schema v4 SSOT) & Anti-Habit Hard Gates**: Consolidated all composition & quality rules into `src/shared/layout-rules.ts` and a dedicated `/rules` page shared with Settings. Enforced 7 default-on bad-habit bans (zero footer/page-number/source micro-text, zero content-slide title subtext, zero eyebrow kickers, zero module micro-subtitles, zero forced bottom takeaway bars, zero fake web UI/emoji icons, strict font floor closing the 12px auxiliary loophole) across prompts, DOM static gate, rendered validation, all 84 sanitized styles, all 10 bumped system skills (`3.0.0`), and runtime legacy DB snapshot sanitization.
+
 ## 1.0.5 - 2026-08-30
 
 - Added per-profile subtitle and takeaway controls: a three-mode "slide subtitle" setting (on / off on content slides with cover and section pages kept / off everywhere, default content-off) plus the existing takeaway-line setting now defaults to off, both injected through the shared composition profile so generation, retries, edits, beautify, and style switches inherit them.

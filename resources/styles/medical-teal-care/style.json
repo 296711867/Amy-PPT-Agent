@@ -1,0 +1,20 @@
+{
+  "style": "medical-teal-care",
+  "name": {
+    "zh": "医疗健康 · 临床护理 · 青蓝温润",
+    "en": "Clinical Care Teal"
+  },
+  "description": "温润青白底色配舒缓医学青绿，传递人文关怀与护理专业规范，医院质控与护理汇报优选",
+  "category": "医疗/医药",
+  "aliases": [
+    "医疗/医药",
+    "护理专用",
+    "医疗健康",
+    "青蓝",
+    "医院管理",
+    "临床质控"
+  ],
+  "styleCase": "医疗/医药、护理汇报、医院管理、健康科普",
+  "version": "2.0.0",
+  "source": "builtin"
+}

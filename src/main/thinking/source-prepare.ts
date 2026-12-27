@@ -1,7 +1,7 @@
 import { createRequire } from 'module'
 import fs from 'fs'
 import path from 'path'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { nanoid } from 'nanoid'
 import { HumanMessage } from '@langchain/core/messages'
 import { resolveModelTimeoutMs } from '@shared/model-timeout'

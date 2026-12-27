@@ -1,8 +1,13 @@
-import { BrowserWindow, type NativeImage } from 'electron'
-import log from 'electron-log/main.js'
 import fs from 'fs'
 import path from 'path'
-import { pathToFileURL } from 'url'
+import type { Page } from 'playwright-core'
+import log from '@server/logger'
+import {
+  navigatePageToSlideFile,
+  settleFrozenSlideForCapture,
+  withRenderPage
+} from '@server/renderer/chromium'
+import { decodePngToRgba } from '@server/renderer/png-utils'
 import {
   buildHtmlToPptxExtractScript,
   normalizeExtractedHtmlToPptxSlide,
@@ -42,7 +47,7 @@ export interface HtmlPageToPptxSlideOptions {
   settleMs: number
   animationMode?: 'static' | 'slide-transition'
   waitForPrintReadySignal: (args: {
-    win: BrowserWindow
+    page: Page
     pageId: string
     timeoutMs: number
   }) => Promise<{ timedOut: boolean }>
@@ -52,6 +57,13 @@ export interface HtmlPageToPptxSlideResult {
   slide: HtmlToPptxSlide
   warning?: string
 }
+
+export type TextResidueImageInput =
+  | Buffer
+  | {
+      getSize: () => { width: number; height: number }
+      toBitmap: () => Buffer
+    }
 
 const PPTX_BACKGROUND_CAPTURE_ATTEMPTS = 3
 const TEXT_RESIDUE_MAX_BOXES = 24
@@ -92,27 +104,49 @@ const colorDistance = (
 const pixelMatchesTextColor = (
   bitmap: Buffer,
   index: number,
-  target: { r: number; g: number; b: number }
+  target: { r: number; g: number; b: number },
+  channelOrder: 'rgba' | 'bgra'
 ): boolean => {
-  const b = bitmap[index] ?? 0
+  const r = channelOrder === 'rgba' ? (bitmap[index] ?? 0) : (bitmap[index + 2] ?? 0)
   const g = bitmap[index + 1] ?? 0
-  const r = bitmap[index + 2] ?? 0
+  const b = channelOrder === 'rgba' ? (bitmap[index + 2] ?? 0) : (bitmap[index] ?? 0)
   return colorDistance({ r, g, b }, target) <= TEXT_RESIDUE_COLOR_DISTANCE
 }
 
+/**
+ * Inspect a captured background PNG (RGBA via pngjs) or legacy BGRA bitmap for text glyph residue.
+ */
 export const hasTextResidueInCapture = (
-  image: NativeImage,
+  image: TextResidueImageInput,
   texts: HtmlToPptxTextBox[],
   layout: PptxExportLayout
 ): { suspicious: boolean; checkedBoxes: number; maxRatio: number } => {
   if (texts.length === 0) return { suspicious: false, checkedBoxes: 0, maxRatio: 0 }
-  const size = image.getSize()
-  const bitmap = image.toBitmap()
-  if (!size.width || !size.height || bitmap.length < size.width * size.height * 4) {
+
+  let width = 0
+  let height = 0
+  let bitmap: Buffer
+  let channelOrder: 'rgba' | 'bgra' = 'rgba'
+
+  if (Buffer.isBuffer(image)) {
+    const decoded = decodePngToRgba(image)
+    width = decoded.width
+    height = decoded.height
+    bitmap = decoded.data
+    channelOrder = 'rgba'
+  } else {
+    const size = image.getSize()
+    width = size.width
+    height = size.height
+    bitmap = image.toBitmap()
+    channelOrder = 'bgra'
+  }
+
+  if (!width || !height || bitmap.length < width * height * 4) {
     return { suspicious: false, checkedBoxes: 0, maxRatio: 0 }
   }
-  const pxPerInX = size.width / layout.slideWidthIn
-  const pxPerInY = size.height / layout.slideHeightIn
+  const pxPerInX = width / layout.slideWidthIn
+  const pxPerInY = height / layout.slideHeightIn
   const candidates = texts
     .filter((text) => {
       const color = parseHexColor(text.color)
@@ -134,24 +168,24 @@ export const hasTextResidueInCapture = (
     if (!target) continue
     const left = Math.max(0, Math.floor(text.x * pxPerInX))
     const top = Math.max(0, Math.floor(text.y * pxPerInY))
-    const right = Math.min(size.width - 1, Math.ceil((text.x + text.w) * pxPerInX))
-    const bottom = Math.min(size.height - 1, Math.ceil((text.y + text.h) * pxPerInY))
-    const width = right - left
-    const height = bottom - top
-    if (width < 4 || height < 4) continue
+    const right = Math.min(width - 1, Math.ceil((text.x + text.w) * pxPerInX))
+    const bottom = Math.min(height - 1, Math.ceil((text.y + text.h) * pxPerInY))
+    const boxWidth = right - left
+    const boxHeight = bottom - top
+    if (boxWidth < 4 || boxHeight < 4) continue
 
     checkedBoxes += 1
     let samples = 0
     let textLikePixels = 0
-    const columns = Math.min(TEXT_RESIDUE_GRID_COLUMNS, Math.max(3, Math.floor(width / 3)))
-    const rows = Math.min(TEXT_RESIDUE_GRID_ROWS, Math.max(3, Math.floor(height / 3)))
+    const columns = Math.min(TEXT_RESIDUE_GRID_COLUMNS, Math.max(3, Math.floor(boxWidth / 3)))
+    const rows = Math.min(TEXT_RESIDUE_GRID_ROWS, Math.max(3, Math.floor(boxHeight / 3)))
     for (let row = 0; row < rows; row += 1) {
-      const y = Math.min(bottom, top + Math.floor(((row + 0.5) * height) / rows))
+      const y = Math.min(bottom, top + Math.floor(((row + 0.5) * boxHeight) / rows))
       for (let column = 0; column < columns; column += 1) {
-        const x = Math.min(right, left + Math.floor(((column + 0.5) * width) / columns))
-        const index = (y * size.width + x) * 4
+        const x = Math.min(right, left + Math.floor(((column + 0.5) * boxWidth) / columns))
+        const index = (y * width + x) * 4
         samples += 1
-        if (pixelMatchesTextColor(bitmap, index, target)) {
+        if (pixelMatchesTextColor(bitmap, index, target, channelOrder)) {
           textLikePixels += 1
         }
       }
@@ -173,34 +207,37 @@ export const hasTextResidueInCapture = (
 }
 
 const capturePptxBackgroundWithRetry = async (
-  win: BrowserWindow,
+  browserPage: Page,
   pageId: string,
   texts: HtmlToPptxTextBox[],
   layout: PptxExportLayout,
   hideScript?: string,
   textMaskScript?: string
-): Promise<{ image: NativeImage; warning?: string; hasTextResidue: boolean }> => {
-  let lastImage: NativeImage | null = null
+): Promise<{ png: Buffer; warning?: string; hasTextResidue: boolean }> => {
+  let lastPng: Buffer | null = null
   let lastCheck: ReturnType<typeof hasTextResidueInCapture> | null = null
   const script = hideScript || HIDE_FOR_PPTX_BACKGROUND_SCRIPT
 
   for (let attempt = 1; attempt <= PPTX_BACKGROUND_CAPTURE_ATTEMPTS; attempt += 1) {
     if (textMaskScript) {
-      await win.webContents.executeJavaScript(textMaskScript, true)
+      await browserPage.evaluate(textMaskScript)
     }
-    await win.webContents.executeJavaScript(script, true)
-    await win.webContents.executeJavaScript(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT, true)
-    await sleep(process.platform === 'win32' ? 180 : 80)
-    await win.webContents.executeJavaScript(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT, true)
+    await browserPage.evaluate(script)
+    await browserPage.evaluate(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT)
+    await sleep(process.platform === 'win32' ? 140 : 80)
+    await browserPage.evaluate(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT)
 
-    const image = await win.webContents.capturePage({
-      x: 0,
-      y: 0,
-      width: layout.captureWidthPx,
-      height: layout.captureHeightPx
+    const png = await browserPage.screenshot({
+      type: 'png',
+      clip: {
+        x: 0,
+        y: 0,
+        width: layout.captureWidthPx,
+        height: layout.captureHeightPx
+      }
     })
-    const check = hasTextResidueInCapture(image, texts, layout)
-    lastImage = image
+    const check = hasTextResidueInCapture(png, texts, layout)
+    lastPng = png
     lastCheck = check
     if (!check.suspicious) {
       if (attempt > 1) {
@@ -211,7 +248,7 @@ const capturePptxBackgroundWithRetry = async (
           maxRatio: Number(check.maxRatio.toFixed(3))
         })
       }
-      return { image, hasTextResidue: false }
+      return { png, hasTextResidue: false }
     }
 
     log.warn('[export:pptx] background capture text residue detected', {
@@ -222,11 +259,11 @@ const capturePptxBackgroundWithRetry = async (
     })
   }
 
-  if (!lastImage) {
+  if (!lastPng) {
     throw new Error(`PPTX background capture failed for ${pageId}`)
   }
   return {
-    image: lastImage,
+    png: lastPng,
     hasTextResidue: true,
     warning: `页面 ${pageId} 背景截图可能仍有文字残影，已使用最后一次截图。${
       lastCheck ? `检测比率 ${Number(lastCheck.maxRatio.toFixed(3))}` : ''
@@ -234,92 +271,83 @@ const capturePptxBackgroundWithRetry = async (
   }
 }
 
-const createPptxBrowserWindow = (layout: PptxExportLayout): BrowserWindow => {
-  const win = new BrowserWindow({
-    show: false,
-    width: layout.captureWidthPx,
-    height: layout.captureHeightPx,
-    backgroundColor: '#ffffff',
-    webPreferences: {
-      contextIsolation: true,
-      sandbox: false,
-      nodeIntegration: false,
-      backgroundThrottling: false,
-      offscreen: false
-    }
-  })
-  win.webContents.setZoomFactor(1)
-  win.setContentSize(layout.captureWidthPx, layout.captureHeightPx)
-  return win
-}
-
 const loadAndFreezePptxPage = async (
-  win: BrowserWindow,
-  page: HtmlPageForPptx,
+  browserPage: Page,
+  slidePage: HtmlPageForPptx,
   timeoutMs: number,
   settleMs: number,
   waitForPrintReadySignal: HtmlPageToPptxSlideOptions['waitForPrintReadySignal']
 ): Promise<{ timedOut: boolean }> => {
-  const pageUrl = new URL(pathToFileURL(page.htmlPath).toString())
-  pageUrl.searchParams.set('fit', 'off')
-  pageUrl.searchParams.set('print', '1')
-  pageUrl.searchParams.set('export', '1')
-  pageUrl.searchParams.set('pageId', page.pageId)
-  pageUrl.searchParams.set('printTimeoutMs', String(timeoutMs))
-  pageUrl.searchParams.set(
-    '_pptMasterExpected',
-    fs.existsSync(path.join(path.dirname(page.htmlPath), 'master', 'master.css')) ? '1' : '0'
-  )
-  pageUrl.searchParams.set(
-    '_pptMasterElementsExpected',
-    fs.existsSync(path.join(path.dirname(page.htmlPath), 'master', 'master.html')) ? '1' : '0'
-  )
-  pageUrl.searchParams.set('_ts', String(Date.now()))
-
   const readyWaitPromise = waitForPrintReadySignal({
-    win,
-    pageId: page.pageId,
+    page: browserPage,
+    pageId: slidePage.pageId,
     timeoutMs
   })
 
-  await win.loadURL(pageUrl.toString())
-  await win.webContents.executeJavaScript(FREEZE_PAGE_FOR_PPTX_SCRIPT, true)
+  await navigatePageToSlideFile(browserPage, slidePage.htmlPath, {
+    timeoutMs: Math.max(15_000, timeoutMs),
+    queryParams: {
+      fit: 'off',
+      print: '1',
+      export: '1',
+      pageId: slidePage.pageId,
+      printTimeoutMs: String(timeoutMs),
+      _pptMasterExpected: fs.existsSync(
+        path.join(path.dirname(slidePage.htmlPath), 'master', 'master.css')
+      )
+        ? '1'
+        : '0',
+      _pptMasterElementsExpected: fs.existsSync(
+        path.join(path.dirname(slidePage.htmlPath), 'master', 'master.html')
+      )
+        ? '1'
+        : '0',
+      _ts: String(Date.now())
+    }
+  })
+
+  await browserPage.evaluate(FREEZE_PAGE_FOR_PPTX_SCRIPT)
   const readyResult = await readyWaitPromise
   if (readyResult.timedOut) {
     log.warn('[export:pptx] print ready timeout', {
-      pageId: page.pageId,
-      htmlPath: page.htmlPath,
+      pageId: slidePage.pageId,
+      htmlPath: slidePage.htmlPath,
       timeoutMs
     })
   }
 
-  await sleep(settleMs)
-  await win.webContents.executeJavaScript(FREEZE_PAGE_FOR_PPTX_SCRIPT, true)
-  await sleep(450)
-  await win.webContents.executeJavaScript(FREEZE_PAGE_FOR_PPTX_SCRIPT, true)
-  await sleep(80)
+  await settleFrozenSlideForCapture({
+    page: browserPage,
+    freezeScript: FREEZE_PAGE_FOR_PPTX_SCRIPT,
+    initialSettleMs: settleMs,
+    animationDrainMs: 350,
+    finalSettleMs: 80
+  })
 
   return readyResult
 }
 
-const captureFullPage = async (
-  win: BrowserWindow,
+const captureFullPagePng = async (
+  browserPage: Page,
   layout: PptxExportLayout
-): Promise<NativeImage> => {
-  await win.webContents.executeJavaScript(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT, true)
-  await sleep(process.platform === 'win32' ? 180 : 80)
-  await win.webContents.executeJavaScript(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT, true)
-  return win.webContents.capturePage({
-    x: 0,
-    y: 0,
-    width: layout.captureWidthPx,
-    height: layout.captureHeightPx
+): Promise<Buffer> => {
+  await browserPage.evaluate(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT)
+  await sleep(process.platform === 'win32' ? 140 : 80)
+  await browserPage.evaluate(WAIT_FOR_PPTX_CAPTURE_FRAME_SCRIPT)
+  return browserPage.screenshot({
+    type: 'png',
+    clip: {
+      x: 0,
+      y: 0,
+      width: layout.captureWidthPx,
+      height: layout.captureHeightPx
+    }
   })
 }
 
 const buildRasterPptxSlide = (
   title: string | undefined,
-  image: NativeImage,
+  png: Buffer,
   layout: PptxExportLayout
 ): HtmlToPptxSlide => ({
   title,
@@ -328,7 +356,7 @@ const buildRasterPptxSlide = (
   images: [],
   tables: [],
   backgroundImage: {
-    dataUri: `data:image/png;base64,${image.toPNG().toString('base64')}`,
+    dataUri: `data:image/png;base64,${png.toString('base64')}`,
     mimeType: 'image/png',
     x: 0,
     y: 0,
@@ -346,33 +374,35 @@ export const captureHtmlPageToPptxImageSlide = async ({
   waitForPrintReadySignal
 }: HtmlPageToPptxSlideOptions): Promise<HtmlPageToPptxSlideResult> => {
   const layout = resolvePptxExportLayout(slideSize)
-  const win = createPptxBrowserWindow(layout)
-
-  try {
-    const readyResult = await loadAndFreezePptxPage(
-      win,
-      page,
-      timeoutMs,
-      settleMs,
-      waitForPrintReadySignal
-    )
-
-    // Reset page fit scale for full-resolution capture
-    await win.webContents.executeJavaScript(RESET_SCALE_FOR_PPTX_CAPTURE_SCRIPT, true)
-
-    const slide = buildRasterPptxSlide(page.title, await captureFullPage(win, layout), layout)
-
-    return {
-      slide,
-      warning: readyResult.timedOut
-        ? `页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`
-        : undefined
+  return withRenderPage(
+    {
+      width: layout.captureWidthPx,
+      height: layout.captureHeightPx,
+      timeoutMs: Math.max(25_000, timeoutMs + 5000),
+      contextKey: path.dirname(page.htmlPath)
+    },
+    async (browserPage) => {
+      const readyResult = await loadAndFreezePptxPage(
+        browserPage,
+        page,
+        timeoutMs,
+        settleMs,
+        waitForPrintReadySignal
+      )
+      await browserPage.evaluate(RESET_SCALE_FOR_PPTX_CAPTURE_SCRIPT)
+      const slide = buildRasterPptxSlide(
+        page.title,
+        await captureFullPagePng(browserPage, layout),
+        layout
+      )
+      return {
+        slide,
+        warning: readyResult.timedOut
+          ? `页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`
+          : undefined
+      }
     }
-  } finally {
-    if (!win.isDestroyed()) {
-      win.destroy()
-    }
-  }
+  )
 }
 
 export const extractHtmlPageToPptxSlide = async ({
@@ -384,132 +414,128 @@ export const extractHtmlPageToPptxSlide = async ({
   waitForPrintReadySignal
 }: HtmlPageToPptxSlideOptions): Promise<HtmlPageToPptxSlideResult> => {
   const layout = resolvePptxExportLayout(slideSize)
-  const win = createPptxBrowserWindow(layout)
-
-  try {
-    const readyResult = await loadAndFreezePptxPage(
-      win,
-      page,
-      timeoutMs,
-      settleMs,
-      waitForPrintReadySignal
-    )
-
-    // Mark formula blocks before extraction so text extraction can skip them
-    await win.webContents.executeJavaScript(MARK_KATEX_BLOCKS_SCRIPT, true)
-
-    const extracted = await win.webContents.executeJavaScript(
-      buildHtmlToPptxExtractScript({
-        pageWidthPx: layout.captureWidthPx,
-        pageHeightPx: layout.captureHeightPx,
-        slideWidthIn: layout.slideWidthIn,
-        slideHeightIn: layout.slideHeightIn,
-        maxTextBoxes: 360,
-        maxShapes: 400,
-        maxImages: 80,
-        unsupportedTransformStrategy: 'raster-fallback'
-      }),
-      true
-    )
-
-    const slide = normalizeExtractedHtmlToPptxSlide(extracted, page.title, {
-      widthIn: layout.slideWidthIn,
-      heightIn: layout.slideHeightIn
-    })
-
-    // Keep large edge-anchored fills in the screenshot base. They are visual
-    // structure, not useful editable objects, and their size causes overlap-
-    // based animation matching to capture unrelated animated text.
-    if (slide.shapes?.length) {
-      slide.shapes = slide.shapes.filter((shape) => !isPptxStaticBackgroundShape(shape, layout))
-    }
-    if (slide.images?.length) {
-      slide.images = slide.images.filter((image) => !isPptxStaticBackgroundShape(image, layout))
-    }
-
-    if (animationMode === 'slide-transition') {
-      const hasDeclaredAnimation = await win.webContents.executeJavaScript(
-        HAS_DECLARED_PPTX_ANIMATION_SCRIPT,
-        true
+  return withRenderPage(
+    {
+      width: layout.captureWidthPx,
+      height: layout.captureHeightPx,
+      timeoutMs: Math.max(30_000, timeoutMs + 10_000),
+      contextKey: path.dirname(page.htmlPath)
+    },
+    async (browserPage) => {
+      const readyResult = await loadAndFreezePptxPage(
+        browserPage,
+        page,
+        timeoutMs,
+        settleMs,
+        waitForPrintReadySignal
       )
-      if (hasDeclaredAnimation) {
-        slide.transitionType = 'fade'
-        slide.transitionDurationMs = 350
-      }
-    }
 
-    // Reset page fit scale BEFORE background capture for full resolution,
-    // but AFTER extraction (which used the scaled coordinates for correct positions).
-    await win.webContents.executeJavaScript(RESET_SCALE_FOR_PPTX_CAPTURE_SCRIPT, true)
+      await browserPage.evaluate(MARK_KATEX_BLOCKS_SCRIPT)
 
-    // Capture formula blocks as overlay images (whole blocks containing katex)
-    const blockRects: Array<{ x: number; y: number; w: number; h: number }> =
-      await win.webContents.executeJavaScript(COLLECT_KATEX_BLOCK_RECTS_SCRIPT, true)
-    for (const rect of blockRects) {
-      const captureRect = resolvePptxCaptureRect(rect, layout, 2)
-      if (!captureRect) continue
-      const img = await win.webContents.capturePage(captureRect)
-      const png = img.toPNG()
-      const dataUri = `data:image/png;base64,${png.toString('base64')}`
-      if (!slide.overlayImages) slide.overlayImages = []
-      slide.overlayImages.push({
-        dataUri,
-        mimeType: 'image/png',
-        x: (captureRect.x / layout.captureWidthPx) * layout.slideWidthIn,
-        y: (captureRect.y / layout.captureHeightPx) * layout.slideHeightIn,
-        w: (captureRect.width / layout.captureWidthPx) * layout.slideWidthIn,
-        h: (captureRect.height / layout.captureHeightPx) * layout.slideHeightIn,
-        alt: 'formula'
-      })
-    }
+      const extracted = await browserPage.evaluate(
+        buildHtmlToPptxExtractScript({
+          pageWidthPx: layout.captureWidthPx,
+          pageHeightPx: layout.captureHeightPx,
+          slideWidthIn: layout.slideWidthIn,
+          slideHeightIn: layout.slideHeightIn,
+          maxTextBoxes: 360,
+          maxShapes: 400,
+          maxImages: 80,
+          unsupportedTransformStrategy: 'raster-fallback'
+        })
+      )
 
-    // Background capture: keep decorative elements (blur blobs, glass-morphism) visible,
-    // hide text and non-decorative shapes/images (which are extracted separately).
-    const backgroundCapture = await capturePptxBackgroundWithRetry(
-      win,
-      page.pageId,
-      slide.texts,
-      layout,
-      HIDE_FOR_PPTX_BACKGROUND_SCRIPT,
-      buildMarkPptxExtractedTextForBackgroundScript(slide.texts, {
+      const slide = normalizeExtractedHtmlToPptxSlide(extracted, page.title, {
         widthIn: layout.slideWidthIn,
         heightIn: layout.slideHeightIn
       })
-    )
-    if (backgroundCapture.hasTextResidue) {
-      await win.webContents.executeJavaScript(RESTORE_PPTX_PAGE_AFTER_BACKGROUND_CAPTURE_SCRIPT, true)
-      const rasterSlide = buildRasterPptxSlide(page.title, await captureFullPage(win, layout), layout)
+
+      if (slide.shapes?.length) {
+        slide.shapes = slide.shapes.filter((shape) => !isPptxStaticBackgroundShape(shape, layout))
+      }
+      if (slide.images?.length) {
+        slide.images = slide.images.filter((image) => !isPptxStaticBackgroundShape(image, layout))
+      }
+
+      if (animationMode === 'slide-transition') {
+        const hasDeclaredAnimation = await browserPage.evaluate(HAS_DECLARED_PPTX_ANIMATION_SCRIPT)
+        if (hasDeclaredAnimation) {
+          slide.transitionType = 'fade'
+          slide.transitionDurationMs = 350
+        }
+      }
+
+      await browserPage.evaluate(RESET_SCALE_FOR_PPTX_CAPTURE_SCRIPT)
+
+      const blockRects = (await browserPage.evaluate(
+        COLLECT_KATEX_BLOCK_RECTS_SCRIPT
+      )) as Array<{ x: number; y: number; w: number; h: number }>
+      for (const rect of blockRects) {
+        const captureRect = resolvePptxCaptureRect(rect, layout, 2)
+        if (!captureRect) continue
+        const png = await browserPage.screenshot({
+          type: 'png',
+          clip: captureRect
+        })
+        const dataUri = `data:image/png;base64,${png.toString('base64')}`
+        if (!slide.overlayImages) slide.overlayImages = []
+        slide.overlayImages.push({
+          dataUri,
+          mimeType: 'image/png',
+          x: (captureRect.x / layout.captureWidthPx) * layout.slideWidthIn,
+          y: (captureRect.y / layout.captureHeightPx) * layout.slideHeightIn,
+          w: (captureRect.width / layout.captureWidthPx) * layout.slideWidthIn,
+          h: (captureRect.height / layout.captureHeightPx) * layout.slideHeightIn,
+          alt: 'formula'
+        })
+      }
+
+      const backgroundCapture = await capturePptxBackgroundWithRetry(
+        browserPage,
+        page.pageId,
+        slide.texts,
+        layout,
+        HIDE_FOR_PPTX_BACKGROUND_SCRIPT,
+        buildMarkPptxExtractedTextForBackgroundScript(slide.texts, {
+          widthIn: layout.slideWidthIn,
+          heightIn: layout.slideHeightIn
+        })
+      )
+      if (backgroundCapture.hasTextResidue) {
+        await browserPage.evaluate(RESTORE_PPTX_PAGE_AFTER_BACKGROUND_CAPTURE_SCRIPT)
+        const rasterSlide = buildRasterPptxSlide(
+          page.title,
+          await captureFullPagePng(browserPage, layout),
+          layout
+        )
+        return {
+          slide: rasterSlide,
+          warning: `页面 ${page.pageId} 的背景截图仍有文字残影，已降级为整页图片以避免文字重影`
+        }
+      }
+
+      slide.backgroundImage = {
+        dataUri: `data:image/png;base64,${backgroundCapture.png.toString('base64')}`,
+        mimeType: 'image/png',
+        x: 0,
+        y: 0,
+        w: layout.slideWidthIn,
+        h: layout.slideHeightIn,
+        alt: page.title
+      }
+
       return {
-        slide: rasterSlide,
-        warning: `页面 ${page.pageId} 的背景截图仍有文字残影，已降级为整页图片以避免文字重影`
+        slide,
+        warning: [
+          readyResult.timedOut
+            ? `页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`
+            : '',
+          backgroundCapture.warning || '',
+          buildExtractionReportWarning(page.pageId, slide.extractionReport) || ''
+        ]
+          .filter(Boolean)
+          .join('；')
       }
     }
-    const backgroundPng = backgroundCapture.image.toPNG()
-    slide.backgroundImage = {
-      dataUri: `data:image/png;base64,${backgroundPng.toString('base64')}`,
-      mimeType: 'image/png',
-      x: 0,
-      y: 0,
-      w: layout.slideWidthIn,
-      h: layout.slideHeightIn,
-      alt: page.title
-    }
-
-    return {
-      slide,
-      warning: [
-        readyResult.timedOut
-          ? `页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`
-          : '',
-        backgroundCapture.warning || '',
-        buildExtractionReportWarning(page.pageId, slide.extractionReport) || ''
-      ]
-        .filter(Boolean)
-        .join('；')
-    }
-  } finally {
-    if (!win.isDestroyed()) {
-      win.destroy()
-    }
-  }
+  )
 }

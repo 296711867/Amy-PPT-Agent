@@ -1,10 +1,19 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
-import { electronApp, is, optimizer } from '@electron-toolkit/utils'
-import log from 'electron-log/main.js'
-import { AgentManager } from '../agent-runtime/agent'
+import fs from 'node:fs'
+import path from 'node:path'
+import {
+  getAppVersion,
+  getProjectRoot,
+  getUserDataRoot,
+  isDevMode
+} from '@server/env'
+import { registerAllowedWorkspaceRoot } from '@server/files/mounts'
+import { startWebServers, type RunningWebServers } from '@server/http-server'
+import log from '@server/logger'
+import { closeChromiumRenderer } from '@server/renderer/chromium'
+import type { AgentManager } from '../agent-runtime/agent'
 import { PPTDatabase } from '../db/database'
+import { resolveAllowedLocalAssetPath } from '../io/assets-handlers'
 import { configureHtmlThumbnailService } from '../io/thumbnails/html-thumbnail-service'
-import { registerLocalAssetProtocol, setupIPC } from '../ipc'
 import {
   initializeSkills,
   resolveBuiltinSkillsSourcePath,
@@ -20,36 +29,25 @@ import {
 } from '../styles'
 import { backfillUserStylePackagesFromDatabase, setStyleDb } from '../styles/catalog'
 import { applyProxy } from '../utils/proxy'
-import { configureLogging, scheduleUpdateNotification } from './lifecycle'
-import { createTray, destroyTray, showTrayHideBalloon } from './tray'
-import { createMainWindow, showMainWindow } from './window'
-import { normalizeUiThemeId, type UiThemeId } from '@shared/ui-theme'
-import { APP_ID } from '@shared/brand'
 import { resolveBrandDatabasePath } from './database-path'
-import { attachElectronSmokeMonitor, ELECTRON_SMOKE_ENV } from './smoke-monitor'
+import { configureLogging } from './lifecycle'
 
-/** Owns the main-process composition state; `index.ts` only wires Electron lifecycle events. */
+/** Owns the pure-Web Node server composition & graceful lifecycle. */
 export class MainApplication {
-  private mainWindow: BrowserWindow | null = null
   private db: PPTDatabase | null = null
   private agentManager: AgentManager | null = null
+  private servers: RunningWebServers | null = null
   private isShuttingDown = false
-  private isTrayEnabled = false
-  private initialThemeId: UiThemeId | undefined
-
-  focusMainWindow(): void {
-    log.info('[app] second instance requested; focusing existing window')
-    showMainWindow(this.mainWindow)
-  }
+  private deferredTasks: Promise<unknown>[] = []
+  private thumbnailWarmupTimer: NodeJS.Timeout | null = null
 
   async start(): Promise<void> {
     configureLogging()
-    electronApp.setAppUserModelId(APP_ID)
 
     const database = resolveBrandDatabasePath({
-      isDev: is.dev,
-      cwd: process.cwd(),
-      userDataPath: app.getPath('userData')
+      isDev: isDevMode(),
+      cwd: getProjectRoot(),
+      userDataPath: getUserDataRoot()
     })
     this.db = new PPTDatabase(database.path)
     await this.db.init()
@@ -57,12 +55,45 @@ export class MainApplication {
     await this.db.failInterruptedThumbnailTasks()
     setStyleDb(this.db)
     log.info('[app] database initialized', {
-      env: is.dev ? 'dev' : 'prod',
+      env: isDevMode() ? 'dev' : 'prod',
+      version: getAppVersion(),
       dbPath: database.path,
       migratedFrom: database.migratedFrom || null
     })
-    const savedSettings: Record<string, unknown> = await this.db.getAllSettings().catch(() => ({}))
-    this.initialThemeId = normalizeUiThemeId(savedSettings.theme)
+
+    const [savedSettings, projectRoots] = await Promise.all([
+      this.db.getAllSettings().catch(() => ({}) as Record<string, unknown>),
+      this.db.listDistinctProjectRoots().catch(() => [] as string[])
+    ])
+
+    // Register configured storage path (or create a safe default web workspace if unset)
+    const configuredStorage =
+      typeof savedSettings.storage_path === 'string' && savedSettings.storage_path.trim()
+        ? savedSettings.storage_path.trim()
+        : null
+    if (configuredStorage) {
+      registerAllowedWorkspaceRoot(configuredStorage)
+    } else {
+      const defaultWorkspace = path.join(getUserDataRoot(), 'projects')
+      fs.mkdirSync(defaultWorkspace, { recursive: true })
+      await this.db.setSetting('storage_path', defaultWorkspace).catch(() => {})
+      registerAllowedWorkspaceRoot(defaultWorkspace)
+    }
+
+    // Register all existing project roots in one query so historical session previews work immediately
+    for (const rootPath of projectRoots) {
+      registerAllowedWorkspaceRoot(rootPath)
+    }
+
+    try {
+      if (typeof savedSettings.proxy_url === 'string' && savedSettings.proxy_url.trim()) {
+        applyProxy(savedSettings.proxy_url.trim())
+      }
+    } catch (proxyError) {
+      log.warn('[app] failed to apply saved proxy', {
+        message: proxyError instanceof Error ? proxyError.message : String(proxyError)
+      })
+    }
 
     const installedStylesPath = resolveInstalledStylesPath()
     const stylesReadyPromise = initializeStyles({
@@ -71,8 +102,11 @@ export class MainApplication {
       logger: log
     })
       .then(async (result) => {
+        if (this.isShuttingDown) return result
         await this.db?.syncInstalledStylesToDatabase(installedStylesPath)
+        if (this.isShuttingDown) return result
         const userPackageBackfill = await backfillUserStylePackagesFromDatabase(installedStylesPath)
+        if (this.isShuttingDown) return result
         const backfill = await this.db?.backfillSessionStyleSnapshots()
         log.info('[styles] initialized', {
           installedStylesPath,
@@ -88,10 +122,9 @@ export class MainApplication {
         log.warn('[styles] initialize failed', {
           message: error instanceof Error ? error.message : String(error)
         })
-        throw error
+        return null
       })
     setStylesRuntime({ installedStylesPath, ready: stylesReadyPromise })
-    await stylesReadyPromise
 
     const installedSkillsPath = resolveInstalledSkillsPath()
     const skillsReadyPromise = initializeSkills({
@@ -117,85 +150,105 @@ export class MainApplication {
       })
     setSkillsRuntime({ installedSkillsPath, ready: skillsReadyPromise })
 
-    this.agentManager = new AgentManager()
-    const window = this.createWindow()
-    const smokeEnabled = process.env[ELECTRON_SMOKE_ENV] === '1'
-    const smokeMonitor = attachElectronSmokeMonitor(window.webContents, {
-      enabled: smokeEnabled,
-      onResult: ({ code, reason }) => {
-        const writeLog = code === 0 ? log.info : log.error
-        writeLog('[smoke] Electron startup result', { code, reason })
-        setImmediate(() => app.exit(code))
+    // Lazily load heavy AI/LangChain/DeepAgents IPC graph AFTER :3210/:3211 bind so the server
+    // serves health/HTML/CSS/JS in sub-second time while heavy AI SDKs warm up in parallel.
+    const dbRef = this.db
+    let ipcReadyPromise: Promise<void> | null = null
+    const ensureIpcReady = (): Promise<void> => {
+      if (!ipcReadyPromise) {
+        ipcReadyPromise = Promise.all([
+          import('../agent-runtime/agent'),
+          import('../ipc')
+        ])
+          .then(([{ AgentManager: AgentManagerCtor }, { setupIPC }]) => {
+            if (this.isShuttingDown) return
+            this.agentManager = new AgentManagerCtor()
+            setupIPC(dbRef, this.agentManager)
+          })
+          .catch((error) => {
+            log.error('[app] lazy IPC initialization failed', {
+              message: error instanceof Error ? error.message : String(error)
+            })
+            throw error
+          })
+        ipcReadyPromise.catch(() => {})
+        this.deferredTasks.push(ipcReadyPromise)
       }
+      return ipcReadyPromise
+    }
+
+    this.deferredTasks = [stylesReadyPromise, skillsReadyPromise]
+
+    this.servers = await startWebServers({
+      resolveAllowedLocalAssetPath,
+      ensureIpcReady
     })
-    window.webContents.on('did-finish-load', () => {
-      void stylesReadyPromise
-        .then(() => this.db?.listStyleRows() || [])
-        .then((styles) => warmStyleThumbnails(installedStylesPath, styles))
+
+    // Warm IPC chunk shortly after HTTP/preview servers are live (while browser parses frontend)
+    const ipcWarmupTimer = setTimeout(() => {
+      if (!this.isShuttingDown) {
+        void ensureIpcReady().catch(() => {})
+      }
+    }, 150)
+    ipcWarmupTimer.unref()
+
+    // Warm style thumbnails lazily in the background after HTTP/preview servers and styles are ready
+    this.thumbnailWarmupTimer = setTimeout(() => {
+      this.thumbnailWarmupTimer = null
+      if (this.isShuttingDown) return
+      const warmup = Promise.all([stylesReadyPromise, ensureIpcReady()])
+        .then(() => {
+          if (this.isShuttingDown || !this.db) return []
+          return this.db.listStyleRowsSync().length > 0
+            ? this.db.listStyleRowsSync()
+            : this.db.listStyleRows()
+        })
+        .then((styles) => {
+          if (this.isShuttingDown || !styles || styles.length === 0) return
+          return warmStyleThumbnails(installedStylesPath, styles)
+        })
         .catch((error) => {
           log.warn('[styles] thumbnail warmup failed', {
             message: error instanceof Error ? error.message : String(error)
           })
         })
-    })
+      this.deferredTasks.push(warmup)
+    }, 2000)
+    this.thumbnailWarmupTimer.unref()
 
-    if (process.platform === 'win32') {
-      this.isTrayEnabled = createTray(window)
-    }
-
-    registerLocalAssetProtocol()
-    setupIPC(window, this.db, this.agentManager)
-    if (smokeEnabled) {
-      ipcMain.handle('app:smokeReady', () => ({ accepted: smokeMonitor.reportReady() }))
-    }
-    scheduleUpdateNotification(window)
-
-    try {
-      if (typeof savedSettings.proxy_url === 'string' && savedSettings.proxy_url.trim()) {
-        applyProxy(savedSettings.proxy_url.trim())
-      }
-    } catch (proxyError) {
-      log.warn('[app] failed to apply saved proxy', {
-        message: proxyError instanceof Error ? proxyError.message : String(proxyError)
-      })
-    }
-
-    app.on('browser-window-created', (_, createdWindow) => {
-      optimizer.watchWindowShortcuts(createdWindow)
-    })
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) this.createWindow()
-    })
+    console.log(`\n  Amy-PPT Web Studio v${getAppVersion()}`)
+    console.log(`  App / API : ${this.servers.apiUrl}`)
+    console.log(`  Preview   : ${this.servers.previewUrl}\n`)
   }
 
-  handleWindowAllClosed(): void {
-    if (process.platform === 'darwin') return
-    if (!this.isTrayEnabled) app.quit()
-  }
-
-  handleBeforeQuit(): void {
+  async shutdown(): Promise<void> {
     if (this.isShuttingDown) return
     this.isShuttingDown = true
-    destroyTray()
+    log.info('[app] shutting down Amy-PPT Web server')
+    if (this.thumbnailWarmupTimer) {
+      clearTimeout(this.thumbnailWarmupTimer)
+      this.thumbnailWarmupTimer = null
+    }
+    if (this.servers) {
+      await this.servers.close().catch(() => {})
+      this.servers = null
+    }
+    // Wait briefly for in-flight deferred startup tasks so db.close() never races background writes
+    if (this.deferredTasks.length > 0) {
+      await Promise.race([
+        Promise.allSettled(this.deferredTasks),
+        new Promise((resolve) => setTimeout(resolve, 2500))
+      ])
+      this.deferredTasks = []
+    }
+    await closeChromiumRenderer().catch(() => {})
     if (this.db) {
-      void this.db.close().catch((error) => {
-        log.warn('[app] failed to close database on before-quit', {
+      await this.db.close().catch((error) => {
+        log.warn('[app] failed to close database on shutdown', {
           message: error instanceof Error ? error.message : String(error)
         })
       })
+      this.db = null
     }
-  }
-
-  private createWindow(): BrowserWindow {
-    const themeId = this.initialThemeId
-    this.initialThemeId = undefined
-    const window = createMainWindow({
-      isShuttingDown: () => this.isShuttingDown,
-      isTrayEnabled: () => this.isTrayEnabled,
-      onHideToTray: showTrayHideBalloon,
-      themeId
-    })
-    this.mainWindow = window
-    return window
   }
 }

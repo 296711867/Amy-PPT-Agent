@@ -1,0 +1,21 @@
+{
+  "style": "finance-navy-champagne",
+  "name": {
+    "zh": "金融资管 · 项目汇报 · 藏蓝浅金",
+    "en": "Finance Navy Champagne"
+  },
+  "description": "建筑玻璃雾化留白配深藏蓝与浅金细横线，克制权威，投行、资管与银行高阶汇报专用",
+  "category": "金融/银行",
+  "aliases": [
+    "热门",
+    "金融/银行",
+    "藏蓝浅金",
+    "投行",
+    "基金",
+    "资管",
+    "银行汇报"
+  ],
+  "styleCase": "金融/银行、投行路演、资管汇报、财富管理",
+  "version": "2.0.0",
+  "source": "builtin"
+}

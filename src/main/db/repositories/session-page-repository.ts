@@ -128,6 +128,33 @@ export class SessionPageRepository {
     return rows.map((row) => normalizeSessionPageRow(row as Record<string, unknown>))
   }
 
+  /** Batch fetch active session pages for multiple sessions in one SQL query (eliminates N+1 in session:list). */
+  async listSessionPagesForSessions(
+    sessionIds: string[],
+    options?: { includeDeleted?: boolean }
+  ): Promise<Map<string, SessionPageRecord[]>> {
+    const result = new Map<string, SessionPageRecord[]>()
+    const uniqueIds = Array.from(new Set(sessionIds.map((id) => id.trim()).filter(Boolean)))
+    if (uniqueIds.length === 0) return result
+    const conditions = [inArray(schema.sessionPages.sessionId, uniqueIds)]
+    if (!options?.includeDeleted) {
+      conditions.push(isNull(schema.sessionPages.deletedAt))
+    }
+    const rows = await this.db
+      .select()
+      .from(schema.sessionPages)
+      .where(and(...conditions))
+      .orderBy(asc(schema.sessionPages.sessionId), asc(schema.sessionPages.pageNumber))
+      .all()
+    for (const row of rows) {
+      const normalized = normalizeSessionPageRow(row as Record<string, unknown>)
+      const bucket = result.get(normalized.session_id)
+      if (bucket) bucket.push(normalized)
+      else result.set(normalized.session_id, [normalized])
+    }
+    return result
+  }
+
   async replaceSourcePageSkeletons(args: ReplaceSourcePageSkeletonsArgs): Promise<void> {
     const now = Math.floor(Date.now() / 1000)
     await this.db

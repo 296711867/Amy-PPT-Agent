@@ -12,7 +12,7 @@ Levels:
 
 - Standard mode emits `data-img-slot` / `data-image-slot` / `script[data-img-intent]` or an image job. A replaceable semantic placeholder is allowed only when the User PPT Composition Profile explicitly permits it and the chosen composition truly requires an image.
 - A text-bearing element (title, body, card) uses `absolute` or `fixed` positioning. Body content must live in grid/flex flow.
-- Body copy, ordinary labels, or card descriptions are below 18px (`text-lg` is the floor), any heading is below 24px (`text-2xl` is the floor), or auxiliary text is below 12px. These are minimums, not fixed sizes. Annotations, footers, page numbers, source/citation lines, and elements explicitly marked `data-ppt-text-role="auxiliary"` may be 12–17px.
+- Any visible text (body copy, labels, chips, captions) is below the 18px body floor (`text-lg`) or any heading is below 24px (`text-2xl`), OR the slide contains banned PPT bad habits (bottom micro-text/footer/page-number/source-line, content-slide subtitle under `<h1>`, eyebrow kicker above `<h1>`, module sub-caption).
 - On a standard or high chart page, a two-row bottom card grid sits under the main chart. Support modules are capped at 0–2 compact blocks; 3 is allowed only when they are genuinely parallel, short facts with explicit height budget.
 - A dense chart page expanded content into more cards without regrouping; rich content must become hierarchy, annotations, compact rows, or an evidence rail, not extra equal-weight modules.
 - Content exceeds 1600×900 — collision, overflow, or clipping.
@@ -20,9 +20,9 @@ Levels:
 ## P1 — should fix
 
 - The page has no single memorable message. State the one sentence the audience should leave with and confirm the slide's hero element expresses it. If two facts compete to be the hero, merge them or demote one to support — a slide with two heroes has none.
-- The combined height of title + subtitle + metrics + chart + annotations exceeds the 900px safe budget.
+- The combined height of title + metrics + chart + support blocks exceeds the 900px safe budget.
 - A content/data page has a message but no load-bearing structure: the thesis is written as text, while the chart, metric, matrix, timeline, comparison zone, or conclusion band does not visibly carry it.
-- A non-cover / non-quote / non-divider page is top-heavy: title + real modules sit in the upper half, while the middle/lower canvas is mostly background, footer, or source text. Recompose with a full-height two-zone, timeline-lanes, balanced KPI dashboard, or chart-plus-insight skeleton.
+- A non-cover / non-quote / non-divider page is top-heavy: title + real modules sit in the upper half, while the middle/lower canvas is mostly empty background. Recompose with a full-height two-zone, timeline-lanes, balanced KPI dashboard, or chart-plus-insight skeleton.
 - A non-cover / non-quote / non-divider page is accidentally under-filled: the chart, cards, or grid were tiny and left an unplanned empty band. Enlarge the primary module or add one concise evidence / annotation zone; do not make the whole page dense just to fill space.
 - A `flex-1` or `h-full` card is mostly empty inside. Shrink the card or let the main chart, timeline, matrix, hero number, evidence group, or conclusion band own the remaining space.
 - The main chart is only 220–280px tall and no other module is clearly the hero. Increase the chart role, or make a different structure carry the thesis.

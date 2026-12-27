@@ -1,7 +1,7 @@
 /** 页面骨架批量摘要：按源行区间抽取段落，分批并发调用模型生成每页简述。 */
 import fs from 'fs'
 import pLimit from 'p-limit'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import { extractJsonBlock, extractModelText, resolveModel } from '../agent-runtime/model'
 import type { ModelRuntimeConfig } from '../agent-runtime/model'
 import { isSectionAgendaReason, type DocumentPlanPageSkeletonItem } from '@shared/generation'

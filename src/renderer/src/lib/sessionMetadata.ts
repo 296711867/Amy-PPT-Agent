@@ -31,7 +31,8 @@ export const parseSessionMetadata = (metadata: string | null | undefined): Sessi
   }
 }
 
-export const getEditorGate = (session: SessionLike | null | undefined, threshold = 0.5): EditorGate => {
+export const getEditorGate = (session: SessionLike | null | undefined, _threshold?: number): EditorGate => {
+  void _threshold
   const explicitGenerated = Number(session?.generated_count ?? session?.generatedCount)
   const explicitFailed = Number(session?.failed_count ?? session?.failedCount)
   const generatedCount = Number.isFinite(explicitGenerated)
@@ -46,14 +47,16 @@ export const getEditorGate = (session: SessionLike | null | undefined, threshold
     generatedCount + failedCount,
     generatedCount
   )
-  const requiredCount = Math.max(1, Math.ceil(Math.max(1, totalCount) * threshold))
-  const canEdit = generatedCount > 0 && (session?.status === 'completed' || generatedCount >= requiredCount)
+  // Unified rule across generating, detail, and sessions views:
+  // as soon as at least 1 slide is validly committed, the user can open and edit it in the workbench.
+  const requiredCount = 1
+  const canEdit = generatedCount >= requiredCount
 
   return {
     canEdit,
     generatedCount,
     failedCount,
     totalCount: Math.max(1, totalCount),
-    requiredCount,
+    requiredCount
   }
 }

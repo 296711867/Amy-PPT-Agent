@@ -1,0 +1,21 @@
+{
+  "style": "tech-deep-blue-glow",
+  "name": {
+    "zh": "科技发布 · 产品推介 · 深蓝光效",
+    "en": "Midnight Horizon Tech"
+  },
+  "description": "深邃午夜蓝配地平线激光微光与透明深蓝玻璃卡，AI 架构与科技产品发布会爆款",
+  "category": "科技/数字化",
+  "aliases": [
+    "热门",
+    "科技/数字化",
+    "深蓝光效",
+    "科技发布",
+    "AI",
+    "产品推介",
+    "深色科技"
+  ],
+  "styleCase": "科技/数字化、产品发布、AI 方案、技术架构",
+  "version": "2.0.0",
+  "source": "builtin"
+}

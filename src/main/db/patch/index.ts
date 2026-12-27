@@ -1620,12 +1620,26 @@ const enforceHtmlEditorSchema = async (client: LibSqlClient): Promise<void> => {
   )
 }
 
+const CURRENT_SCHEMA_USER_VERSION = 20261226
+
 export const runDatabasePatches = async (args: {
   client: LibSqlClient
   db: DrizzleDb
   resolveStoragePath: () => Promise<string>
 }): Promise<void> => {
   const { client, db, resolveStoragePath } = args
+  if (!process.env.VITEST) {
+    try {
+      const uv = await client.execute('PRAGMA user_version;')
+      const version = Number(uv.rows?.[0]?.[0] ?? 0)
+      if (version === CURRENT_SCHEMA_USER_VERSION) {
+        await client.execute('PRAGMA foreign_keys = ON;')
+        return
+      }
+    } catch {
+      // Fall through to full migration check
+    }
+  }
   await client.executeMultiple(INIT_SQL)
   await enforceSessionsSchema(client)
   await enforceProjectsSchema(client)
@@ -1641,6 +1655,9 @@ export const runDatabasePatches = async (args: {
   await enforceSessionOperationPagesSchema(client)
   await enforceHtmlEditorSchema(client)
   await patchStylesColumns(client)
+  await client.execute(
+    'CREATE INDEX IF NOT EXISTS idx_model_usage_events_session ON model_usage_events(session_id);'
+  )
   await client.execute('PRAGMA foreign_keys = ON;')
   await ensureDefaultSettings(client)
   await patchProjectRootPaths({ client, resolveStoragePath })
@@ -1651,4 +1668,5 @@ export const runDatabasePatches = async (args: {
   await patchModelConfigMaxTokens(client)
   await patchModelConfigDisableTemperature(client)
   await patchModelConfigThinkingParameterMode(client)
+  await client.execute(`PRAGMA user_version = ${CURRENT_SCHEMA_USER_VERSION};`).catch(() => {})
 }

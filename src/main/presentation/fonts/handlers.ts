@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, shell, type OpenDialogOptions } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
@@ -216,19 +216,14 @@ export function registerFontHandlers(): void {
   ipcMain.handle('fonts:revealFolder', async () => {
     const dir = getUserFontsRoot()
     await fs.promises.mkdir(dir, { recursive: true })
-    await shell.openPath(dir)
-    return { success: true }
+    return { success: true, path: dir }
   })
 
-  ipcMain.handle('fonts:chooseFiles', async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    const options: OpenDialogOptions = {
-      title: '选择字体文件',
-      properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Fonts', extensions: ['woff2', 'ttf', 'otf'] }]
-    }
-    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-    return { canceled: result.canceled, filePaths: result.filePaths }
+  ipcMain.handle('fonts:chooseFiles', async (_event, payload?: { filePaths?: string[] }) => {
+    const filePaths = Array.isArray(payload?.filePaths)
+      ? payload.filePaths.filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+      : []
+    return { canceled: filePaths.length === 0, filePaths }
   })
 
   ipcMain.handle('fonts:previewCss', async () => {

@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import {
   MASTER_BACKGROUND_MODES,
   MASTER_BACKGROUND_STYLES,

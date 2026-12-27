@@ -1,6 +1,6 @@
 import { tool } from '@langchain/core/tools'
 import { z } from 'zod'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { SessionDeckGenerationContext } from '../agent/types'
 import type { ToolStreamConfig } from './types'
 import { emitToolStatus } from './types'

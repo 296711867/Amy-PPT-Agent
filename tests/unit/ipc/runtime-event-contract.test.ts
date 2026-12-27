@@ -79,6 +79,6 @@ describe('Runtime Event legacy IPC contract', () => {
     const ipcIndex = fs.readFileSync(path.resolve('src/main/ipc/index.ts'), 'utf8')
 
     expect(ipcIndex).toContain("import { translateLegacyRuntimeEvent } from './runtime/event-contract'")
-    expect(ipcIndex).toContain('translate: translateLegacyRuntimeEvent')
+    expect(ipcIndex).toContain('translateLegacyRuntimeEvent(event)')
   })
 })

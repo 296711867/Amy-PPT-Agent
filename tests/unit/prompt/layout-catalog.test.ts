@@ -179,11 +179,11 @@ describe('layout skill checklist levels', () => {
     expect(checklist).toContain('P1 — should fix')
     expect(checklist).toContain('P2 — consider optimizing')
 
-    // P0 mirrors the project hard rules.
+    // P0 mirrors the project hard rules (Unified Rules v4 — zero auxiliary loophole).
     expect(checklist).toContain('data-img-slot')
-    expect(checklist).toContain('below 18px')
+    expect(checklist).toContain('18px body floor')
     expect(checklist).toContain('heading is below 24px')
-    expect(checklist).toContain('data-ppt-text-role="auxiliary"')
+    expect(checklist).toContain('banned PPT bad habits')
     expect(checklist).toContain('two-row bottom card grid')
     expect(checklist).toContain('exceeds 1600×900')
     expect(checklist).toContain('top-heavy')

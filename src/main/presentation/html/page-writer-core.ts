@@ -1,7 +1,8 @@
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import * as cheerio from 'cheerio'
 import type { AnyNode } from 'domhandler'
+import type { LayoutRulesProfile } from '@shared/layout-rules'
 import { SLIDE_SIZE_PRESETS, type SlideSizePreset } from '@shared/slide-size'
 import { isPlaceholderPageHtml, validateHtmlContent, validatePersistedPageHtml } from './html-utils'
 import { parseChartHeightClass, resolveChartHeightFromNearbyComment } from './chart-height'
@@ -532,6 +533,8 @@ async function buildScaffoldDocument(args: {
   projectDir: string
   designFonts?: { titleFont: string; subtitleFont?: string; bodyFont: string }
   slideSize: SlideSizePreset
+  strictFontFloor?: boolean
+  layoutIntent?: string
 }): Promise<string> {
   const {
     pageId,
@@ -540,12 +543,18 @@ async function buildScaffoldDocument(args: {
     includeDefaultMotion,
     projectDir,
     designFonts,
-    slideSize
+    slideSize,
+    strictFontFloor,
+    layoutIntent
   } = args
   const pageNumberAttribute =
     typeof pageNumber === 'number' && Number.isFinite(pageNumber) && pageNumber > 0
       ? ` data-ppt-page-number="${Math.floor(pageNumber)}"`
       : ''
+  const normalizedLayoutIntent = layoutIntent?.trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || ''
+  const layoutIntentAttribute = normalizedLayoutIntent
+    ? ` data-ppt-layout-intent="${normalizedLayoutIntent}"`
+    : ''
   const motionScript = includeDefaultMotion ? `\n    ${DEFAULT_MOTION_SCRIPT}` : ''
   const fontInjection = designFonts
     ? `\n    ${await buildFontHeadTags({ ...designFonts, projectDir })}`
@@ -560,14 +569,14 @@ async function buildScaffoldDocument(args: {
     ${buildMasterStyleLink()}
   </head>
   <body data-page-id="${pageId}"${pageNumberAttribute}>
-    <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="${slideSize.id}" data-ppt-width="${slideSize.width}" data-ppt-height="${slideSize.height}"${pageNumberAttribute}>
+    <main class="ppt-page-root" data-ppt-guard-root="1" data-ppt-slide-size-id="${slideSize.id}" data-ppt-width="${slideSize.width}" data-ppt-height="${slideSize.height}"${pageNumberAttribute}${layoutIntentAttribute}>
       <div class="ppt-page-fit-scope">
         <div class="ppt-page-content">
           ${innerContent}
         </div>
       </div>
     </main>
-    ${buildFitScript(slideSize)}
+    ${buildFitScript(slideSize, { strictFontFloor })}
     ${VIDEO_INTERACTION_SCRIPT}
     ${motionScript}
   </body>
@@ -580,7 +589,9 @@ export async function normalizeAndInjectPageRuntime(
   projectDir: string,
   slideSize: SlideSizePreset,
   designFonts?: { titleFont: string; subtitleFont?: string; bodyFont: string },
-  pageNumber?: number
+  pageNumber?: number,
+  strictFontFloor?: boolean,
+  layoutIntent?: string
 ): Promise<string> {
   const fragment = normalizeCreativePageFragment(preprocessPageHtml(content))
   const document = await buildScaffoldDocument({
@@ -590,7 +601,9 @@ export async function normalizeAndInjectPageRuntime(
     includeDefaultMotion: hasDataAnim(content) || !hasCustomPageAnimation(content),
     projectDir,
     slideSize,
-    designFonts
+    designFonts,
+    strictFontFloor,
+    layoutIntent
   })
   return syncRootBackgroundFromScaffold(document)
 }
@@ -607,6 +620,8 @@ export async function buildPersistedPageHtmlFromFragment(args: {
   projectDir: string
   slideSize: SlideSizePreset
   designFonts?: { titleFont: string; subtitleFont?: string; bodyFont: string }
+  layoutRules?: LayoutRulesProfile
+  layoutIntent?: string
 }): Promise<{ html: string; content: string; repaired: boolean; originalErrors?: string[] }> {
   const remoteResources = extractRemoteRuntimeResources(args.content)
   if (remoteResources.length > 0) {
@@ -633,13 +648,18 @@ export async function buildPersistedPageHtmlFromFragment(args: {
       `HTML 验证失败 (${args.pageId}): ${normalizedValidation.errors.join('; ')}。请修正后重试。`
     )
   }
+  const strictFontFloor = args.layoutRules
+    ? args.layoutRules.enabled && args.layoutRules.antiHabits.strictFontFloor
+    : true
   const html = await normalizeAndInjectPageRuntime(
     normalizedContent,
     args.pageId,
     args.projectDir,
     args.slideSize,
     args.designFonts,
-    args.pageNumber
+    args.pageNumber,
+    strictFontFloor,
+    args.layoutIntent
   )
   const persistedValidation = validatePersistedPageHtml(html, args.pageId)
   if (!persistedValidation.valid) {
@@ -671,6 +691,8 @@ export async function persistPageHtmlFromFragment(args: {
   targetPath: string
   slideSize: SlideSizePreset
   designFonts?: { titleFont: string; subtitleFont?: string; bodyFont: string }
+  layoutRules?: LayoutRulesProfile
+  layoutIntent?: string
   preserveTemplateSkeleton?: boolean
   validateRenderedPage?: (args: {
     pageId: string
@@ -691,7 +713,9 @@ export async function persistPageHtmlFromFragment(args: {
   const persisted = { ...persistedRaw, html: replaceDataIcons(persistedRaw.html).html }
   // 字号下限确定性兜底：把低于画布下限的显式字号抬到下限，避免模型带出
   // text-xl 模块标题这类 web 习惯小字号时整页重试耗尽。
-  const fontFloorRepair = repairExplicitFontFloors(persisted.html, args.slideSize)
+  const fontFloorRepair = repairExplicitFontFloors(persisted.html, args.slideSize, {
+    layoutRules: args.layoutRules
+  })
   if (fontFloorRepair.fixes.length > 0) {
     persisted.html = fontFloorRepair.html
     log.info('[page-writer] raised below-floor font sizes before validation', {
@@ -701,10 +725,12 @@ export async function persistPageHtmlFromFragment(args: {
         .map((fix) => `${fix.locator} ${fix.fromPx}px→${fix.toPx}px`)
     })
   }
-  // Harness: 落盘前的质量校验。不达标抛 PageWriteValidationError，经 tool error
-  // 回流到 agent 的 ReAct 循环，带违规清单触发自我重写，达标才落盘。
+  // Harness: 落盘前的质量校验（含统一 PPT 陋习清零硬门禁）。不达标抛 PageWriteValidationError，
+  // 经 tool error 回流到 agent 的 ReAct 循环，带违规清单触发自我重写，达标才落盘。
   const harnessViolations = validatePageQuality(persisted.html, args.slideSize, {
-    preserveTemplateLayout: args.preserveTemplateSkeleton
+    preserveTemplateLayout: args.preserveTemplateSkeleton,
+    layoutRules: args.layoutRules,
+    layoutIntent: args.layoutIntent
   })
   const harnessErrors = harnessViolations.filter((v) => v.severity === 'error')
   const qualityWarnings = harnessViolations.filter((v) => v.severity === 'warn')

@@ -1,4 +1,4 @@
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import {
   createGenerationPageCallbacks,
   generatePagesWithRetry,
@@ -28,6 +28,7 @@ import type { DesignContract } from '@shared/generation'
 import type { ModelTimeoutProfile } from '@shared/model-timeout'
 import type { ModelRuntimeConfig } from '../agent-runtime/model'
 import type { GenerationModelControl } from './context'
+import type { LayoutRulesProfile } from '@shared/layout-rules'
 import type { ImagePolicy } from '@shared/generation'
 import { prepareDeckImageAssets } from './deck-images'
 import { readDeckBackgroundManifest, resolveDeckBackgroundAsset } from './deck-backgrounds'
@@ -67,7 +68,9 @@ export type AddPageContext = {
   abortSignal: AbortSignal
   styleId: string
   styleSkillPrompt: string
+  layoutRules: LayoutRulesProfile
   layoutRulesPrompt: string
+  layoutRulesPlanningDigest: string
   styleKey: string
   styleName: string
   styleVersion: string
@@ -241,6 +244,7 @@ export async function executeAddPageGeneration(
       topic: context.topic,
       existingTitles,
       sourceDocumentPaths: [],
+      layoutRulesPlanningDigest: context.layoutRulesPlanningDigest,
       signal: context.abortSignal
     })
   } catch (planError) {
@@ -261,6 +265,7 @@ export async function executeAddPageGeneration(
         topic: context.topic,
         existingTitles,
         sourceDocumentPaths: [],
+        layoutRulesPlanningDigest: context.layoutRulesPlanningDigest,
         signal: context.abortSignal
       })
     } catch {
@@ -486,6 +491,7 @@ export async function executeAddPageGeneration(
         temperature: PAGE_GENERATION_TEMPERATURE,
         styleId: context.styleId,
         styleSkillPrompt: context.styleSkillPrompt,
+        layoutRules: context.layoutRules,
         layoutRulesPrompt: context.layoutRulesPrompt,
         styleKey: context.styleKey,
         styleName: context.styleName,

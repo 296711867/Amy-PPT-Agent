@@ -1,22 +1,5 @@
-import type { NativeImage } from 'electron'
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('electron', () => ({
-  BrowserWindow: class BrowserWindow {}
-}))
-
-vi.mock('@electron-toolkit/utils', () => ({
-  is: { dev: true }
-}))
-
-vi.mock('electron-log/main.js', () => ({
-  default: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn()
-  }
-}))
-
+import { describe, expect, it } from 'vitest'
+import { PNG } from 'pngjs'
 import {
   VIDEO_EXPORT_FRAME_SIZE,
   VIDEO_EXPORT_EVEN_DIMENSIONS_FILTER,
@@ -29,18 +12,15 @@ import {
 } from '../../../src/main/io/html-video/exporter'
 
 describe('html video exporter', () => {
-  it('normalizes captured frames back to the export canvas size', () => {
-    const normalizedImage = {}
-    const image = {
-      resize: vi.fn(() => normalizedImage)
-    }
+  it('normalizes captured PNG frames to the export canvas size', () => {
+    const src = new PNG({ width: 32, height: 18 })
+    src.data.fill(255)
+    const srcBuffer = PNG.sync.write(src)
 
-    expect(normalizeCapturedVideoFrameImage(image as unknown as NativeImage)).toBe(normalizedImage)
-    expect(image.resize).toHaveBeenCalledWith({
-      width: VIDEO_EXPORT_FRAME_SIZE.width,
-      height: VIDEO_EXPORT_FRAME_SIZE.height,
-      quality: 'best'
-    })
+    const resized = normalizeCapturedVideoFrameImage(srcBuffer)
+    const parsed = PNG.sync.read(resized)
+    expect(parsed.width).toBe(VIDEO_EXPORT_FRAME_SIZE.width)
+    expect(parsed.height).toBe(VIDEO_EXPORT_FRAME_SIZE.height)
   })
 
   it('scales ffmpeg output to even dimensions before libx264 encoding', () => {

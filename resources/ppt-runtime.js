@@ -1,10 +1,10 @@
 (function initPptRuntime(global) {
   if (!global || typeof global !== "object") return;
-  // @ohmyppt-ppt-runtime:arcsin1:v2.0.21
+  // @ohmyppt-ppt-runtime:arcsin1:v2.0.22
 
   var ppt = global.PPT && typeof global.PPT === "object" ? global.PPT : (global.PPT = {});
-  if (ppt.__runtimeVersion === "2.0.21") return;
-  ppt.__runtimeVersion = "2.0.21";
+  if (ppt.__runtimeVersion === "2.0.22") return;
+  ppt.__runtimeVersion = "2.0.22";
 
   function resolveSearchParams() {
     try {
@@ -248,8 +248,19 @@
 
   function resolveChartTarget(target) {
     var resolved = target;
-    if (typeof target === "string") {
-      resolved = global.document ? (document.querySelector(target) || document.getElementById(target)) : null;
+    if (typeof target === "string" && global.document) {
+      var trimmed = target.trim();
+      var bareId = trimmed.replace(/^#/, "");
+      resolved = document.getElementById(bareId);
+      if (!resolved) {
+        try { resolved = document.querySelector(trimmed); } catch (_err) { resolved = null; }
+      }
+      if (!resolved && bareId && /^[A-Za-z0-9_-]+$/.test(bareId)) {
+        resolved =
+          document.querySelector('[data-block-id="' + bareId + '"]') ||
+          document.querySelector('[data-chart-id="' + bareId + '"]') ||
+          document.querySelector('[data-chart="' + bareId + '"]');
+      }
     }
     if (resolved && resolved.canvas) {
       resolved = resolved.canvas;
@@ -261,6 +272,18 @@
       var nestedCanvas = resolved.querySelector("canvas");
       if (nestedCanvas && typeof nestedCanvas.getContext === "function") {
         return { canvas: nestedCanvas, chartTarget: nestedCanvas };
+      }
+      if (global.document && typeof document.createElement === "function") {
+        var autoCanvas = document.createElement("canvas");
+        autoCanvas.style.width = "100%";
+        autoCanvas.style.height = "100%";
+        autoCanvas.style.display = "block";
+        if (resolved.style && (!resolved.style.position || resolved.style.position === "static")) {
+          resolved.style.position = "relative";
+        }
+        resolved.classList && resolved.classList.add("ppt-chart-frame");
+        resolved.appendChild(autoCanvas);
+        return { canvas: autoCanvas, chartTarget: autoCanvas };
       }
     }
     return { canvas: resolved || null, chartTarget: resolved || null };

@@ -32,9 +32,10 @@ import type { RuntimeCredentials } from '../ipc/runtime/credentials'
 import type { RuntimeLocalFiles } from '../ipc/runtime/local-files'
 import type { RuntimeEmitters } from '../ipc/runtime/runtime-emitters'
 import {
-  buildLayoutRulesPrompt,
+  compileUnifiedRules,
   LAYOUT_RULES_SETTING_KEY,
-  normalizeLayoutRules
+  sanitizeStyleSkillPrompt,
+  type LayoutRulesProfile
 } from '@shared/layout-rules'
 import {
   normalizePageConcurrencyPreference,
@@ -218,7 +219,9 @@ export type CommonGenerationContext = {
     prompt: string
   }
   styleSkillPrompt: string
+  layoutRules: LayoutRulesProfile
   layoutRulesPrompt: string
+  layoutRulesPlanningDigest: string
   styleKey: string
   styleName: string
   styleVersion: string
@@ -577,9 +580,22 @@ export async function resolveCommonContext(
   })
   const modelRuntime = scopeModelRuntimeToSession(ctx.modelRuntime, sessionId)
 
+  const settings = await db.getAllSettings()
+  const appLocale: 'zh' | 'en' = settings.locale === 'en' ? 'en' : 'zh'
+  const slideSize = requireSessionSlideSize(sessionRecord)
+  const compiledRules = compileUnifiedRules(settings[LAYOUT_RULES_SETTING_KEY], slideSize)
+  const layoutRules = compiledRules.rules
+  const layoutRulesPrompt = compiledRules.prompt
+  const layoutRulesPlanningDigest = compiledRules.planningDigest
+
   const styleSnapshot = await db.getOrCreateSessionStyleSnapshot(sessionId)
   const styleId = styleSnapshot.styleId
   const styleAliases = parseJsonArray(styleSnapshot.aliases)
+  const rawStylePrompt =
+    styleSnapshot.styleSkill?.trim() ||
+    (styleSnapshot.description
+      ? `Use ${styleSnapshot.styleKey} style: ${styleSnapshot.description}`
+      : `Use ${styleSnapshot.styleKey} style.`)
   const styleSkill = {
     preset: {
       id: styleSnapshot.styleId,
@@ -590,11 +606,7 @@ export async function resolveCommonContext(
         ? `Use ${styleSnapshot.styleKey} style: ${styleSnapshot.description}`
         : `Use ${styleSnapshot.styleKey} style.`
     },
-    prompt:
-      styleSnapshot.styleSkill?.trim() ||
-      (styleSnapshot.description
-        ? `Use ${styleSnapshot.styleKey} style: ${styleSnapshot.description}`
-        : `Use ${styleSnapshot.styleKey} style.`)
+    prompt: sanitizeStyleSkillPrompt(rawStylePrompt, layoutRules) || rawStylePrompt
   }
 
   const existingProject = await db.getProject(sessionId)
@@ -625,13 +637,6 @@ export async function resolveCommonContext(
     projectDir,
     modelRuntime
   })
-  const settings = await db.getAllSettings()
-  const appLocale: 'zh' | 'en' = settings.locale === 'en' ? 'en' : 'zh'
-  const slideSize = requireSessionSlideSize(sessionRecord)
-  const layoutRulesPrompt = buildLayoutRulesPrompt(
-    normalizeLayoutRules(settings[LAYOUT_RULES_SETTING_KEY]),
-    slideSize
-  )
   const projectId = existingProject?.id ?? (await db.getProject(sessionId))?.id
   if (!projectId) throw new Error('Failed to resolve project for session')
 
@@ -657,7 +662,9 @@ export async function resolveCommonContext(
     styleSnapshot,
     styleSkill,
     styleSkillPrompt: styleSkill.prompt,
+    layoutRules,
     layoutRulesPrompt,
+    layoutRulesPlanningDigest,
     styleKey: styleSnapshot.styleKey,
     styleName: styleSnapshot.styleName,
     styleVersion: styleSnapshot.version,

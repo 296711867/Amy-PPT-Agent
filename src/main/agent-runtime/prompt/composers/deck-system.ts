@@ -6,9 +6,9 @@ import {
   buildCanvasScenarioContentRules,
   buildCanvasScenarioDeliveryGuard,
   buildCanvasScenarioExpansionRules,
+  buildFrontendCapabilities,
   CONTENT_LANGUAGE_RULES,
   CONTENT_WRITING_RULES,
-  FRONTEND_CAPABILITIES,
   SOURCE_DOCUMENT_FACT_RULE,
   SOURCE_DOCUMENT_READ_STRATEGY,
   SOURCE_GROUNDED_EXPANSION_RULES,
@@ -136,7 +136,7 @@ export function buildDeckAgentSystemPrompt(
           '- 在统一风格内制造每页的视觉惊喜：变化主视觉位置、信息节奏、留白比例或局部装饰语言。',
           '- 每页至少有一个清晰的视觉焦点，可以是关键数字、图表、概念符号、时间节点或一句核心判断。',
           '- 惊喜感服务于内容理解；不要为了变化加入无关装饰、复杂嵌套、遮挡文字或难以维护的结构。',
-          `- 同一套 ${canvasScenario.sequenceName} 内变化的是主视觉位置、卡片网格和背景分区；常规内容页的标题带（对齐、字号档位、kicker/装饰形态、标题-内容间距）整套统一，不得逐页更换标题位置。`
+          `- 同一套 ${canvasScenario.sequenceName} 内变化的是主视觉位置、卡片网格和背景分区；常规内容页的标题带（对齐、字号档位、标题-内容间距）整套统一且干净利落，不加眉标或标题下小字，不得逐页更换标题位置。`
         ].join('\n')
   const templateAssetGuards = isTemplateGeneration
       ? [
@@ -162,9 +162,10 @@ export function buildDeckAgentSystemPrompt(
             '4. Send a short summary as your final response.'
           ].join('\n')
         : [
-            '1. Analyze the slide requirements and follow the page-specific source instructions in the user message. If that message marks the page as a section agenda, do not inspect source documents.',
+            '1. Fast-path creative execution: Do NOT call ls or read_file on /<pageId>.html (it is an empty scaffold) or /images. All layout rules, style design tokens, design contract, and HTML protocol are already inline in this prompt.',
+            '2. Analyze the slide requirements and follow the page-specific source instructions in the user message. If that message marks the page as a section agenda, do not inspect source documents. Call update_single_page_file directly on your FIRST turn unless this slide specifically requires search_icons, search_chart_patterns, or a page-matched chart/diagram skill.',
             step3Instruction,
-            '3. Send a short summary as your final response.'
+            '4. Send a concise 1-sentence summary as your final response after the write tool succeeds.'
           ].join('\n')
       : [
           '1. get_session_context — read the session context and constraints',
@@ -180,6 +181,8 @@ export function buildDeckAgentSystemPrompt(
           '4. verify_completion() — check whether target pages are filled',
           "5. If pages are still empty, continue filling them, then report_generation_status('Generation completed', ...)"
         ].join('\n')
+  const layoutRuleSource =
+    context.layoutRuleSource ?? (isTemplateGeneration ? 'template' : 'skill')
   const prompt = deckSystemPromptCatalog.render('system', {
       pageWriteRequirement: isTemplateGeneration
         ? 'You MUST call update_template_page_file to write the current template page.'
@@ -191,12 +194,12 @@ export function buildDeckAgentSystemPrompt(
       contentLanguageRules: CONTENT_LANGUAGE_RULES,
       templateOrCreativeInstructions,
       sourceDocumentInstructions,
-      canvasConstraints: buildCanvasConstraints(context.slideSize, !isTemplateGeneration),
-      layoutCollisionRules: buildLayoutCollisionRules(context.slideSize, !isTemplateGeneration),
+      canvasConstraints: buildCanvasConstraints(context.slideSize, layoutRuleSource),
+      layoutCollisionRules: buildLayoutCollisionRules(context.slideSize, layoutRuleSource),
       canvasScenarioDeliveryGuard: buildCanvasScenarioDeliveryGuard(context.slideSize),
-      pageSemanticStructure: buildPageSemanticStructure(context.slideSize, !isTemplateGeneration),
+      pageSemanticStructure: buildPageSemanticStructure(context.slideSize, layoutRuleSource),
       canvasScenarioExpansionRules: buildCanvasScenarioExpansionRules(context.slideSize),
-      frontendCapabilities: FRONTEND_CAPABILITIES,
+      frontendCapabilities: buildFrontendCapabilities(context.exposedSkillNames),
       animationPreferencePromptWithSpacing: animationPreferencePrompt
         ? `${animationPreferencePrompt}\n\n`
         : '',

@@ -1,7 +1,7 @@
-import { ipcMain, BrowserWindow, shell } from 'electron'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
 import path from 'path'
 import fs from 'fs'
-import log from 'electron-log/main.js'
+import log from '@server/logger'
 import type { IpcContext } from '../context'
 import {
   resolveGlobalModelTimeouts,
@@ -27,6 +27,7 @@ import { runWithModelTemperatureControl } from '../../agent-runtime/model'
 import { buildThinkingSourceBrief } from '../../thinking/source-brief'
 import { buildThinkingSourcePlan } from '../../thinking/source-plan'
 import { normalizeFontSelection } from '@shared/generation'
+import { buildPlanningRulesDigest, LAYOUT_RULES_SETTING_KEY } from '@shared/layout-rules'
 import { classifyThinkingChatError, createThinkingChatIpcError } from '@shared/thinking-chat-error'
 import type {
   ThinkingChatMessage,
@@ -202,9 +203,7 @@ export function registerThinkingHandlers(ctx: IpcContext): void {
     const storagePath = await resolveStoragePath()
     await readWorkspace(storagePath, thinkingId)
     const dir = resolveThinkingDir(storagePath, thinkingId)
-    const result = await shell.openPath(dir)
-    if (result) throw new Error(result)
-    return { success: true }
+    return { success: true, path: dir }
   })
 
   ipcMain.handle(
@@ -343,15 +342,7 @@ export function registerThinkingHandlers(ctx: IpcContext): void {
         summary: string
         id?: string
       }): void => {
-        const windows = BrowserWindow.getAllWindows()
-        for (const win of windows) {
-          if (win.isDestroyed() || win.webContents.isDestroyed()) continue
-          try {
-            win.webContents.send('thinking:stream:thinking', { thinkingId, ...event })
-          } catch {
-            /* window may have closed */
-          }
-        }
+        ipcMain.broadcast('thinking:stream:thinking', { thinkingId, ...event })
       }
 
       const documentAttachments = Array.isArray(attachments)
@@ -375,6 +366,9 @@ export function registerThinkingHandlers(ctx: IpcContext): void {
         summary: '正在连接模型服务'
       })
 
+      const rawLayoutRules = await db.getSetting<unknown>(LAYOUT_RULES_SETTING_KEY)
+      const layoutRulesPlanningDigest = buildPlanningRulesDigest(rawLayoutRules)
+
       let result
       try {
         result = await runWithModelTemperatureControl(activeModel, () =>
@@ -389,6 +383,7 @@ export function registerThinkingHandlers(ctx: IpcContext): void {
             recentMessages: Array.isArray(recentMessages)
               ? recentMessages.slice(-8)
               : workspace.messages.slice(-8),
+            layoutRulesPlanningDigest,
             provider: activeModel.provider,
             apiKey: activeModel.apiKey,
             model: activeModel.model,
@@ -426,21 +421,13 @@ export function registerThinkingHandlers(ctx: IpcContext): void {
       ])
 
       // Send final result with the full reply for typing animation
-      const windows = BrowserWindow.getAllWindows()
-      for (const win of windows) {
-        if (win.isDestroyed() || win.webContents.isDestroyed()) continue
-        try {
-          win.webContents.send('thinking:stream:end', {
-            thinkingId,
-            reply: result.reply,
-            thinkingMd: result.thinkingMd,
-            contextMd: result.contextMd,
-            stage: result.stage
-          })
-        } catch {
-          /* window may have closed */
-        }
-      }
+      ipcMain.broadcast('thinking:stream:end', {
+        thinkingId,
+        reply: result.reply,
+        thinkingMd: result.thinkingMd,
+        contextMd: result.contextMd,
+        stage: result.stage
+      })
 
       log.info('[thinking] chat result', {
         thinkingId,

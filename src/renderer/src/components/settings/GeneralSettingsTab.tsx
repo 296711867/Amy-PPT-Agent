@@ -1,4 +1,4 @@
-import { FolderSearch, Palette } from 'lucide-react'
+import { Palette, Save } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card'
 import { Input } from '../ui/Input'
@@ -12,7 +12,8 @@ interface GeneralSettingsTabProps {
   theme: UiThemeId
   storagePath: string
   t: SettingsTranslate
-  onChoosePath: () => void
+  onStoragePathChange: (nextPath: string) => void
+  onSaveStoragePath: () => void
   onLangChange: (lang: 'zh' | 'en') => void
   onThemeChange: (theme: UiThemeId) => void
 }
@@ -22,7 +23,8 @@ export function GeneralSettingsTab({
   theme,
   storagePath,
   t,
-  onChoosePath,
+  onStoragePathChange,
+  onSaveStoragePath,
   onLangChange,
   onThemeChange
 }: GeneralSettingsTabProps): React.JSX.Element {
@@ -93,17 +95,17 @@ export function GeneralSettingsTab({
             <div className="flex gap-2">
               <Input
                 value={storagePath}
-                readOnly
+                onChange={(event) => onStoragePathChange(event.target.value)}
                 placeholder={t('settings.storagePlaceholder')}
                 className="h-10 min-w-0 flex-1"
               />
               <Button
-                variant="secondary"
-                onClick={onChoosePath}
-                className="h-10 min-w-[96px] shrink-0 rounded-lg border border-border px-4"
+                variant="outline"
+                onClick={onSaveStoragePath}
+                className="h-10 min-w-[96px] shrink-0 rounded-full px-5 text-xs font-semibold"
               >
-                <FolderSearch className="mr-1.5 h-4 w-4" />
-                {t('settings.choose')}
+                <Save className="mr-1.5 h-3.5 w-3.5" />
+                {t('common.save')}
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">{t('settings.storageHint')}</p>

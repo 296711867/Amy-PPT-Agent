@@ -1,8 +1,14 @@
-import { app, BrowserWindow, dialog, ipcMain, shell, type WebContents } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import { pathToFileURL } from 'node:url'
-import log from 'electron-log/main.js'
+import { getResourcesRoot, getWebExportsRoot } from '@server/env'
+import {
+  buildPreviewUrlForFile,
+  registerAllowedWorkspaceRoot,
+  registerDownloadToken
+} from '@server/files/mounts'
+import log from '@server/logger'
+import { rpcBus as ipcMain } from '@server/rpc-bus'
+import { localAssetUrl } from '@shared/local-asset'
 import { nanoid } from 'nanoid'
 import * as cheerio from 'cheerio'
 import type { IpcContext } from '../ipc/context'
@@ -105,13 +111,11 @@ function asRecord(payload: unknown): Record<string, unknown> {
 }
 
 function resolveRuntimeScriptHrefs(): string[] {
-  const resourcesDir = app.isPackaged
-    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'resources')
-    : path.join(process.cwd(), 'resources')
+  const resourcesDir = getResourcesRoot()
   return ['chart.v4.js', 'ppt-runtime.js']
     .map((fileName) => path.join(resourcesDir, fileName))
     .filter((filePath) => fs.existsSync(filePath))
-    .map((filePath) => pathToFileURL(filePath).href)
+    .map((filePath) => localAssetUrl(filePath))
 }
 
 export interface HtmlEditorImportResult {
@@ -388,10 +392,7 @@ export async function applyHtmlEditsForDocument(
 }
 
 export function registerHtmlEditorHandlers(ctx: IpcContext): void {
-  const { mainWindow, resolveStoragePath, db } = ctx
-
-  const resolveOwnerWindow = (sender: WebContents): BrowserWindow =>
-    BrowserWindow.fromWebContents(sender) ?? BrowserWindow.getFocusedWindow() ?? mainWindow
+  const { resolveStoragePath, db } = ctx
 
   const resolveDocument = (docId: string) => resolveHtmlEditorDocument(ctx, docId)
 
@@ -408,30 +409,18 @@ export function registerHtmlEditorHandlers(ctx: IpcContext): void {
   })
 
   // ─── html-editor:chooseAndImportMedia ──────────────────
-  ipcMain.handle('html-editor:chooseAndImportMedia', async (event, payload: unknown) => {
+  ipcMain.handle('html-editor:chooseAndImportMedia', async (_event, payload: unknown) => {
     const r = asRecord(payload)
     const docId = typeof r.docId === 'string' ? r.docId.trim() : ''
     const mediaType: HtmlEditorMediaType = r.mediaType === 'video' ? 'video' : 'image'
+    const sourcePath = typeof r.filePath === 'string' ? r.filePath.trim() : ''
     if (!docId) throw new Error('文档 ID 不能为空')
+    if (!sourcePath) return { cancelled: true }
 
     const document = await resolveDocument(docId)
-    const ownerWindow = resolveOwnerWindow(event.sender)
-    const result = await dialog.showOpenDialog(ownerWindow, {
-      title: mediaType === 'video' ? '选择视频' : '选择图片',
-      buttonLabel: '添加',
-      properties: ['openFile'],
-      filters: [
-        {
-          name: mediaType === 'video' ? 'Videos' : 'Images',
-          extensions: getHtmlEditorMediaExtensions(mediaType)
-        }
-      ]
-    })
-    if (result.canceled || result.filePaths.length === 0) return { cancelled: true }
-
     const media = await importHtmlEditorMedia({
       workspaceDir: document.dir,
-      sourcePath: result.filePaths[0],
+      sourcePath,
       mediaType
     })
     allowLocalAssetRoot(document.dir)
@@ -439,7 +428,7 @@ export function registerHtmlEditorHandlers(ctx: IpcContext): void {
   })
 
   // ─── html-editor:import ────────────────────────────────
-  ipcMain.handle('html-editor:import', async (event) => {
+  ipcMain.handle('html-editor:import', async (_event, payload?: unknown) => {
     let storagePath: string
     try {
       storagePath = await resolveStoragePath()
@@ -447,21 +436,11 @@ export function registerHtmlEditorHandlers(ctx: IpcContext): void {
       return { cancelled: true, reason: 'storage-not-configured' }
     }
 
-    const ownerWindow = resolveOwnerWindow(event.sender)
-    const openResult = await dialog.showOpenDialog(ownerWindow, {
-      title: '导入 HTML 文件',
-      buttonLabel: '导入',
-      properties: ['openFile'],
-      filters: [
-        { name: 'HTML', extensions: ['html', 'htm'] },
-        { name: '所有文件', extensions: ['*'] }
-      ]
-    })
-    if (openResult.canceled || openResult.filePaths.length === 0) {
+    const r = asRecord(payload)
+    const sourcePath = typeof r.filePath === 'string' ? r.filePath.trim() : ''
+    if (!sourcePath) {
       return { cancelled: true, reason: 'user-cancelled' }
     }
-
-    const sourcePath = openResult.filePaths[0]
     let workingDir: string | null = null
     try {
       const raw = await fs.promises.readFile(sourcePath, 'utf-8')
@@ -638,19 +617,20 @@ export function registerHtmlEditorHandlers(ctx: IpcContext): void {
   })
 
   // ─── html-editor:export ────────────────────────────────
-  ipcMain.handle('html-editor:export', async (event, payload: unknown) => {
+  ipcMain.handle('html-editor:export', async (_event, payload: unknown) => {
     const r = asRecord(payload)
     const html = typeof r.html === 'string' ? r.html : ''
     if (!html) throw new Error('导出内容为空')
-    const ownerWindow = resolveOwnerWindow(event.sender)
-    const saveResult = await dialog.showSaveDialog(ownerWindow, {
-      title: '导出 HTML',
-      defaultPath: typeof r.suggestedName === 'string' ? r.suggestedName : 'edited.html',
-      filters: [{ name: 'HTML', extensions: ['html', 'htm'] }]
-    })
-    if (saveResult.canceled || !saveResult.filePath) return { cancelled: true }
-    await fs.promises.writeFile(saveResult.filePath, html, 'utf-8')
-    return { cancelled: false, path: saveResult.filePath }
+    const rawName = typeof r.suggestedName === 'string' && r.suggestedName.trim()
+      ? r.suggestedName.trim()
+      : 'edited.html'
+    const fileName = rawName.toLowerCase().endsWith('.html') || rawName.toLowerCase().endsWith('.htm')
+      ? rawName
+      : `${rawName}.html`
+    const outputPath = path.join(getWebExportsRoot(), `${Date.now()}-${fileName}`)
+    await fs.promises.writeFile(outputPath, html, 'utf-8')
+    const dl = registerDownloadToken(outputPath, fileName)
+    return { cancelled: false, path: outputPath, downloadUrl: dl.downloadUrl, fileName: dl.fileName }
   })
 
   // ─── html-editor:openInBrowser ─────────────────────────
@@ -660,15 +640,9 @@ export function registerHtmlEditorHandlers(ctx: IpcContext): void {
     if (!docId) return { ok: false }
     try {
       const document = await resolveDocument(docId)
-      const error = await shell.openPath(document.htmlPath)
-      if (error) {
-        log.warn('[html-editor:openInBrowser] failed', {
-          htmlPath: document.htmlPath,
-          message: error
-        })
-        return { ok: false }
-      }
-      return { ok: true }
+      registerAllowedWorkspaceRoot(document.dir)
+      const built = buildPreviewUrlForFile(document.htmlPath, { bridge: false })
+      return { ok: true, url: built.url }
     } catch (error) {
       log.warn('[html-editor:openInBrowser] failed', {
         message: error instanceof Error ? error.message : String(error)
@@ -685,8 +659,7 @@ export function registerHtmlEditorHandlers(ctx: IpcContext): void {
     try {
       const document = await resolveDocument(docId)
       await fs.promises.access(document.htmlPath, fs.constants.R_OK)
-      shell.showItemInFolder(document.htmlPath)
-      return { ok: true }
+      return { ok: true, path: document.htmlPath }
     } catch (error) {
       log.warn('[html-editor:revealFile] failed', {
         docId,
