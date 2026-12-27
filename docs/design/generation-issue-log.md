@@ -243,6 +243,37 @@
 - **验收产物**：`【Fixed-Editable】PPT_ 运放的种类介绍与参数讲解.pptx`，15 页，SHA256 `B66567ED2BCA7A9D3AA3DAE07DD562F9DD35BB163881D04ACB03A055A5BB246B`。
 - **状态**：已修复并通过真实文件导出、结构检查和逐页渲染验收。
 
+## I-27 中文字体已声明嵌入且 PowerPoint 返回 Embedded=-1，实际回渲仍然回退宋体
+
+- **现象**（2026-12-27，《星布谷地》8 页高定制片）：导出的可编辑 PPTX 已包含 `ppt/fonts/*.fntdata`，`ppt/presentation.xml` 中存在嵌入字体声明，Microsoft PowerPoint COM 返回 `Embedded=-1`。在没有预装目标字体的 Windows 环境中，实际回渲仍然回退到宋体。仅检查字体文件存在性和 COM 嵌入状态会产生验收假阳性。
+- **根因（两层）**：
+  1. `fonteditor-core` 的 `ttf2eot` 将 TrueType OS/2 表中的 `ulUnicodeRange1..4` 和 `ulCodePageRange1..2` 按原始大端字节复制到 EOT 头部。Windows 嵌入字体加载路径按小端字段解释这些位掩码，导致中文字符范围和代码页信息错误。
+  2. 已完成定型的大型中文单文件 TrueType 又经过 `TTFWriter` 重建，可能破坏 OS/2 范围信息，使 PowerPoint 实际加载字体失败并进入系统字体回退链路。
+- **修复**（`c318b90`，`src/main/io/html-pptx/font-collect.ts`）：
+  1. 在 `normalizeEotPayload` 中规范化 EOT 名称字符串与样式名称，修正偏移 `36`、`40`、`44`、`48`、`52`、`56` 的六个位掩码字段端序，补充 CJK 字符范围和代码页标志。
+  2. 使用 `canWrapPristineSingleTtf` 检查单个 TrueType 文件的内部家族名及 Bold/Italic 状态。匹配时通过 `wrapPristineTtfAsEot` 保留原始 sfnt 载荷，避免再次经过 `TTFWriter`。
+  3. 保留多分片合并及需要元数据调整的处理路径，继续检查字体授权标志和实际字符覆盖。
+- **验证**：
+  1. `tests/unit/html-pptx/font-collect.test.ts` 已包含 EOT 字体名称、中文字符集以及 UnicodeRange 和 CodePageRange 小端位掩码断言。
+  2. 实战终稿采用 `PlanetDeckRound` 静态 Regular 400 和 Bold 700，两个文件各覆盖 7,546 个码位，稿件实际用字覆盖 391/391，双字重覆盖差异为 0。导出的 8 页 PPTX 包含 86 处原生可编辑文字 Run、2 个嵌入字体文件及同一字体家族的 Regular/Bold 槽位，实际引用字体为 `PlanetDeckRound`，导出警告为 0。
+  3. 未预装目标字体的 Windows PowerPoint 实机验收中，新增原稿未出现的汉字“测试”，完成编辑、保存、关闭及重新打开，确认 `edited=True`、`persisted=True`、`font=PlanetDeckRound`。独立抽检 34 处关键文字区域，水平漂移为 0 px，垂直偏移全部不超过 4 px。
+  4. 回归覆盖已补齐：`tests/unit/html-pptx/font-collect.test.ts` 已新增真实分片 `400-normal-89/94/95.woff2` 合并与 cmap 逐字解码回归（T2）、单文件静态 TrueType 无损直包逐字节一致性回归（T3）、双字重 Regular/Bold 槽位隔离回归（T4）以及零覆盖/部分缺字/家族名不一致负例（T5）；`scripts/designer-workflow/fonts.py` 与 `test_workflow.py` 补齐 GB2312 6,763 字 ∪ 稿件双字重构建与 `fsType=0` 只读门禁。
+- **状态**：导出缺陷已修复，真实文件已通过无预装环境 PowerPoint 回渲与编辑保存复开验收（`scripts/designer-workflow/cli.py verify --delivery final` 8/8 通过），自动化回归已全部入库。
+
+## I-28 高定页面在 Chromium 中可见的四条细竖向分隔线在 PowerPoint 回渲中消失
+
+- **现象**（2026-12-27，《星布谷地》8 页高定制片）：第二版整体评价达到 96/100，独立复核为 97/100，但 P4 和 P7 各有两条竖向分隔线在 PowerPoint 实际回渲中不可见。四条分隔线均使用宽度为 2–3 px 的 CSS `<div>` 表达，Chromium 预览可以正常看到。
+- **根因（已定位到对象表达层）**：本次页面的细窄 CSS 装饰对象在转换为 PPTX 并由 PowerPoint 回渲后未保留可见的线条效果。局部像素采样确认目标区域与相邻背景灰度完全相同。现有证据尚不足以进一步区分图形提取、尺寸量化或其他转换环节，不将具体底层机制记录为已确诊的全局导出器缺陷。
+- **修复**：
+  1. 仅对出现实机异常的四条分隔线执行局部兼容性替换，使用 3× 透明 PNG 保留线条效果。
+  2. P4 使用 `12×84` 像素、`#91A9D4` 的透明 PNG。P7 使用 `12×384` 像素、`#C6AA82` 的透明 PNG。
+  3. 保留其他适合原生表达的普通形状及可编辑文字，不对整页或所有简单几何对象进行光栅化。
+- **验证**：
+  1. 修复前 P4 目标区域与背景灰度为 48 和 48，P7 为 243 和 243。四条分隔线灰度差均为 0。
+  2. 修复后重新导出并执行 1600×900 双端回渲。P4 的 Chromium 与 PowerPoint 局部灰度差分别为 107.0 和 107.1，P7 分别为 66.0 和 67.0，四条分隔线全部可见。
+  3. 通用 ROI 对比度检测与 4 段连续性取证已产品化为 `scripts/designer-workflow/verify.py`（`evaluate_region_contrast` / `check_region_contrast`），并在 `scripts/designer-workflow/test_workflow.py` 中使用原创合成图覆盖线条正常、完全消失、低对比度与局部中断四种场景；在真实终稿 4 条分隔线上复跑 `cli.py verify --delivery final` 全部通过。
+- **状态**：本次作品已通过 4/4 分隔线实机复验，通用 ROI 像素对比度验收工具及自动化回归均已入库。相关取证方法见 [设计师制片案例 01](./designer-workflow-case-study.md)。
+
 ---
 
 ## 已知观测点（未立案，等真实运行数据）

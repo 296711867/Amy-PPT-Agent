@@ -176,7 +176,21 @@ describe('Designer Distillation MCP Tools, Resources & Prompt', () => {
     )
     expect(Object.keys(archJson.archetypes)).toHaveLength(12)
 
-    // Prompt
+    const workflowRes = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 401,
+      method: 'resources/read',
+      params: { uri: 'amy://designers/workflow' }
+    })
+    const workflowText = (
+      workflowRes as { result: { contents: Array<{ text: string }> } }
+    ).result.contents[0].text
+    expect(workflowText).toContain('Amy Designer Workflow')
+    expect(workflowText).toContain('scripts/designer-workflow/cli.py')
+    expect(workflowText).toContain('amy_compose_designer_deck')
+    expect(workflowText).toContain('amy_create_custom_deck')
+
+    // Prompt (default auto + final)
     const promptResp = await mcp.handleMessage({
       jsonrpc: '2.0',
       id: 5,
@@ -190,7 +204,39 @@ describe('Designer Distillation MCP Tools, Resources & Prompt', () => {
       promptResp as { result: { messages: Array<{ content: { text: string } }> } }
     ).result.messages[0].content.text
     expect(promptText).toContain('鸣潮')
+    expect(promptText).toContain('"track":"auto"')
+    expect(promptText).toContain('"delivery":"final"')
     expect(promptText).toContain('amy_compose_designer_deck')
+    expect(promptText).toContain('amy_create_custom_deck')
+
+    // Prompt (explicit custom + draft)
+    const customPromptResp = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'prompts/get',
+      params: {
+        name: 'amy_designer_workflow',
+        arguments: { targetIp: '星布谷地', pageCount: '8', track: 'custom', delivery: 'draft' }
+      }
+    })
+    const customPromptText = (
+      customPromptResp as { result: { messages: Array<{ content: { text: string } }> } }
+    ).result.messages[0].content.text
+    expect(customPromptText).toContain('"track":"custom"')
+    expect(customPromptText).toContain('"delivery":"draft"')
+    expect(customPromptText).toContain('轨道 B（custom）')
+
+    // Prompt rejects invalid track value
+    const badTrackResp = await mcp.handleMessage({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'prompts/get',
+      params: {
+        name: 'amy_designer_workflow',
+        arguments: { targetIp: '星布谷地', track: 'invalid-track' }
+      }
+    })
+    expect('error' in (badTrackResp as Record<string, unknown>)).toBe(true)
   })
 
   it('blocks SSRF targets in amy_extract_web_assets and unmanaged file paths in amy_register_design_assets', async () => {

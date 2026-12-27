@@ -331,7 +331,7 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
     }
   }
 
-  it('exposes all 18 tools, 7 resources, and 4 prompts cleanly', async () => {
+  it('exposes all 18 tools, 8 resources, and 4 prompts cleanly', async () => {
     const { client } = createMockClient()
     const mcp = createAmyMcpServer(client)
     const meta = mcp.getMetadata()
@@ -359,6 +359,7 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
         'amy_compose_designer_deck'
       ])
     )
+    expect(meta.resources).toHaveLength(8)
     expect(meta.resources).toEqual(
       expect.arrayContaining([
         'amy://guide/design-contract',
@@ -366,6 +367,7 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
         'amy://styles/catalog',
         'amy://sessions/list',
         'amy://designers/catalog',
+        'amy://designers/workflow',
         'amy://designers/dianshi-qwq/guide',
         'amy://designers/dianshi-qwq/archetypes'
       ])

@@ -1,5 +1,14 @@
 # Amy-PPT Changelog
 
+## Unreleased (feat/designer-distillation)
+
+- **Amy Designer Workflow 1.0 (8-Stage Dual-Track Production SOP & Offline CLI Toolkit)**:
+  - Productized the battle-tested 8-stage dual-track designer production workflow (`docs/DESIGNER-WORKFLOW.md`) as a single source of truth imported via `?raw` into `src/server/mcp/designer-tools.ts`, exposing MCP Resource `amy://designers/workflow` (total **18 Tools · 8 Resources · 4 Prompts**) and upgrading prompt `amy_designer_workflow` with optional `track` (`auto | archetype | custom`) and `delivery` (`draft | final`) parameters.
+  - Added reusable offline production CLI (`scripts/designer-workflow/cli.py`, also runnable via `pnpm run designer:workflow`) with four subcommands: `fonts` (GB2312 6,763 Hanzi ∪ manuscript Regular 400 + Bold 700 static TTF builder with read-only `fsType=0` & post-reopen `cmap` verification), `frame` (4-neighbor BFS interior alpha window mask & composite with leak-to-border guards), `svg` (selective 3× transparent PNG pre-rasterizer via `playwright-core` with full network/script blocking and SHA-1 dedup), and `verify` (OOXML L2 audit, Windows PowerPoint COM 1600×900 back-render L3, temp-copy live edit/save/reopen L4, per-ROI contrast checks, and honest 3-state `passed | failed | not_run` exit-code reporting).
+  - Documented Case Study 01 (`docs/design/designer-workflow-case-study.md`, v1 83 → v2 96 → v3 98/100) and appended issue-ledger entries `I-27` (CJK EOT little-endian & pristine single-TTF embedding fix in `font-collect.ts`) and `I-28` (thin vertical divider visibility in PowerPoint via per-ROI pixel auditing), plus added an original architecture diagram (`docs/assets/designer-workflow-architecture.svg`) and fixed stale CLI flags in `docs/DESIGNER-DISTILLATION.md` and MCP counts in `README.md`.
+- **Designer Distillation Engine & Dual-Render Font Pipeline**:
+  - Added reusable offline designer distillation CLI (`scripts/distill-designer/cli.py`), first zero-PII public designer skill pack (`resources/designer-skills/dianshi-qwq/`, 5 UI families × 12 archetypes distilled from 64 portfolios / 1,047 qualified slides), 3-layer official website font evidence (`fontEvidence`), MCP custom font bundling (`assets/fonts/`), OOXML embedded font inspection, and root-cause fixes for CJK EOT embedding in `src/main/io/html-pptx/font-collect.ts`.
+
 ## 2.0.0 - 2026-12-26 (Pure Web Edition + Unified Rules v4)
 
 - **100% Pure Web Architecture (Electron Removed)**: Replaced Electron, `electron-builder`, `electron-vite`, `<webview>`, and `safeStorage` with a dual-origin Node 22 HTTP/SSE server (`:3210` API/SPA + `:3211` isolated preview origin), typed `postMessage` editor bridge (`AMY_PREVIEW_PROTOCOL`), `playwright-core` Chrome/Edge render pool, and AES-256-GCM (`enc:v2:`) credential storage.

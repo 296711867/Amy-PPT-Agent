@@ -1,8 +1,8 @@
 # Amy-PPT 设计师蒸馏引擎（Designer Distillation）
 
-`feat/designer-distillation` 分支为 Amy-PPT 新增了一套**可复用的多设计师风格蒸馏体系**，能够把真实人类设计师的二创 PPT 作品集离线蒸馏为标准化、零隐私泄露的 **Designer Skill Pack**，并原生接入 MCP 工具链，实现：
+`feat/designer-distillation` 分支为 Amy-PPT 新增了一套**可复用的多设计师风格蒸馏体系**，能够把真实人类设计师的二创 PPT 作品集离线蒸馏为标准化、零隐私泄露的 **Designer Skill Pack**，并原生接入 MCP 工具链与八阶段双轨制片工作流（完整操作规范见 [`docs/DESIGNER-WORKFLOW.md`](./DESIGNER-WORKFLOW.md)，实战案例复盘见 [`docs/design/designer-workflow-case-study.md`](./design/designer-workflow-case-study.md)）：
 
-> **官网侦察与字体取证 → 字体定型 & 智能裁图/多图参考生成无字干净 UI 底图 → 受管资产登记（Alpha / `contentBox` / SHA-256） → 确定性 12 原型 × 5 视觉家族或定制排版构建（含 `assets/fonts/` 统一字体打包） → 受控 `DesignerPolicy` 防陋习门禁 → Chromium 实机视觉巡检 → 100% 原生可编辑 `.pptx` 导出（自动 EOT 字体嵌入 + OOXML 核验） → PowerPoint 双端回渲交付验证**
+> **官网视觉与三层字体取证 → 蓝图定型、双轨选择与全字库双字重准备 → 智能裁图 / 手绘相框内窗合成 / 复杂 SVG 选择性预光栅 → 受管资产登记（Alpha / `contentBox` / SHA-256） → 确定性 12 原型或高定建稿（强制 `qualityStatus=passed`） → Chromium 实机视觉精修 → 原生可编辑 `.pptx` 导出（中文 EOT 嵌入 + OOXML 核验） → PowerPoint 实机双端回渲、零预装编辑复开与局部 ROI 验收**
 
 ---
 
@@ -40,11 +40,12 @@
 ```bash
 # 1. 从本地作品集目录离线蒸馏新设计师 Skill 包（自动 SHA-256 去重 + 4 分类清洗 + PII 自动隔离）
 python scripts/distill-designer/cli.py distill \
-  --source-dir "D:/path/to/designer-portfolio" \
+  --portfolio "D:/path/to/designer-portfolio" \
   --designer-id "designer-alex" \
   --display-name "Alex" \
-  --output-dir "resources/designer-skills/designer-alex" \
-  --private-report-dir "tmp/private-report-alex"
+  --domain "game-fanwork" \
+  --private-out "tmp/private-report-alex" \
+  --public-out "resources/designer-skills/designer-alex"
 
 # 2. 公开入库前必须通过零隐私白名单校验（拦截 QQ/微信/手机号/邮箱/本地路径/原图截图）
 python scripts/distill-designer/cli.py verify-public-pack \
@@ -60,7 +61,7 @@ python scripts/distill-designer/cli.py verify-public-pack \
 1. **零隐私入库红线**：`resources/designer-skills/` 仅允许纯结构 JSON 与模板化 Markdown；所有含个人联系方式（QQ/微信/手机/邮箱/自我介绍尾页）的样本页在蒸馏阶段自动归入 `pii-quarantine`，由 `verify-public-pack` 强制把关。
 2. **SSRF 钉死防护**：`amy_extract_web_assets` 采用逐跳重定向校验、全量 IPv4/IPv6 私有保留段拦截、固定 DNS 地址连接及隔离无头浏览器 `route.fulfill`（严禁浏览器直连外网），遇到登录墙或人机验证（`accessLimited: true`）立即停止，绝不绕过。
 3. **服务端可信策略门禁**：`amy_compose_designer_deck` 严格拒绝客户端夹带 `policy` / `designerPolicy` / 原始 `html` 或绕过质量门禁；仅允许使用服务端 `skill-registry` 加载的可信 `DesignerPolicy`，对默认非设计师模式零回归。
-4. **原生可编辑性保证**：所有版式基于 `html2pptx` 三元安全原语构建（零 `clip-path`/`backdrop-filter`/`transform`/`writing-mode`），透明立绘按 `contentBox` 紧密缩放，深色主题徽章采用描边高亮芯片以彻底消除背景截屏误判残影，实现 Chromium 与 Microsoft PowerPoint 回渲双端高保真一致与 100% 原生可编辑文本。
+4. **原生可编辑性保证**：所有原型版式基于 `html2pptx` 三元安全原语构建（零 `clip-path`/`backdrop-filter`/`transform`/`writing-mode`），透明立绘按 `contentBox` 紧密缩放，深色主题徽章采用描边高亮芯片以消除背景截屏误判残影，尽量保留正文、标题、标签与普通形状的原生可编辑性，并结合 `scripts/designer-workflow/cli.py verify` 完成 Chromium 与 Microsoft PowerPoint 双端实机验收。
 
 ---
 

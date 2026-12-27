@@ -3,9 +3,9 @@
 
 # Amy-PPT Web 2.0
 
-**纯 Web 双源架构 · 极简一键创作 · 56 套 v8.0 正交差异化骨相模板 · 12 套开源字体预设与 CJK 轻量分片 · 全局统一「PPT 陋习清零」门禁 · 13 工具原生 MCP 与多 Agent 协同制片**
+**纯 Web 双源架构 · 极简一键创作 · 56 套 v8.0 正交差异化骨相模板 · 设计师蒸馏与八阶段双轨制片流 · 12 套开源字体预设与 CJK 轻量分片 · 全局统一「PPT 陋习清零」门禁 · 18 工具原生 MCP 与多 Agent 协同制片**
 
-[核心特性海报](#产品视觉海报与核心亮点) · [v8.0 模板系统](#56-套-v80-正交骨相模板系统) · [实机作品展廊](#官方实机作品展廊showcase) · [多 Agent 制片流](#多-agent-协同制片与-mcp-编排) · [字体与轻量分片](#开源字体搭配与轻量级字体转换工具) · [MCP 接入](./docs/MCP.md) · [快速开始](#本地开发与运行)
+[核心特性海报](#产品视觉海报与核心亮点) · [设计师蒸馏与制片工作流](#设计师蒸馏与八阶段双轨制片工作流) · [v8.0 模板系统](#56-套-v80-正交骨相模板系统) · [实机作品展廊](#官方实机作品展廊showcase) · [多 Agent 制片流](#多-agent-协同制片与-mcp-编排) · [字体与轻量分片](#开源字体搭配与轻量级字体转换工具) · [MCP 接入](./docs/MCP.md) · [快速开始](#本地开发与运行)
 
 <br />
 
@@ -13,7 +13,7 @@
 
 </div>
 
-Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架构（Node 22 + Vite + React 19）**。采用极简现代 SaaS 创作工作台布局，深度融合 `oh-my-ppt` 风格与 PDF 本地解析能力，重构全局单一真相源（SSOT）规则引擎，内置 **12 套开源字体搭配 + WOFF2/CJK 按需分片工具**，并开放 **13 工具原生 MCP 服务端**，实现外部顶级模型（GPT-6.3-Astra / Claude / GLM-5.3 等）从「联网调研 → 生图/搜图 → 智能裁图 → 建稿渲染 → 多模型视觉审查 → 可编辑 PPTX 导出」的端到端自动化制片。
+Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架构（Node 22 + Vite + React 19）**。采用极简现代 SaaS 创作工作台布局，深度融合 `oh-my-ppt` 风格与 PDF 本地解析能力，重构全局单一真相源（SSOT）规则引擎，内置 **12 套开源字体搭配 + WOFF2/CJK 按需分片工具**、**可复用设计师蒸馏体系（`dianshi-qwq`）与八阶段双轨高定制片工作流**，并开放 **18 Tools · 8 Resources · 4 Prompts 原生 MCP 服务端**，实现外部顶级模型（GPT-6.3-Astra / Claude / GLM-5.3 等）从「设计师加载 → 官网视觉与字体取证 → 专属双字重与素材预处理 → 双轨建稿 → Chromium × PowerPoint 双端实机验收」的端到端自动化制片。
 
 ---
 
@@ -36,6 +36,24 @@ Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架�
   <img src="docs/showcase/promo/promo-storyboard-12.jpg" alt="Amy-PPT Web 2.0 官方宣传片 12 幕分镜总览" width="960" />
 </div>
 </details>
+
+---
+
+## 设计师蒸馏与八阶段双轨制片工作流
+
+> “我把我自己蒸馏了。” —— 将真实设计师的二创作品集离线提炼为可复用 Skill Pack，再把一次从 83 分打磨至 98 分的真实高定交付沉淀为标准制片工作流与离线 CLI 工具箱。
+
+<div align="center">
+  <img src="docs/assets/designer-workflow-architecture.svg" alt="Amy Designer Workflow 1.0：从设计师蒸馏到双端高保真交付架构图" width="960" />
+</div>
+
+- **离线设计师蒸馏引擎**（[`docs/DESIGNER-DISTILLATION.md`](./docs/DESIGNER-DISTILLATION.md) · `scripts/distill-designer/cli.py`）：
+  - 首个公开设计师包 `dianshi-qwq` 从 **64 份真实作品集（去重 62 份，全量扫描 1,341 页，自动隔离 34 页 PII 隐私页，采用 1,047 页合格样本）** 提炼出 **5 套视觉家族 × 12 套可执行版式原型 × 4 层解耦 DNA/Policy/多图配方**，严格通过 `verify-public-pack` 零隐私、零原图白名单校验。
+- **八阶段双轨高定制片规范**（[`docs/DESIGNER-WORKFLOW.md`](./docs/DESIGNER-WORKFLOW.md) · MCP `amy_designer_workflow` & `amy://designers/workflow`）：
+  - 支持 **轨道 A（`archetype` · `amy_compose_designer_deck` 确定性快速出稿）** 与 **轨道 B（`custom` · `amy_create_custom_deck` 强 IP 高定 / 专属双字重字体 / 手绘 UI）** 自动或显式路由，双轨均强制 `qualityStatus === "passed"`。
+  - 配套离线制片 CLI（`python scripts/designer-workflow/cli.py {fonts|frame|svg|verify}`，亦可用 `pnpm run designer:workflow`）：覆盖 **GB2312 ∪ 终稿全字库双字重构建（只读 `fsType=0`）**、**手绘相框 Alpha BFS 内窗合成（含边界泄漏守卫）**、**复杂 SVG 选择性 3× 透明 PNG 预光栅化**，以及 **Windows PowerPoint 1600×900 回渲 + 零预装环境编辑保存复开 + 局部 ROI 像素对比** 的诚实三态验收（`passed | failed | not_run`）。
+- **实战案例 01 与三大跨端工程修复**（[`docs/design/designer-workflow-case-study.md`](./docs/design/designer-workflow-case-study.md) · [`docs/design/generation-issue-log.md`](./docs/design/generation-issue-log.md) `I-27` / `I-28`）：
+  - 完整记录八页高定二创从 **v1（83/100）→ v2（96/100）→ v3（98/100）** 的实机双端复盘，并在源码中根治了 **中文 EOT 头部大端位掩码与单文件 TTF 二次重写导致的零预装机器回退宋体缺陷（`font-collect.ts`）**、**手绘相框导出矩形露角** 以及 **高分稿中 4 条细分隔线在 PowerPoint 消失** 的隐蔽问题。
 
 ---
 
@@ -87,7 +105,7 @@ Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架�
 
 ## 多 Agent 协同制片与 MCP 编排
 
-Amy-PPT 内置 **Streamable HTTP（`/mcp`）+ Stdio CLI** 双模原生 MCP Server，开放 **13 项 Tools · 4 项 Resources · 3 项 Prompts**（详见 [docs/MCP.md](./docs/MCP.md)），并内置标准 `multi-agent-ppt-pipeline` 编排协议，将多模型对抗审查沉淀为可复用的工程工作流：
+Amy-PPT 内置 **Streamable HTTP（`/mcp`）+ Stdio CLI** 双模原生 MCP Server，开放 **18 项 Tools · 8 项 Resources · 4 项 Prompts**（详见 [docs/MCP.md](./docs/MCP.md)），内置标准 `multi-agent-ppt-pipeline` 与 `amy_designer_workflow` 编排协议，将多模型对抗审查与设计师高定制片沉淀为可复用的工程工作流：
 
 <div align="center">
   <img src="docs/showcase/promo/feature-mcp-pipeline.jpg" alt="Amy-PPT 13 工具原生 MCP 五节点多智能体协作与 Chromium 质检自愈管线" width="880" />
@@ -191,15 +209,17 @@ pnpm run build
 ## 项目结构
 
 ```text
-src/server/     纯 Web Node 服务层（双源 HTTP/SSE、13 工具原生 MCP、SSRF 防护搜图/裁图、Playwright 渲染池、AES-256-GCM）
-src/main/       Agent 运行时、生成/编辑/美化链路、字体转换与注册表、SQLite 持久化、PDF/DOCX/PPTX 导入导出、质量门禁
-src/renderer/   React 19 Web SPA（极简首页、字体工作台 /fonts、统一规则中心 /rules、56 套精选风格库、MCP 接入面板）
-src/shared/     前后端共享协议、12 套字体预设与 56 套风格映射（font-schemes.ts）、统一规则真相源（layout-rules.ts v4）
-scripts/style-v7/ 56 套 v8.0 正交骨相模板引擎（v7+v8 壳层渲染器、18 种正文原型、56 套专属行业故事线与批量构建脚本）
-resources/      56 套 v8.0 差异化精选内置风格、10 套系统 Skills、Python 裁图/字体分片 Worker、开源字体与离线运行时
-docs/           MCP 接入与多 Agent 编排指南（MCP.md）、发布视觉海报与实机作品展廊（showcase/）
-outputs/        官方实机示例产物（具身智能深邃电光蓝 & Minecraft 高定像素风：可编辑 PPTX + 离线 HTML + QA 报告）
-tests/unit/     Vitest 单元测试、MCP 安全防护与字体转换回归套件
+src/server/               纯 Web Node 服务层（双源 HTTP/SSE、18 Tools / 8 Resources / 4 Prompts 原生 MCP、SSRF 钉死防护、Playwright 渲染池、AES-256-GCM）
+src/main/                 Agent 运行时、设计师蒸馏注册表与原型编译器（designer/）、字体转换与中文 EOT 修复（html-pptx/）、SQLite 持久化、导入导出与质量门禁
+src/renderer/             React 19 Web SPA（极简首页、字体工作台 /fonts、统一规则中心 /rules、56 套精选风格库、MCP 接入面板）
+src/shared/               前后端共享协议、设计师结构契约（shared/designer/）、12 套字体预设与 56 套风格映射（font-schemes.ts）、统一规则真相源（layout-rules.ts v4）
+scripts/distill-designer/ 离线设计师作品集蒸馏与零隐私白名单校验 CLI（distill / verify-public-pack）
+scripts/designer-workflow/ 八阶段双轨制片离线工具箱（fonts / frame / svg / verify 统一 CLI 与单元测试）
+scripts/style-v7/         56 套 v8.0 正交骨相模板引擎（v7+v8 壳层渲染器、18 种正文原型、56 套专属行业故事线与批量构建脚本）
+resources/                56 套 v8.0 精选内置风格、10 套系统 Skills、公开设计师蒸馏包（designer-skills/dianshi-qwq/）、Python Worker、开源字体与离线运行时
+docs/                     MCP 接入指南（MCP.md）、设计师蒸馏（DESIGNER-DISTILLATION.md）、八阶段制片规范（DESIGNER-WORKFLOW.md）、实战案例复盘与原创工程示意图（assets/）
+outputs/                  官方实机示例产物（具身智能深邃电光蓝 & Minecraft 高定像素风：可编辑 PPTX + 离线 HTML + QA 报告）
+tests/unit/               Vitest 单元测试、设计师蒸馏与工作流契约测试、中文 EOT 嵌入回归与 MCP 安全防护套件
 ```
 
 ## License

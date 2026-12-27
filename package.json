@@ -38,6 +38,7 @@
     "build:server": "node scripts/build-server.mjs",
     "start": "node dist/server/index.mjs",
     "mcp": "node dist/server/mcp.mjs",
+    "designer:workflow": "python scripts/designer-workflow/cli.py",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"

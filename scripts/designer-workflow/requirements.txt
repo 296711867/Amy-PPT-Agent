@@ -1,0 +1,13 @@
+# Amy Designer Workflow
+# Python >= 3.10
+#
+# Install:
+# python -m pip install -r scripts/designer-workflow/requirements.txt
+#
+# fonttools: TrueType parsing, variable-font instancing and subsetting
+# brotli: WOFF2 source-font decompression
+# Pillow: RGBA composition, masks, previews and image verification
+
+fonttools>=4.55.0,<5
+brotli>=1.1.0,<2
+Pillow>=10.4.0,<13
