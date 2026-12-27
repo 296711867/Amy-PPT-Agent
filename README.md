@@ -52,8 +52,15 @@ Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架�
 - **八阶段双轨高定制片规范**（[`docs/DESIGNER-WORKFLOW.md`](./docs/DESIGNER-WORKFLOW.md) · MCP `amy_designer_workflow` & `amy://designers/workflow`）：
   - 支持 **轨道 A（`archetype` · `amy_compose_designer_deck` 确定性快速出稿）** 与 **轨道 B（`custom` · `amy_create_custom_deck` 强 IP 高定 / 专属双字重字体 / 手绘 UI）** 自动或显式路由，双轨均强制 `qualityStatus === "passed"`。
   - 配套离线制片 CLI（`python scripts/designer-workflow/cli.py {fonts|frame|svg|verify}`，亦可用 `pnpm run designer:workflow`）：覆盖 **GB2312 ∪ 终稿全字库双字重构建（只读 `fsType=0`）**、**手绘相框 Alpha BFS 内窗合成（含边界泄漏守卫）**、**复杂 SVG 选择性 3× 透明 PNG 预光栅化**，以及 **Windows PowerPoint 1600×900 回渲 + 零预装环境编辑保存复开 + 局部 ROI 像素对比** 的诚实三态验收（`passed | failed | not_run`）。
-- **实战案例 01 与三大跨端工程修复**（[`docs/design/designer-workflow-case-study.md`](./docs/design/designer-workflow-case-study.md) · [`docs/design/generation-issue-log.md`](./docs/design/generation-issue-log.md) `I-27` / `I-28`）：
-  - 完整记录八页高定二创从 **v1（83/100）→ v2（96/100）→ v3（98/100）** 的实机双端复盘，并在源码中根治了 **中文 EOT 头部大端位掩码与单文件 TTF 二次重写导致的零预装机器回退宋体缺陷（`font-collect.ts`）**、**手绘相框导出矩形露角** 以及 **高分稿中 4 条细分隔线在 PowerPoint 消失** 的隐蔽问题。
+- **双实战案例沉淀与底层根因回流**（[案例 01](./docs/design/designer-workflow-case-study.md) · [案例 02](./docs/design/designer-workflow-case-study-02-golden-spatula.md) · [`docs/design/generation-issue-log.md`](./docs/design/generation-issue-log.md) `I-27`–`I-30`）：
+  - **案例 01 ·《星布谷地》八页圆黑暖童话**（v1 83 → v2 96 → **v3 98/100**）：根治中文 EOT 头部大端位掩码与单文件 TTF 二次重写回退宋体缺陷（`I-27`，`font-collect.ts`），沉淀手绘相框 BFS 内窗合成与 4 条细分隔线 ROI 取证（`I-28`）。
+  - **案例 02 ·《金铲铲之战》十二页 12 原型全集（`A01`–`A12` 零重复）**（v1 86 → **v2 96/100 PASS**，`cli.py verify --delivery final` **8/8 & 12/12 ROI 全通过**，含 8 处跨端像素差 `0.0` 与 156 可编辑文本段 / P11 原生 `<a:tbl>` 真表格）：根治简体中文 Windows 双字重嵌入式 CJK 字体 CP936 丢失与 `0x0804` `nameID=16` 碰撞回退（`I-29`，`scripts/designer-workflow/fonts.py`）以及原生表格 `<a:tcPr>` 边框顺序违规导致 PowerPoint 黑框缺陷（`I-30`，`src/main/io/html-pptx/table-ooxml-normalizer.ts`）。
+- **100% 原创可复用黑金海克斯素材套件**（[`resources/designer-kits/hextech-black-gold/`](./resources/designer-kits/hextech-black-gold/manifest.json)，Apache-2.0 · `thirdPartyIpFree: true`）：
+  - 从案例 02 剥离全部第三方 IP 后沉淀 **6 张 1600×900 暗金舞台底图 + 10 份原创几何矢量 SVG + 19 份 3× 透明 PNG 饰件与 PowerPoint 零消失细线**，可供后续电竞、策略、奇幻与深色发布会主题一键复用。
+
+<div align="center">
+  <img src="docs/showcase/designer-kits/hextech-black-gold-kit.jpg" alt="黑金海克斯高定原创素材套件总览（100% 原创无第三方 IP · 案例 02 沉淀）" width="960" />
+</div>
 
 ---
 

@@ -7,6 +7,14 @@ const repoRoot = path.resolve(process.cwd())
 const workflowDocPath = path.join(repoRoot, 'docs', 'DESIGNER-WORKFLOW.md')
 const distillationDocPath = path.join(repoRoot, 'docs', 'DESIGNER-DISTILLATION.md')
 const caseStudyDocPath = path.join(repoRoot, 'docs', 'design', 'designer-workflow-case-study.md')
+const caseStudy02DocPath = path.join(
+  repoRoot,
+  'docs',
+  'design',
+  'designer-workflow-case-study-02-golden-spatula.md'
+)
+const hextechKitDir = path.join(repoRoot, 'resources', 'designer-kits', 'hextech-black-gold')
+const hextechKitManifestPath = path.join(hextechKitDir, 'manifest.json')
 const diagramSvgPath = path.join(repoRoot, 'docs', 'assets', 'designer-workflow-architecture.svg')
 const workflowCliPath = path.join(repoRoot, 'scripts', 'designer-workflow', 'cli.py')
 
@@ -37,6 +45,8 @@ describe('Amy Designer Workflow 1.0 contracts & documentation hygiene', () => {
     // Pure SOP must never hardcode a single case-study IP or local filesystem path
     expect(content).not.toContain('星布谷地')
     expect(content).not.toContain('PlanetDeckRound')
+    expect(content).not.toContain('金铲铲')
+    expect(content).not.toContain('SpatulaSans')
     expect(content).not.toMatch(/[A-Za-z]:\\Users\\/)
   })
 
@@ -57,6 +67,32 @@ describe('Amy Designer Workflow 1.0 contracts & documentation hygiene', () => {
     expect(caseStudy).toContain('I-28')
     expect(caseStudy).not.toMatch(/[A-Za-z]:\\Users\\/)
     expect(caseStudy).not.toMatch(/[A-Za-z]:\/Users\//)
+
+    const caseStudy02 = fs.readFileSync(caseStudy02DocPath, 'utf8')
+    expect(caseStudy02).toContain('96/100')
+    expect(caseStudy02).toContain('I-29')
+    expect(caseStudy02).toContain('I-30')
+    expect(caseStudy02).toContain('A01')
+    expect(caseStudy02).toContain('A12')
+    expect(caseStudy02).toContain('156')
+    expect(caseStudy02).not.toMatch(/[A-Za-z]:\\Users\\/)
+    expect(caseStudy02).not.toMatch(/[A-Za-z]:\/Users\//)
+    expect(caseStudy02).not.toMatch(/D:\\0000-PPT/)
+
+    const kitManifest = JSON.parse(fs.readFileSync(hextechKitManifestPath, 'utf8')) as {
+      id: string
+      license: string
+      thirdPartyIpFree: boolean
+      backgrounds: Array<{ file: string }>
+      svgSources: Array<{ file: string }>
+      ornaments: Array<{ file: string }>
+    }
+    expect(kitManifest.id).toBe('hextech-black-gold')
+    expect(kitManifest.license).toBe('Apache-2.0')
+    expect(kitManifest.thirdPartyIpFree).toBe(true)
+    for (const item of [...kitManifest.backgrounds, ...kitManifest.svgSources, ...kitManifest.ornaments]) {
+      expect(fs.existsSync(path.join(hextechKitDir, item.file)), item.file).toBe(true)
+    }
 
     const diagramSvg = fs.readFileSync(diagramSvgPath, 'utf8')
     expect(diagramSvg).toContain('<svg ')

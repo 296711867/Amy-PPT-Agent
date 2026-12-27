@@ -1,0 +1,350 @@
+{
+  "id": "hextech-black-gold",
+  "version": "1.0.0",
+  "name": "Black-Gold Hextech Ornamental & Stage Kit",
+  "nameZh": "黑金海克斯高定舞台与饰件素材套件",
+  "license": "Apache-2.0",
+  "thirdPartyIpFree": true,
+  "compatibleDesigner": "dianshi-qwq",
+  "compatibleFamily": "fantasy-dark-gold",
+  "canvas": [
+    1600,
+    900
+  ],
+  "palette": {
+    "canvasBase": "#0A0D1C",
+    "cardSurface": "#15182B",
+    "cardElevated": "#191C30",
+    "primaryGold": "#EAC478",
+    "highlightGold": "#F7E39C",
+    "mutedGoldBorder": "#9F844F",
+    "deepGoldBorder": "#725C36",
+    "secondaryCyan": "#56CFE1",
+    "ivoryText": "#F5EFE0",
+    "secondaryText": "#CBD0DD"
+  },
+  "archetypeCoverage": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12"
+  ],
+  "backgrounds": [
+    {
+      "file": "backgrounds/bg_stage.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Universal dark-indigo Hextech arena stage with faint champagne-gold outer arches"
+    },
+    {
+      "file": "backgrounds/bg_hex_center.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Centered hexagonal golden aura with top-faded calm dark-navy header zone for A10 4-quadrant slides"
+    },
+    {
+      "file": "backgrounds/bg_duel.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Dual-tone warm gold left vs prismatic cyan right duel backdrop for A04 versus slides"
+    },
+    {
+      "file": "backgrounds/bg_split.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Asymmetric dark matte left 65% + sculptural gold Hextech architectural ribs right 35% for A02 endings"
+    },
+    {
+      "file": "backgrounds/bg_split_flip.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Horizontally mirrored split stage for A08 left-visual right-copy section dividers"
+    },
+    {
+      "file": "backgrounds/bg_panel.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Darkened matte stage (-16% luminance) optimized for high-contrast native data tables (A03)"
+    }
+  ],
+  "svgSources": [
+    {
+      "file": "svg/chapter_slash.svg",
+      "bytes": 569
+    },
+    {
+      "file": "svg/cover_fade.svg",
+      "bytes": 548
+    },
+    {
+      "file": "svg/divider_duel.svg",
+      "bytes": 963
+    },
+    {
+      "file": "svg/equipment_ornament.svg",
+      "bytes": 597
+    },
+    {
+      "file": "svg/header_gold_long.svg",
+      "bytes": 1692
+    },
+    {
+      "file": "svg/header_gold_short.svg",
+      "bytes": 1692
+    },
+    {
+      "file": "svg/hex_frame_master.svg",
+      "bytes": 3304
+    },
+    {
+      "file": "svg/ribbon_gold.svg",
+      "bytes": 737
+    },
+    {
+      "file": "svg/separator_cover.svg",
+      "bytes": 858
+    },
+    {
+      "file": "svg/separator_end.svg",
+      "bytes": 858
+    }
+  ],
+  "ornaments": [
+    {
+      "file": "ornaments/hex_frame_master.png",
+      "pixelSize": [
+        1800,
+        1560
+      ],
+      "displaySize": [
+        600,
+        520
+      ],
+      "description": "Gilded hexagonal double-bevel frame with cyan corner crystals (ready for cli.py frame BFS composite)"
+    },
+    {
+      "file": "ornaments/header_gold_short.png",
+      "pixelSize": [
+        3720,
+        108
+      ],
+      "displaySize": [
+        1240,
+        36
+      ],
+      "description": "Symmetrical gold-diamond header filigree for 4-7 CJK char centered titles"
+    },
+    {
+      "file": "ornaments/header_gold_long.png",
+      "pixelSize": [
+        3720,
+        108
+      ],
+      "displaySize": [
+        1240,
+        36
+      ],
+      "description": "Wide-gap symmetrical gold-diamond header filigree for 7-10 CJK char centered titles"
+    },
+    {
+      "file": "ornaments/separator_cover.png",
+      "pixelSize": [
+        1980,
+        84
+      ],
+      "displaySize": [
+        660,
+        28
+      ],
+      "description": "Centered cover gold-diamond separator bar"
+    },
+    {
+      "file": "ornaments/separator_end.png",
+      "pixelSize": [
+        1560,
+        84
+      ],
+      "displaySize": [
+        520,
+        28
+      ],
+      "description": "Closing slide gold-diamond separator bar"
+    },
+    {
+      "file": "ornaments/divider_duel.png",
+      "pixelSize": [
+        84,
+        1650
+      ],
+      "displaySize": [
+        28,
+        550
+      ],
+      "description": "Vertical gold-to-cyan central duel axis with diamond core"
+    },
+    {
+      "file": "ornaments/chapter_slash.png",
+      "pixelSize": [
+        288,
+        2700
+      ],
+      "displaySize": [
+        96,
+        900
+      ],
+      "description": "Full-height angled gilded section divider strip"
+    },
+    {
+      "file": "ornaments/ribbon_gold.png",
+      "pixelSize": [
+        186,
+        324
+      ],
+      "displaySize": [
+        58,
+        100
+      ],
+      "description": "Hextech diamond plaque bookmark ribbon"
+    },
+    {
+      "file": "ornaments/equipment_ornament.png",
+      "pixelSize": [
+        2580,
+        84
+      ],
+      "displaySize": [
+        860,
+        28
+      ],
+      "description": "Left-diamond tapered horizontal accent rule"
+    },
+    {
+      "file": "ornaments/cover_fade.png",
+      "pixelSize": [
+        1600,
+        900
+      ],
+      "displaySize": [
+        1600,
+        900
+      ],
+      "description": "Piecewise dark velvet #090C1A cover lower-band contrast ramp (alpha 0.78-0.86 over title)"
+    },
+    {
+      "file": "ornaments/portrait_rule_muted.png",
+      "pixelSize": [
+        972,
+        6
+      ],
+      "displaySize": [
+        324,
+        2
+      ],
+      "description": "PowerPoint-safe 3x hairline divider (#9F844F) for side gallery cards"
+    },
+    {
+      "file": "ornaments/portrait_rule_gold.png",
+      "pixelSize": [
+        972,
+        6
+      ],
+      "displaySize": [
+        324,
+        2
+      ],
+      "description": "PowerPoint-safe 3x hairline divider (#EAC478) for elevated center gallery card"
+    },
+    {
+      "file": "ornaments/strategy_rule_gold.png",
+      "pixelSize": [
+        408,
+        6
+      ],
+      "displaySize": [
+        136,
+        2
+      ],
+      "description": "PowerPoint-safe 3x heading underline (#EAC478) for warm-gold strategy column"
+    },
+    {
+      "file": "ornaments/strategy_rule_cyan.png",
+      "pixelSize": [
+        408,
+        6
+      ],
+      "displaySize": [
+        136,
+        2
+      ],
+      "description": "PowerPoint-safe 3x heading underline (#56CFE1) for prismatic-cyan strategy column"
+    },
+    {
+      "file": "ornaments/equipment_divider.png",
+      "pixelSize": [
+        6,
+        378
+      ],
+      "displaySize": [
+        2,
+        126
+      ],
+      "description": "PowerPoint-safe 3x vertical divider (#9F844F) inside top principle banner"
+    },
+    {
+      "file": "ornaments/equipment_item_rule.png",
+      "pixelSize": [
+        1242,
+        6
+      ],
+      "displaySize": [
+        414,
+        2
+      ],
+      "description": "PowerPoint-safe 3x horizontal item separator (#46516A)"
+    },
+    {
+      "file": "ornaments/rune_divider_gold.png",
+      "pixelSize": [
+        6,
+        180
+      ],
+      "displaySize": [
+        2,
+        60
+      ],
+      "description": "PowerPoint-safe 3x vertical row divider (#B3975C) for odd stepped rows"
+    },
+    {
+      "file": "ornaments/rune_divider_cyan.png",
+      "pixelSize": [
+        6,
+        180
+      ],
+      "displaySize": [
+        2,
+        60
+      ],
+      "description": "PowerPoint-safe 3x vertical row divider (#4B9AAA) for even stepped rows"
+    },
+    {
+      "file": "ornaments/observation_rule.png",
+      "pixelSize": [
+        162,
+        6
+      ],
+      "displaySize": [
+        54,
+        2
+      ],
+      "description": "PowerPoint-safe 3x short gold underline (#EAC478) for observation cards"
+    }
+  ]
+}

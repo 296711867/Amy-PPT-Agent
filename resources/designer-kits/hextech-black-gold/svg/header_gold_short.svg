@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 36" width="1240" height="36">
+  <defs>
+    <linearGradient id="gl" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EAC478" stop-opacity="0.15"/>
+      <stop offset="40%" stop-color="#EAC478" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FFF2C2" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="gr" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFF2C2" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#EAC478" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#EAC478" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <!-- Left filigree wing -->
+  <rect x="24" y="16.5" width="368" height="3" fill="url(#gl)"/>
+  <rect x="70" y="11" width="294" height="1" fill="#EAC478" fill-opacity="0.4"/>
+  <rect x="70" y="24" width="294" height="1" fill="#EAC478" fill-opacity="0.4"/>
+  <polygon points="24,18 32,12 40,18 32,24" fill="#EAC478"/>
+  <polygon points="402,18 412,8 422,18 412,28" fill="#F7E39C" stroke="#8C672A" stroke-width="1.2"/>
+  <polygon points="408,18 412,14 416,18 412,22" fill="#56CFE1"/>
+  <!-- Right filigree wing -->
+  <rect x="848" y="16.5" width="368" height="3" fill="url(#gr)"/>
+  <rect x="876" y="11" width="294" height="1" fill="#EAC478" fill-opacity="0.4"/>
+  <rect x="876" y="24" width="294" height="1" fill="#EAC478" fill-opacity="0.4"/>
+  <polygon points="1216,18 1208,12 1200,18 1208,24" fill="#EAC478"/>
+  <polygon points="818,18 828,8 838,18 828,28" fill="#F7E39C" stroke="#8C672A" stroke-width="1.2"/>
+  <polygon points="824,18 828,14 832,18 828,22" fill="#56CFE1"/>
+</svg>

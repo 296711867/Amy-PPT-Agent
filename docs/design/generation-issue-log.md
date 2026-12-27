@@ -274,6 +274,34 @@
   3. 通用 ROI 对比度检测与 4 段连续性取证已产品化为 `scripts/designer-workflow/verify.py`（`evaluate_region_contrast` / `check_region_contrast`），并在 `scripts/designer-workflow/test_workflow.py` 中使用原创合成图覆盖线条正常、完全消失、低对比度与局部中断四种场景；在真实终稿 4 条分隔线上复跑 `cli.py verify --delivery final` 全部通过。
 - **状态**：本次作品已通过 4/4 分隔线实机复验，通用 ROI 像素对比度验收工具及自动化回归均已入库。相关取证方法见 [设计师制片案例 01](./designer-workflow-case-study.md)。
 
+## I-29 简体中文 Windows PowerPoint 加载双字重嵌入式 CJK 字体仍回退宋体，可变字体实例双字重出现字形错位
+
+- **现象**（2026-12-27，《金铲铲之战》12 页高定制片）：已具备 `I-27` 的 EOT 小端位掩码与单文件直包能力，且 `Embedded=-1`，但在未预装目标字体的简体中文（`0x0804`）Windows PowerPoint 中，`cli.py fonts` 早期版本生成的双字重子集仍出现两类问题：（1）整体回退至宋体；（2）将可变 CJK 字体（`fvar`）静态实例化为 Regular 与 Bold 两份嵌入后，Regular 汉字出现 GID 错位乱码。
+- **根因（三层，经控制变量隔离实验实机证伪/证实）**：
+  1. `fontTools.subset` 重算 `OS/2.ulCodePageRange1` 时，因 GB2312 符号区（`0xA1..0xA9`）未完整覆盖，会将 bit 18（`0x00040000`，CP936 简体中文）清回 `0x1`，导致 Windows GDI `AddFontMemResourceEx` 仅注册单面非 CJK 字体。
+  2. 简体中文（`0x0804`）Windows PowerPoint 加载双字重嵌入 EOT 时，若 `(3, 1, 0x0804)` 缺失或其 `nameID=16`（Typographic Family）与 `(3, 1, 0x0409)` 英文家族名完全相同，私有字体查找会触发碰撞并回退宋体；在 `(3, 1, 0x0804)` / `(3, 1, 0x0404)` 写入区分家族（`nameID=16 = "<Family> ZH"`、`nameID=4 = "<Family> ZH <Style>"`、`nameID=1 = "<Family> <Style>"`、`nameID=2 = "Regular"`）并保持 `(3, 1, 0x0409)` 绑定共同 `family` 与规范 Regular `FullName` 后，Regular 与 Bold 均恢复原生渲染。
+  3. 对 Google Variable CJK 字体（`fvar`）分别实例化两字重并在同家族嵌入时，PowerPoint 出现 Regular 字形错位；切换为原生静态 TrueType 开源来源（如 `Sarasa UI SC`、`ChillRoundGothic`）后彻底消失。
+- **修复**（`scripts/designer-workflow/fonts.py`）：
+  1. `font_identity` 将 Regular 的 `nameID=4` 规范为 `family`（Bold 为 `family Bold`）。
+  2. `align_metadata` 在 `subset_font` 后对含 CJK 汉字的字体显式补回 `OS/2.ulCodePageRange1` CP936（`0x00040000`）与 `ulUnicodeRange2` CJK 位，并写入 Windows `0x0804` / `0x0404` 区分家族与字重记录（`cjk_windows_identity`），同时不影响 `fonteditor-core` 读取 `(3, 1, 0x0409)` 的单文件直包判定。
+  3. `validate_identity` 升级为按 `(platformID, platEncID, langID)` 精确校验，并强制断言 `CP936_FLAG_MISSING`；若源字体含 `fvar` 变量轴则在报告 `warnings` 明确提示优先选用原生静态 TrueType 来源。
+- **验证**：
+  1. `scripts/designer-workflow/test_workflow.py` 13/13 用例通过，覆盖 CP936 位保留、Regular/Bold `FullName` 与 `0x0804` `nameID=1/2/4/16` 契约。
+  2. 在未预装 `SpatulaSans` 的 Windows 11 简体中文实机 PowerPoint COM 对照测试中，纯 ASCII 区分家族名（`SpatulaSans ZH`）在 Regular 400 与 Bold 700 均 100% 原生锐利渲染；终版 12 页 PPTX 通过 `cli.py verify --delivery final` 8/8 全项验收（P12 追加生僻字“璀璨”保存重开 `persisted=True`、`eastAsianFamily=SpatulaSans`）。
+- **状态**：已修复并通过实机对照测试与自动化回归。详见 [设计师制片案例 02](./designer-workflow-case-study-02-golden-spatula.md)。
+
+## I-30 原生 HTML 表格导出 PPTX 后单元格自定义边框在 PowerPoint 中退化为纯黑网格线
+
+- **现象**（2026-12-27，《金铲铲之战》12 页高定制片 P11）：页面中原生 HTML `<table>` 在 Chromium 预览中显示细金单元格边框与深靛底色，导出原生 `<a:tbl>` 后在 Microsoft PowerPoint 打开，所有自定义金色边框消失并全部变为默认纯黑边框。
+- **根因**：上游 `@arcsin1/html2pptx@0.2.1`（`ooxml-writer` 表格序列化函数）在生成 `<a:tcPr>` 时，先写入 `<a:solidFill>` 再写入 `<a:lnL>` / `<a:lnR>` / `<a:lnT>` / `<a:lnB>`。按照 **ECMA-376 Part 1 §21.1.3.17 `CT_TableCellProperties`** 规范，`<a:ln*>` 必须严格位于 `EG_FillProperties`（`<a:solidFill>` 等）之前；PowerPoint 严格按 Schema 顺序校验，静默丢弃乱序的 `<a:ln*>` 并回退绘制默认黑线。
+- **修复**（`src/main/io/html-pptx/table-ooxml-normalizer.ts`、`src/main/io/export-handlers.ts`）：
+  1. 新增纯函数模块 `table-ooxml-normalizer.ts`（`normalizeSlideTableXml` / `normalizePptxTableCells`），仅解析 `<a:tbl>` 内 `<a:tcPr>` 的直接子元素（完整保留嵌套在 `<a:ln*>` 内的线色 `<a:solidFill>`），按 ECMA-376 顺序将 `<a:lnL/R/T/B/TlToBr/BlToTr>` 与 `<a:cell3D>` 排在填充元素之前；无变更时不重写压缩包，保持媒体与字体载荷逐字节不变。
+  2. 在 `src/main/io/export-handlers.ts` 的 `writeHtmlToPptx` 完成后、事务提交前自动调用 `normalizePptxTableCells`，同时覆盖 Web 工作台一键导出与 MCP `amy_export_deck`。
+- **验证**：
+  1. `tests/unit/html-pptx/table-ooxml-normalizer.test.ts` 3/3 用例通过，覆盖乱序重排、嵌套线色保护、幂等性、非表格 `<a:spPr>` 隔离及 PPTX ZIP 往返字节保持。
+  2. 实机验证 P11 原生 5×3 `<a:tbl>` 在 Windows PowerPoint COM 回渲中恢复全部鎏金边框，表头金线 ROI 对比度 Δ = 104.5（4/4 分段连续）通过终验。
+- **状态**：已修复并回流至主导出管线，自动化单元测试与实机验证均已通过。详见 [设计师制片案例 02](./designer-workflow-case-study-02-golden-spatula.md)。
+
 ---
 
 ## 已知观测点（未立案，等真实运行数据）

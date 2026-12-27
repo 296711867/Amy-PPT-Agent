@@ -291,10 +291,30 @@ class TestFontsCommand(unittest.TestCase):
         self.assertTrue((out_dir / "OFL.txt").is_file())
         self.assertTrue((out_dir / "font-report.json").is_file())
 
+        with TTFont(out_dir / "DemoDeckRound-Regular.ttf") as reg_font:
+            self.assertEqual(reg_font["OS/2"].usWeightClass, 400)
+            self.assertEqual(reg_font["OS/2"].fsType, 0)
+            self.assertEqual(reg_font["head"].macStyle & 1, 0)
+            # CP936 Simplified Chinese codepage flag (0x00040000) must survive subsetting
+            self.assertNotEqual(reg_font["OS/2"].ulCodePageRange1 & 0x00040000, 0)
+            # Regular FullName (0x0409) omits "Regular" per OpenType/EOT spec
+            self.assertEqual(reg_font["name"].getName(4, 3, 1, 0x0409).toUnicode(), "DemoDeckRound")
+            # zh-CN (0x0804) carries distinct localized family + weight-distinct nameID=1/4
+            self.assertEqual(reg_font["name"].getName(1, 3, 1, 0x0804).toUnicode(), "DemoDeckRound Regular")
+            self.assertEqual(reg_font["name"].getName(2, 3, 1, 0x0804).toUnicode(), "Regular")
+            self.assertEqual(reg_font["name"].getName(4, 3, 1, 0x0804).toUnicode(), "DemoDeckRound ZH Regular")
+            self.assertEqual(reg_font["name"].getName(16, 3, 1, 0x0804).toUnicode(), "DemoDeckRound ZH")
+
         with TTFont(out_dir / "DemoDeckRound-Bold.ttf") as bold_font:
             self.assertEqual(bold_font["OS/2"].usWeightClass, 700)
             self.assertEqual(bold_font["OS/2"].fsType, 0)
             self.assertEqual(bold_font["head"].macStyle & 1, 1)
+            self.assertNotEqual(bold_font["OS/2"].ulCodePageRange1 & 0x00040000, 0)
+            self.assertEqual(bold_font["name"].getName(4, 3, 1, 0x0409).toUnicode(), "DemoDeckRound Bold")
+            self.assertEqual(bold_font["name"].getName(1, 3, 1, 0x0804).toUnicode(), "DemoDeckRound Bold")
+            self.assertEqual(bold_font["name"].getName(2, 3, 1, 0x0804).toUnicode(), "Regular")
+            self.assertEqual(bold_font["name"].getName(4, 3, 1, 0x0804).toUnicode(), "DemoDeckRound ZH Bold")
+            self.assertEqual(bold_font["name"].getName(16, 3, 1, 0x0804).toUnicode(), "DemoDeckRound ZH")
 
     def test_fonts_rejects_restricted_fstype_without_mutating(self) -> None:
         code, report = run_cli([

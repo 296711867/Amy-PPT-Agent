@@ -110,7 +110,8 @@ python scripts/designer-workflow/cli.py fonts --regular-source "<regular.ttf>" -
 
 - 覆盖 GB2312 一二级 6,763 个汉字、最终稿件字符、可打印 ASCII 和常用中文标点。
 - 必要时通过 `--extra-chars-file` 追加项目特有字符。
-- 两个静态 TrueType 文件分别对应 Regular 400 和 Bold 700。
+- 优先选用原生静态 TrueType 开源来源（如 SIL OFL 1.1 的无衬线或圆黑静态双字重），避免使用可变字体（`fvar`）双字重实例化导致 Windows PowerPoint 出现 CJK 字形错位。
+- 两个静态 TrueType 文件分别对应 Regular 400 和 Bold 700，`fonts` 工具会自动保留 `OS/2` CP936（`0x00040000`）代码页标志并写入 Windows `0x0804`/`0x0404` 区分本地化家族名（`<Family> ZH`），防止简体中文 PowerPoint 加载双字重嵌入字体时回退宋体。
 - 两字重家族名一致，内部名称、字重和样式位正确。
 - 两字重实际字符覆盖一致，稿件缺字数为零。
 - 检查 `glyf`、`fsType=0` 和单文件不超过 20 MiB。
@@ -259,7 +260,7 @@ A 轨修正蓝图、素材或槽位后重新编译。B 轨使用 `amy_update_sli
 | `usedTypefaces` | 实际引用字体符合方案 |
 | `warnings` | 无未解决的字体、内容丢失或整页栅格化降级 |
 
-核对关键文字、原生形状和数据表达。禁止以 `pptx-image` 替代要求可编辑的正式交付件。
+核对关键文字、原生形状和数据表达。含原生 HTML `<table>` 的页面导出后会自动执行 ECMA-376 `<a:tcPr>` 子节点顺序规范化（确保边框 `<a:ln*>` 位于填充之前），禁止以 `pptx-image` 替代要求可编辑的正式交付件。
 
 字体文件已打包、OOXML 已声明字体、PowerPoint 返回 `Embedded=-1`，均不能单独证明实际字形正确。
 

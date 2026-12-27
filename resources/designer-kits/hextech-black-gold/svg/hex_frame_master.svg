@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" width="600" height="520">
+  <defs>
+    <linearGradient id="goldOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0BC"/>
+      <stop offset="28%" stop-color="#E6BF70"/>
+      <stop offset="55%" stop-color="#9E7634"/>
+      <stop offset="82%" stop-color="#F2D28B"/>
+      <stop offset="100%" stop-color="#7A5722"/>
+    </linearGradient>
+    <linearGradient id="goldInner" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5D0"/>
+      <stop offset="50%" stop-color="#C89B4B"/>
+      <stop offset="100%" stop-color="#F7E39C"/>
+    </linearGradient>
+    <linearGradient id="cyanGem" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8FAFF"/>
+      <stop offset="50%" stop-color="#56CFE1"/>
+      <stop offset="100%" stop-color="#1E6B8A"/>
+    </linearGradient>
+  </defs>
+  <!-- Solid closed metallic hex ring (outer hex minus inner hex via evenodd -> true alpha=0 center!) -->
+  <path fill-rule="evenodd" fill="url(#goldOuter)" stroke="#533A14" stroke-width="2"
+    d="M 164,28 L 436,28 L 572,260 L 436,492 L 164,492 L 28,260 Z
+       M 178,52 L 422,52 L 544,260 L 422,468 L 178,468 L 56,260 Z"/>
+  <!-- Recessed dark obsidian groove along center of metallic bezel -->
+  <path fill="none" stroke="#181B2E" stroke-width="5" stroke-linejoin="miter"
+    d="M 171,40 L 429,40 L 558,260 L 429,480 L 171,480 L 42,260 Z"/>
+  <!-- Sharp bright champagne-gold inner rim -->
+  <path fill="none" stroke="url(#goldInner)" stroke-width="3.2" stroke-linejoin="miter"
+    d="M 178,52 L 422,52 L 544,260 L 422,468 L 178,468 L 56,260 Z"/>
+  <!-- Outer hairline gold highlight -->
+  <path fill="none" stroke="#FFF2C4" stroke-width="1.6" stroke-opacity="0.85"
+    d="M 166,30 L 434,30 L 570,260 L 434,490 L 166,490 L 30,260 Z"/>
+  <!-- 6 Hextech Corner Filigree Brackets + Cyan Crystal Diamonds (never crossing interior!) -->
+  <g fill="url(#goldInner)" stroke="#3D2B10" stroke-width="1.4">
+    <polygon points="164,18 192,28 176,46 152,38"/>
+    <polygon points="436,18 408,28 424,46 448,38"/>
+    <polygon points="582,260 562,240 548,260 562,280"/>
+    <polygon points="436,502 408,492 424,474 448,482"/>
+    <polygon points="164,502 192,492 176,474 152,482"/>
+    <polygon points="18,260 38,240 52,260 38,280"/>
+  </g>
+  <!-- 6 inlaid Hextech cyan crystals on the 6 vertices -->
+  <g fill="url(#cyanGem)" stroke="#FFF5D6" stroke-width="1">
+    <polygon points="168,26 175,34 168,42 161,34"/>
+    <polygon points="432,26 439,34 432,42 425,34"/>
+    <polygon points="566,252 574,260 566,268 558,260"/>
+    <polygon points="432,478 439,486 432,494 425,486"/>
+    <polygon points="168,478 175,486 168,494 161,486"/>
+    <polygon points="34,252 42,260 34,268 26,260"/>
+  </g>
+  <!-- Top & bottom center miniature crown notches on the metal band -->
+  <polygon points="300,20 314,34 300,46 286,34" fill="url(#goldInner)" stroke="#473010" stroke-width="1.3"/>
+  <polygon points="300,26 306,34 300,40 294,34" fill="url(#cyanGem)"/>
+  <polygon points="300,474 314,486 300,500 286,486" fill="url(#goldInner)" stroke="#473010" stroke-width="1.3"/>
+  <polygon points="300,480 306,486 300,494 294,486" fill="url(#cyanGem)"/>
+</svg>

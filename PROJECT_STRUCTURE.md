@@ -3,10 +3,10 @@
 ## Runtime Code
 
 - `src/server/`: Pure Web Node 22 server layer — dual-origin HTTP/SSE server (`:3210` API/SPA + `:3211` isolated preview origin), `WebRpcBus`, native MCP server (`src/server/mcp/`, 18 Tools · 8 Resources · 4 Prompts, including `designer-tools.ts`, `web-assets.ts` with 3-layer official font evidence, and `slide-builder.ts` with custom font bundling), secure realpath-checked file mounts & download tokens, `playwright-core` Chrome/Edge render pool, AES-256-GCM (`enc:v2:`) credential vault, and typed `postMessage` preview bridge (`preview-bridge.ts`).
-- `src/main/`: Agent runtime, designer distillation registry & deterministic layout compiler (`src/main/designer/`), generation/edit/beautify/style-switch flows, SQLite/Drizzle persistence, PDF/DOCX/PPTX import/export (including CJK EOT embedding fixes in `src/main/io/html-pptx/font-collect.ts`), and presentation quality gates.
+- `src/main/`: Agent runtime, designer distillation registry & deterministic layout compiler (`src/main/designer/`), generation/edit/beautify/style-switch flows, SQLite/Drizzle persistence, PDF/DOCX/PPTX import/export (including CJK EOT embedding fixes in `src/main/io/html-pptx/font-collect.ts` and ECMA-376 `<a:tcPr>` table cell border normalization in `src/main/io/html-pptx/table-ooxml-normalizer.ts`), and presentation quality gates.
 - `src/renderer/`: React 19 Web SPA — streamlined Pangmen-style Home page, dedicated `/rules` Unified Rules Hub, `/fonts` Font Studio, style gallery, visual editor, Zustand stores, UI themes, and HTTP/SSE IPC client.
 - `src/shared/`: Cross-layer contracts, designer schema & types (`src/shared/designer/`), Unified PPT Rules SSOT (`layout-rules.ts` schema v4), font presets (`font-schemes.ts`), typed preview protocol (`preview-protocol.ts`), layout catalogs, error models, and shared constants.
-- `resources/`: Sanitized built-in style packages, 10 system product skills (`resources/skills/`), public zero-PII designer skill packs (`resources/designer-skills/dianshi-qwq/`, strictly verified by `verify-public-pack`), runtime Python workers (`resources/scripts/`), fonts, presentation runtimes, and Amy-PPT brand assets.
+- `resources/`: Sanitized built-in style packages, 10 system product skills (`resources/skills/`), public zero-PII designer skill packs (`resources/designer-skills/dianshi-qwq/`, strictly verified by `verify-public-pack`), 100%-original reusable designer visual kits (`resources/designer-kits/hextech-black-gold/`, Apache-2.0, `thirdPartyIpFree: true`), runtime Python workers (`resources/scripts/`), fonts, presentation runtimes, and Amy-PPT brand assets.
 
 ## Main-Process Module Map
 
@@ -35,7 +35,7 @@ Source-contract tests under `tests/unit/` read these files as text; when moving 
 - `build/`: Electron Builder hooks and application icons required for packaging.
 - `docs/assets/`: README-facing brand assets and self-authored engineering architecture diagrams (`amy-ppt-brand.svg`, `designer-workflow-architecture.svg`).
 - `docs/DESIGNER-DISTILLATION.md` & `docs/DESIGNER-WORKFLOW.md`: Designer distillation architecture and the authoritative 8-stage dual-track production SOP (imported as SSOT into MCP resource `amy://designers/workflow`).
-- `docs/design/designer-workflow-case-study.md`: Sanitized Case Study 01 recording the v1 (83) → v2 (96) → v3 (98) production postmortem and dual-render engineering lessons.
+- `docs/design/designer-workflow-case-study.md` & `docs/design/designer-workflow-case-study-02-golden-spatula.md`: Sanitized Case Studies 01 (v1 83 → v3 98/100) and 02 (12-archetype zero-repetition `A01`–`A12`, v1 86 → v2 96/100, 8/8 `final` & 12/12 ROI verification, plus `I-29`/`I-30` root-cause engineering postmortems).
 - `docs/screenshots/`: Curated product screenshots used by project documentation.
 - `docs/development/AI_DEVELOPMENT_GUIDE.md`: mandatory AI development workflow, architecture boundaries, coverage matrix, validation policy, and documentation maintenance rules.
 - `docs/design/generation-quality-contract.md`: authoritative generation-plan, lifecycle, persistence, retry, and quality-gate contract.

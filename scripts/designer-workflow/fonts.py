@@ -70,10 +70,18 @@ MAC_STYLE_ITALIC = 0x0002
 WINDOWS_PLATFORM = 3
 WINDOWS_UNICODE_BMP = 1
 WINDOWS_ENGLISH_US = 0x0409
+WINDOWS_CHINESE_SIMPLIFIED = 0x0804
+WINDOWS_CHINESE_TRADITIONAL = 0x0404
 
 MAC_PLATFORM = 1
 MAC_ROMAN = 0
 MAC_ENGLISH = 0
+
+OS2_UR1_BASIC_LATIN = 0x00000001
+OS2_UR2_CJK_SYMBOLS = 1 << 16
+OS2_UR2_CJK_UNIFIED = 1 << 27
+OS2_CP_LATIN1 = 0x00000001
+OS2_CP_CHINESE_SIMPLIFIED = 0x00040000
 
 
 def require(
@@ -198,7 +206,7 @@ def font_identity(
     family: str,
     style: str,
 ) -> dict[int, str]:
-    """Build aligned Windows and Macintosh name-table identities."""
+    """Build aligned Windows (0x0409) and Macintosh name-table identities."""
 
     postscript_name = (
         family.replace(" ", "")
@@ -206,7 +214,7 @@ def font_identity(
         + style
     )
 
-    full_name = f"{family} {style}"
+    full_name = family if style == "Regular" else f"{family} {style}"
 
     return {
         1: family,
@@ -217,6 +225,38 @@ def font_identity(
         16: family,
         17: style,
     }
+
+
+def cjk_windows_identity(
+    family: str,
+    style: str,
+) -> dict[int, str]:
+    """Build weight-distinct Windows zh-CN/zh-TW (0x0804/0x0404) name records.
+
+    On Simplified Chinese Windows PowerPoint, dual-weight embedded CJK EOT fonts
+    under an uninstalled ASCII family silently fall back to SimSun if (3,1,0x0804)
+    is omitted or if its typographic family (nameID=16) collides with the English
+    (3,1,0x0409) family name. Providing a distinct localized family (`<Family> ZH`)
+    and weight-distinct nameID=1/4 on 0x0804/0x0404 while keeping (3,1,0x0409)
+    style-linked to `family` preserves native rendering on both Regular 400 and Bold 700.
+    """
+
+    localized_family = f"{family} ZH"
+
+    return {
+        1: f"{family} {style}",
+        2: "Regular",
+        4: f"{localized_family} {style}",
+        16: localized_family,
+        17: style,
+    }
+
+
+def has_cjk_ideographs(font: TTFont) -> bool:
+    return any(
+        0x4E00 <= codepoint <= 0x9FFF
+        for codepoint in mapped_codepoints(font)
+    )
 
 
 def protected_notices(
@@ -424,9 +464,10 @@ def align_metadata(
     family: str,
     style: str,
 ) -> None:
-    """Align normal/bold style linking without changing fsType."""
+    """Align normal/bold style linking and CJK Windows compatibility without changing fsType."""
 
     bold = style == "Bold"
+    cjk = has_cjk_ideographs(font)
 
     identity = font_identity(family, style)
 
@@ -453,6 +494,21 @@ def align_metadata(
             MAC_ENGLISH,
         )
 
+    if cjk:
+        zh_identity = cjk_windows_identity(family, style)
+        for lang_id in (
+            WINDOWS_CHINESE_SIMPLIFIED,
+            WINDOWS_CHINESE_TRADITIONAL,
+        ):
+            for name_id, value in zh_identity.items():
+                name_table.setName(
+                    value,
+                    name_id,
+                    WINDOWS_PLATFORM,
+                    WINDOWS_UNICODE_BMP,
+                    lang_id,
+                )
+
     os2 = font["OS/2"]
 
     os2.usWeightClass = 700 if bold else 400
@@ -462,6 +518,27 @@ def align_metadata(
     ) | (
         FS_SELECTION_BOLD if bold else FS_SELECTION_REGULAR
     )
+
+    # fontTools.subset recalculates OS/2 code-page ranges and can clear bit 18
+    # (CP936 Simplified Chinese) when GB2312 symbol zones are not fully populated,
+    # preventing Windows GDI AddFontMemResourceEx from registering the CJK font pair.
+    if cjk:
+        if hasattr(os2, "ulUnicodeRange1"):
+            os2.ulUnicodeRange1 = (
+                int(os2.ulUnicodeRange1) | OS2_UR1_BASIC_LATIN
+            )
+        if hasattr(os2, "ulUnicodeRange2"):
+            os2.ulUnicodeRange2 = (
+                int(os2.ulUnicodeRange2)
+                | OS2_UR2_CJK_SYMBOLS
+                | OS2_UR2_CJK_UNIFIED
+            )
+        if hasattr(os2, "ulCodePageRange1"):
+            os2.ulCodePageRange1 = (
+                int(os2.ulCodePageRange1)
+                | OS2_CP_LATIN1
+                | OS2_CP_CHINESE_SIMPLIFIED
+            )
 
     head = font["head"]
 
@@ -479,24 +556,44 @@ def validate_identity(
     style: str,
 ) -> None:
     identity = font_identity(family, style)
+    cjk = has_cjk_ideographs(font)
+    zh_identity = cjk_windows_identity(family, style) if cjk else {}
+
+    expected_by_key: dict[tuple[int, int, int, int], str] = {}
+    for name_id, expected in identity.items():
+        expected_by_key[(name_id, WINDOWS_PLATFORM, WINDOWS_UNICODE_BMP, WINDOWS_ENGLISH_US)] = expected
+        expected_by_key[(name_id, MAC_PLATFORM, MAC_ROMAN, MAC_ENGLISH)] = expected
+
+    if cjk:
+        for lang_id in (
+            WINDOWS_CHINESE_SIMPLIFIED,
+            WINDOWS_CHINESE_TRADITIONAL,
+        ):
+            for name_id, expected in zh_identity.items():
+                expected_by_key[(name_id, WINDOWS_PLATFORM, WINDOWS_UNICODE_BMP, lang_id)] = expected
 
     name_table = font["name"]
 
     for name_id, expected in identity.items():
-        values = {
-            record.toUnicode()
+        actual_records = {
+            (record.nameID, record.platformID, record.platEncID, record.langID): record.toUnicode()
             for record in name_table.names
             if record.nameID == name_id
         }
+        expected_records = {
+            key: value
+            for key, value in expected_by_key.items()
+            if key[0] == name_id
+        }
 
         require(
-            values == {expected},
+            actual_records == expected_records,
             "FONT_NAME_MISMATCH",
-            f"{style} contains inconsistent name ID {name_id}.",
+            f"{style} contains inconsistent name records for ID {name_id}.",
             details={
                 "nameId": name_id,
-                "expected": expected,
-                "actual": sorted(values),
+                "expected": {str(k): v for k, v in expected_records.items()},
+                "actual": {str(k): v for k, v in actual_records.items()},
             },
         )
 
@@ -512,6 +609,20 @@ def validate_identity(
             and windows_record.toUnicode() == expected,
             "WINDOWS_NAME_MISSING",
             f"{style} is missing the Windows name record for ID {name_id}.",
+        )
+
+    if cjk:
+        zh_family_record = name_table.getName(
+            1,
+            WINDOWS_PLATFORM,
+            WINDOWS_UNICODE_BMP,
+            WINDOWS_CHINESE_SIMPLIFIED,
+        )
+        require(
+            zh_family_record is not None
+            and zh_family_record.toUnicode() == zh_identity[1],
+            "WINDOWS_ZH_CN_NAME_MISSING",
+            f"{style} is missing the Windows zh-CN (0x0804) weight-distinct name record.",
         )
 
     bold = style == "Bold"
@@ -538,6 +649,13 @@ def validate_identity(
         "FONT_SELECTION_MISMATCH",
         f"{style} has inconsistent OS/2.fsSelection style flags.",
     )
+
+    if cjk and hasattr(os2, "ulCodePageRange1"):
+        require(
+            (int(os2.ulCodePageRange1) & OS2_CP_CHINESE_SIMPLIFIED) != 0,
+            "CP936_FLAG_MISSING",
+            f"{style} lost OS/2.ulCodePageRange1 CP936 (0x00040000) flag after subsetting.",
+        )
 
     actual_mac_style = (
         int(font["head"].macStyle)
@@ -908,6 +1026,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
         regular["fileName"] = outputs["regular"].name
         bold["fileName"] = outputs["bold"].name
+
+        if regular.get("sourceWasVariable") or bold.get("sourceWasVariable"):
+            warnings.append(
+                "One or both source fonts were variable fonts instantiated at build time. "
+                "For dual-weight CJK delivery on Windows PowerPoint, prefer native static "
+                "TrueType SIL OFL sources (such as Sarasa UI SC or ChillRoundGothic) to "
+                "avoid dual-weight GID-mismatch garbling."
+            )
 
         total_bytes = (
             regular["bytes"]

@@ -18,6 +18,7 @@ import { collectEmbeddedFonts } from './html-pptx/font-collect'
 import { captureHtmlPageToPptxImageSlide, extractHtmlPageToPptxSlide } from './html-pptx/renderer'
 import { assertPptxPagesHaveResolvedIcons } from './html-pptx/icon-preflight'
 import { resolvePptxExportLayout } from './html-pptx/static-background'
+import { normalizePptxTableCells } from './html-pptx/table-ooxml-normalizer'
 import {
   exportHtmlPagesToVideo,
   normalizeVideoExportFps,
@@ -751,6 +752,16 @@ export function registerExportHandlers(ctx: IpcContext): void {
             heightIn: pptxLayout.slideHeightIn
           }
         })
+      }
+      if (!imageOnly) {
+        const tableFix = normalizePptxTableCells(outputTransaction.tempPath)
+        if (tableFix.normalizedCells > 0) {
+          log.info('[export:pptx] normalized table cell OOXML element order', {
+            sessionId,
+            slidesUpdated: tableFix.slidesUpdated,
+            normalizedCells: tableFix.normalizedCells
+          })
+        }
       }
       await outputTransaction.commit()
       const project = await db.getProject(sessionId)
