@@ -5,11 +5,37 @@
 
 **纯 Web 双源架构 · 极简一键创作 · 56 套 v8.0 正交差异化骨相模板 · 12 套开源字体预设与 CJK 轻量分片 · 全局统一「PPT 陋习清零」门禁 · 13 工具原生 MCP 与多 Agent 协同制片**
 
-[v8.0 模板系统](#56-套-v80-正交骨相模板系统) · [实机作品展廊](#官方实机作品展廊showcase) · [多 Agent 制片流](#多-agent-协同制片与-mcp-编排) · [字体与轻量分片](#开源字体搭配与轻量级字体转换工具) · [MCP 接入](./docs/MCP.md) · [快速开始](#本地开发与运行)
+[核心特性海报](#产品视觉海报与核心亮点) · [v8.0 模板系统](#56-套-v80-正交骨相模板系统) · [实机作品展廊](#官方实机作品展廊showcase) · [多 Agent 制片流](#多-agent-协同制片与-mcp-编排) · [字体与轻量分片](#开源字体搭配与轻量级字体转换工具) · [MCP 接入](./docs/MCP.md) · [快速开始](#本地开发与运行)
+
+<br />
+
+  <img src="docs/showcase/promo/hero-poster.jpg" alt="Amy-PPT Web 2.0 发布主视觉海报：让想法，精彩登场" width="960" />
 
 </div>
 
 Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架构（Node 22 + Vite + React 19）**。采用极简现代 SaaS 创作工作台布局，深度融合 `oh-my-ppt` 风格与 PDF 本地解析能力，重构全局单一真相源（SSOT）规则引擎，内置 **12 套开源字体搭配 + WOFF2/CJK 按需分片工具**，并开放 **13 工具原生 MCP 服务端**，实现外部顶级模型（GPT-6.3-Astra / Claude / GLM-5.3 等）从「联网调研 → 生图/搜图 → 智能裁图 → 建稿渲染 → 多模型视觉审查 → 可编辑 PPTX 导出」的端到端自动化制片。
+
+---
+
+## 产品视觉海报与核心亮点
+
+以下视觉海报均取材自 Amy-PPT Web 2.0 实机界面、56 套 v8.0 模板引擎与双旗舰实机案例：
+
+| 纯 Web 一键创作工作台 | 56 套 v8.0 正交设计风格 · 18 种数据原型 |
+| :---: | :---: |
+| <img src="docs/showcase/promo/feature-web-studio.jpg" alt="纯 Web 一键生成演示工作台" width="460" /> | <img src="docs/showcase/promo/feature-styles-fan.jpg" alt="56 套设计风格扇形展开" width="460" /> |
+| **12 套开源字体 · 4-Worker CJK 分片（7.88 MB → 147 KB）** | **统一创作规则 · 7/7 项 PPT 陋习清零硬门禁** |
+| <img src="docs/showcase/promo/feature-fonts-slicing.jpg" alt="12 套开源字体与 4-Worker CJK 分片降容 98%" width="460" /> | <img src="docs/showcase/promo/feature-rules-7of7.jpg" alt="统一创作规则七项陋习清零" width="460" /> |
+| **旗舰案例 01：深蓝科技《具身智能》** | **旗舰案例 02：像素体素《我的世界 Minecraft》** |
+| <img src="docs/showcase/promo/feature-embodied-3d.jpg" alt="旗舰案例具身智能深蓝三维画廊" width="460" /> | <img src="docs/showcase/promo/feature-minecraft-vox.jpg" alt="旗舰案例我的世界体素美学" width="460" /> |
+
+<details>
+<summary><b>展开查看：Amy-PPT Web 2.0 官方发布宣传片 12 幕核心分镜总览（1080p · 124 BPM 卡点）</b></summary>
+<br />
+<div align="center">
+  <img src="docs/showcase/promo/promo-storyboard-12.jpg" alt="Amy-PPT Web 2.0 官方宣传片 12 幕分镜总览" width="960" />
+</div>
+</details>
 
 ---
 
@@ -62,6 +88,10 @@ Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架�
 ## 多 Agent 协同制片与 MCP 编排
 
 Amy-PPT 内置 **Streamable HTTP（`/mcp`）+ Stdio CLI** 双模原生 MCP Server，开放 **13 项 Tools · 4 项 Resources · 3 项 Prompts**（详见 [docs/MCP.md](./docs/MCP.md)），并内置标准 `multi-agent-ppt-pipeline` 编排协议，将多模型对抗审查沉淀为可复用的工程工作流：
+
+<div align="center">
+  <img src="docs/showcase/promo/feature-mcp-pipeline.jpg" alt="Amy-PPT 13 工具原生 MCP 五节点多智能体协作与 Chromium 质检自愈管线" width="880" />
+</div>
 
 ```text
 [1] 调研与规划       联网核查真实数据与口径 + 读取 amy://guide/design-contract & amy_list_font_schemes
@@ -167,7 +197,7 @@ src/renderer/   React 19 Web SPA（极简首页、字体工作台 /fonts、统�
 src/shared/     前后端共享协议、12 套字体预设与 56 套风格映射（font-schemes.ts）、统一规则真相源（layout-rules.ts v4）
 scripts/style-v7/ 56 套 v8.0 正交骨相模板引擎（v7+v8 壳层渲染器、18 种正文原型、56 套专属行业故事线与批量构建脚本）
 resources/      56 套 v8.0 差异化精选内置风格、10 套系统 Skills、Python 裁图/字体分片 Worker、开源字体与离线运行时
-docs/           MCP 接入与多 Agent 编排指南（MCP.md）、实机作品展廊缩略图（showcase/）
+docs/           MCP 接入与多 Agent 编排指南（MCP.md）、发布视觉海报与实机作品展廊（showcase/）
 outputs/        官方实机示例产物（具身智能深邃电光蓝 & Minecraft 高定像素风：可编辑 PPTX + 离线 HTML + QA 报告）
 tests/unit/     Vitest 单元测试、MCP 安全防护与字体转换回归套件
 ```
