@@ -29,6 +29,17 @@ import {
   type ImageCropFocus
 } from './image-tools'
 import { STYLE_RECOMMENDED_FONT_SCHEMES } from '@shared/font-schemes'
+import {
+  getDesignerSkill,
+  listDesignerSkills
+} from '../../main/designer/skill-registry'
+import {
+  getRegisteredAsset,
+  listRegisteredAssets,
+  registerDesignAsset
+} from '../../main/designer/asset-manifest'
+import { compileDesignerDeck } from '../../main/designer/layout-compiler'
+import { registerDesignerMcpCapabilities } from './designer-tools'
 
 export interface AmyRpcClient {
   invoke: <T = unknown>(channel: string, ...args: unknown[]) => Promise<T>
@@ -153,8 +164,57 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
     name: 'amy-ppt',
     version: getAppVersion(),
     instructions:
-      'Amy-PPT Web 2.0 MCP Server. Supports two presentation workflows: (1) Autonomous LLM generation via amy_generate_deck, or (2) High-craft Agent co-authored decks via amy_create_custom_deck -> amy_render_preview (multimodal visual QA) -> amy_update_slide -> amy_export_deck (editable .pptx / .pdf / .zip). Read resource amy://guide/design-contract before authoring custom HTML slides.'
+      'Amy-PPT Web 2.0 MCP Server. Supports three presentation workflows: (1) Autonomous LLM generation via amy_generate_deck, (2) High-craft Agent co-authored decks via amy_create_custom_deck -> amy_render_preview -> amy_update_slide -> amy_export_deck, and (3) Distilled Designer Skill fan-art / template production via amy_list_designer_skills -> amy_get_designer_skill -> amy_extract_web_assets -> amy_crop_image -> amy_register_design_assets -> amy_compose_designer_deck -> amy_render_preview -> amy_export_deck. Read amy://guide/design-contract or amy://designers/dianshi-qwq/guide before authoring slides.'
   })
+
+  async function importWrappedDeckZip(params: {
+    title: string
+    slides: Array<{ pageNumber: number; pageId: string; title: string; html: string }>
+    slideSize: ReturnType<typeof resolveMcpSlideSize>
+    assets?: CustomDeckImageAsset[]
+  }): Promise<{
+    sessionId: string
+    pageCount: number
+    warnings: string[]
+    webUrl: string
+  }> {
+    await waitForStylesAvailable(client)
+
+    const zipBuf = buildCustomDeckZipBuffer({
+      title: params.title,
+      slides: params.slides,
+      slideSize: params.slideSize,
+      resourcesRoot: getResourcesRoot(),
+      assets: params.assets
+    })
+    const tempZipPath = path.join(os.tmpdir(), `amy-ppt-mcp-${nanoid(10)}.zip`)
+    fs.writeFileSync(tempZipPath, zipBuf)
+
+    try {
+      const importRes = await client.invoke<{
+        sessionId: string
+        title?: string
+        pageCount: number
+        warnings?: string[]
+      }>('session:importFile', { filePath: tempZipPath })
+
+      if (importRes?.sessionId && params.title) {
+        await client
+          .invoke('session:updateTitle', { sessionId: importRes.sessionId, title: params.title })
+          .catch(() => {})
+      }
+
+      const baseUrl = client.getWebBaseUrl().replace(/\/+$/, '')
+      return {
+        sessionId: importRes.sessionId,
+        pageCount: importRes.pageCount,
+        warnings: importRes.warnings || [],
+        webUrl: `${baseUrl}/sessions/${importRes.sessionId}`
+      }
+    } finally {
+      fs.rmSync(tempZipPath, { force: true })
+    }
+  }
 
   // ============================================================================
   // TOOL 1: amy_list_styles
@@ -721,7 +781,11 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
       if (failedChecks.length > 0) {
         return errorResult(
           `Quality gate rejected ${failedChecks.length}/${wrappedSlides.length} slide(s) for Amy-PPT Unified Anti-Habit violations. Fix the listed violations and retry amy_create_custom_deck (or pass validateQuality: false to override).`,
-          { failedSlides: failedChecks }
+          {
+            qualityStatus: 'failed',
+            qualityPassed: false,
+            failedSlides: failedChecks
+          }
         )
       }
 
@@ -745,47 +809,27 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         }
       }
 
-      // Ensure style catalog is ready before session:importFile
-      await waitForStylesAvailable(client)
-
-      const zipBuf = buildCustomDeckZipBuffer({
+      const imported = await importWrappedDeckZip({
         title,
         slides: wrappedSlides,
         slideSize,
-        resourcesRoot: getResourcesRoot(),
         assets
       })
-      const tempZipPath = path.join(os.tmpdir(), `amy-ppt-mcp-${nanoid(10)}.zip`)
-      fs.writeFileSync(tempZipPath, zipBuf)
 
-      try {
-        const importRes = await client.invoke<{
-          sessionId: string
-          title?: string
-          pageCount: number
-          warnings?: string[]
-        }>('session:importFile', { filePath: tempZipPath })
-
-        if (importRes?.sessionId && title) {
-          await client.invoke('session:updateTitle', { sessionId: importRes.sessionId, title }).catch(() => {})
-        }
-
-        const baseUrl = client.getWebBaseUrl()
-        return jsonText({
-          success: true,
-          sessionId: importRes.sessionId,
-          title,
-          pageCount: importRes.pageCount,
-          slideSize: { id: slideSize.id, width: slideSize.width, height: slideSize.height },
-          webUrl: `${baseUrl}/sessions/${importRes.sessionId}`,
-          importWarnings: importRes.warnings || [],
-          qualityPassed: true,
-          nextRecommendedStep:
-            'Call amy_render_preview({ sessionId, includeImages: true }) to visually verify all slides in real Chromium, then call amy_export_deck({ sessionId, format: "pptx" }).'
-        })
-      } finally {
-        fs.rmSync(tempZipPath, { force: true })
-      }
+      const qualityStatus = shouldValidate ? 'passed' : 'skipped'
+      return jsonText({
+        success: true,
+        sessionId: imported.sessionId,
+        title,
+        pageCount: imported.pageCount,
+        slideSize: { id: slideSize.id, width: slideSize.width, height: slideSize.height },
+        webUrl: imported.webUrl,
+        importWarnings: imported.warnings,
+        qualityStatus,
+        qualityPassed: qualityStatus === 'passed',
+        nextRecommendedStep:
+          'Call amy_render_preview({ sessionId, includeImages: true }) to visually verify all slides in real Chromium, then call amy_export_deck({ sessionId, format: "pptx" }).'
+      })
     }
   })
 
@@ -1573,6 +1617,73 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
             }
           }
         ]
+      }
+    }
+  })
+
+  // ============================================================================
+  // DESIGNER DISTILLATION CAPABILITIES (+5 Tools, +3 Resources, +1 Prompt)
+  // ============================================================================
+  // 为每个 MCP Server 实例分配独立受管资产作用域（目录 + sessionKey 双重隔离），防止跨会话引用或覆盖。
+  const mcpAssetScope = `mcp-${nanoid(12)}`
+  const mcpAssetWorkDir = path.join(os.tmpdir(), 'amy-ppt-designer-assets', mcpAssetScope)
+
+  registerDesignerMcpCapabilities(server, client, {
+    listDesignerSkills: () => listDesignerSkills(),
+    getDesignerSkill: (designerId) => {
+      try {
+        return getDesignerSkill(designerId)
+      } catch {
+        return null
+      }
+    },
+    listRegisteredAssets: () => listRegisteredAssets(mcpAssetScope, mcpAssetWorkDir),
+    getRegisteredAsset: (assetId) =>
+      getRegisteredAsset(assetId, mcpAssetWorkDir, mcpAssetScope),
+    registerDesignAsset: (input) =>
+      registerDesignAsset({
+        id: input.id,
+        role: input.role,
+        source: input.source ?? 'local',
+        localPath: input.filePath,
+        sourceUrl: input.sourceUrl,
+        rightsStatus: input.rightsStatus,
+        sessionKey: mcpAssetScope,
+        workDir: mcpAssetWorkDir
+      }),
+    compileDesignerDeck: (bundle, input, assets) => compileDesignerDeck(bundle, input, assets),
+    checkCustomSlideQuality: async (input) => {
+      const layoutRules = input.layoutRules ?? (await readLayoutRules(client))
+      const report = checkCustomSlideQuality({
+        pageNumber: input.pageNumber,
+        title: input.title,
+        html: input.html,
+        slideSize: input.slideSize,
+        layoutRules,
+        layoutIntent: input.layoutIntent,
+        designerContext: {
+          designerId: input.designerId,
+          designerPolicy: input.designerPolicy,
+          designerPageRole: input.designerPageRole,
+          designerSlots: input.designerSlots
+        }
+      })
+      return {
+        ...report,
+        qualityStatus: report.passed ? 'passed' : 'failed'
+      }
+    },
+    importCompiledDeck: async ({ title, slideSize, slides, assets }) => {
+      const imported = await importWrappedDeckZip({
+        title,
+        slideSize,
+        slides,
+        assets
+      })
+      return {
+        sessionId: imported.sessionId,
+        previewUrl: imported.webUrl,
+        warnings: imported.warnings
       }
     }
   })

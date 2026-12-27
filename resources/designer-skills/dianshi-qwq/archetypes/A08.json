@@ -1,0 +1,106 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": true,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "章号与短标题成组，半屏人物贴底",
+  "id": "A08",
+  "name": "半屏立绘章节过渡页",
+  "roles": [
+    "section"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "box": [
+        64,
+        138,
+        816,
+        644
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "anchor": "bottom-right",
+      "box": [
+        800,
+        48,
+        800,
+        820
+      ],
+      "fit": "contain",
+      "id": "hero0",
+      "required": true,
+      "role": "hero",
+      "z": 30
+    },
+    {
+      "align": "left",
+      "box": [
+        112,
+        204,
+        600,
+        96
+      ],
+      "fontRole": "heading",
+      "id": "chapter",
+      "maxChars": 15,
+      "maxLines": 1,
+      "required": true,
+      "role": "chapter",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        112,
+        330,
+        656,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 13,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        112,
+        488,
+        656,
+        186
+      ],
+      "fontRole": "body",
+      "id": "lead",
+      "maxChars": 57,
+      "maxLines": 3,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

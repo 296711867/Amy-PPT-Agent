@@ -1,0 +1,108 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": false,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "两侧人物相向，中心保留标题通道",
+  "id": "A04",
+  "name": "群像环绕封面",
+  "roles": [
+    "cover"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "anchor": "bottom-left",
+      "box": [
+        0,
+        48,
+        480,
+        820
+      ],
+      "fit": "contain",
+      "id": "hero1",
+      "required": true,
+      "role": "hero",
+      "z": 30
+    },
+    {
+      "anchor": "bottom-right",
+      "box": [
+        1120,
+        48,
+        480,
+        820
+      ],
+      "fit": "contain",
+      "id": "hero2",
+      "required": true,
+      "role": "hero",
+      "z": 30
+    },
+    {
+      "align": "center",
+      "box": [
+        490,
+        284,
+        620,
+        172
+      ],
+      "fontRole": "cover",
+      "id": "title",
+      "maxChars": 8,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        500,
+        486,
+        600,
+        96
+      ],
+      "fontRole": "heading",
+      "id": "subtitle",
+      "maxChars": 15,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        590,
+        660,
+        420,
+        60
+      ],
+      "fontRole": "meta",
+      "id": "presenter",
+      "maxChars": 14,
+      "maxLines": 1,
+      "required": false,
+      "role": "presenter",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

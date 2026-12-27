@@ -1,0 +1,121 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": true,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "人物贴外缘，肩线跨过面板",
+  "id": "A02",
+  "name": "左文右人破框封面",
+  "roles": [
+    "cover",
+    "ending"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "anchor": "top-left",
+      "box": [
+        64,
+        48,
+        168,
+        76
+      ],
+      "fit": "contain",
+      "id": "logo",
+      "required": false,
+      "role": "logo",
+      "z": 80
+    },
+    {
+      "box": [
+        64,
+        180,
+        800,
+        594
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "anchor": "bottom-right",
+      "box": [
+        800,
+        48,
+        784,
+        820
+      ],
+      "fit": "contain",
+      "id": "hero0",
+      "required": true,
+      "role": "hero",
+      "z": 30
+    },
+    {
+      "align": "left",
+      "box": [
+        108,
+        256,
+        668,
+        172
+      ],
+      "fontRole": "cover",
+      "id": "title",
+      "maxChars": 9,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        110,
+        460,
+        648,
+        144
+      ],
+      "fontRole": "body",
+      "id": "subtitle",
+      "maxChars": 38,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        108,
+        660,
+        420,
+        60
+      ],
+      "fontRole": "meta",
+      "id": "presenter",
+      "maxChars": 14,
+      "maxLines": 1,
+      "required": false,
+      "role": "presenter",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

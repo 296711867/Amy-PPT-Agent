@@ -1,0 +1,45 @@
+{
+  "archetypes": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12"
+  ],
+  "canvas": [
+    1600,
+    900
+  ],
+  "corpusStats": {
+    "qualifiedSlidesUsed": 1047,
+    "quarantinedPiiSlides": 34,
+    "sourceDeckCount": 64,
+    "totalSlidesScanned": 1341,
+    "uniqueDeckCount": 62
+  },
+  "displayName": "电石QWQ",
+  "domain": "游戏UI二创演示",
+  "families": [
+    "fantasy-dark-gold",
+    "urban-tech",
+    "retro-cinema",
+    "airy-romance",
+    "pop-cartoon"
+  ],
+  "id": "dianshi-qwq",
+  "promptFiles": [
+    "background.md",
+    "component.md",
+    "visual-review.md"
+  ],
+  "schemaVersion": 1,
+  "summary": "五组界面配色、十二套可编辑演示骨架与逐页视觉复核流程。",
+  "version": "1.0.0"
+}

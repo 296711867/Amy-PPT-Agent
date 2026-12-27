@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "accent": "#A33767",
+    "background": "#FFF2F5",
+    "border": "#DCA9C0",
+    "surface": "#FFFAFB",
+    "text": "#43253C"
+  },
+  "description": "雾粉纸面、柔光渐变与弧角卡片",
+  "fonts": {
+    "body": "Microsoft YaHei",
+    "fontSchemeId": "ui-4",
+    "title": "SimSun"
+  },
+  "id": "airy-romance",
+  "label": "轻盈浪漫",
+  "motifs": [
+    "roundRect",
+    "star4"
+  ],
+  "panelOpacity": 0.88,
+  "panelRadiusPx": 24,
+  "recommendedFor": [
+    "情感叙事与人物关系"
+  ]
+}

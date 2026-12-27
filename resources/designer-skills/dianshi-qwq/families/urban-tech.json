@@ -1,0 +1,27 @@
+{
+  "colors": {
+    "accent": "#49E4E6",
+    "background": "#091923",
+    "border": "#357488",
+    "surface": "#113043",
+    "text": "#E8FAFF"
+  },
+  "description": "冷灰切角、荧光索引和斜线分隔",
+  "fonts": {
+    "body": "Microsoft YaHei",
+    "fontSchemeId": "ui-2",
+    "title": "Microsoft YaHei"
+  },
+  "id": "urban-tech",
+  "label": "都市科技",
+  "motifs": [
+    "slash",
+    "line",
+    "diamond"
+  ],
+  "panelOpacity": 0.91,
+  "panelRadiusPx": 2,
+  "recommendedFor": [
+    "战术数据与装备"
+  ]
+}

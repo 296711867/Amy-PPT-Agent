@@ -1,0 +1,27 @@
+{
+  "colors": {
+    "accent": "#B52D56",
+    "background": "#FFF0BC",
+    "border": "#513879",
+    "surface": "#FFFCF0",
+    "text": "#242044"
+  },
+  "description": "奶黄底、粗轮廓和糖果色圆角标签",
+  "fonts": {
+    "body": "Microsoft YaHei",
+    "fontSchemeId": "ui-5",
+    "title": "Microsoft YaHei"
+  },
+  "id": "pop-cartoon",
+  "label": "潮玩卡通",
+  "motifs": [
+    "roundRect",
+    "slash",
+    "star4"
+  ],
+  "panelOpacity": 0.97,
+  "panelRadiusPx": 36,
+  "recommendedFor": [
+    "活动导览与队伍介绍"
+  ]
+}

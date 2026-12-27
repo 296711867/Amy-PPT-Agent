@@ -1,0 +1,140 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": true,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "姓名、身份标签和小传分层",
+  "id": "A09",
+  "name": "角色档案卡与破框立绘",
+  "roles": [
+    "character"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "box": [
+        64,
+        138,
+        816,
+        644
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "anchor": "bottom-right",
+      "box": [
+        800,
+        48,
+        800,
+        820
+      ],
+      "fit": "contain",
+      "id": "hero0",
+      "required": true,
+      "role": "hero",
+      "z": 30
+    },
+    {
+      "align": "left",
+      "box": [
+        108,
+        190,
+        660,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 14,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        112,
+        340,
+        202,
+        68
+      ],
+      "fontRole": "meta",
+      "id": "badge0",
+      "maxChars": 6,
+      "maxLines": 1,
+      "required": false,
+      "role": "badge",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        334,
+        340,
+        202,
+        68
+      ],
+      "fontRole": "meta",
+      "id": "badge1",
+      "maxChars": 6,
+      "maxLines": 1,
+      "required": false,
+      "role": "badge",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        556,
+        340,
+        202,
+        68
+      ],
+      "fontRole": "meta",
+      "id": "badge2",
+      "maxChars": 6,
+      "maxLines": 1,
+      "required": false,
+      "role": "badge",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        112,
+        446,
+        656,
+        284
+      ],
+      "fontRole": "body",
+      "id": "profile",
+      "maxChars": 95,
+      "maxLines": 5,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": false,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "短编号配横向圆端色块",
+  "id": "A06",
+  "name": "横向三行胶囊目录",
+  "roles": [
+    "toc"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "align": "left",
+      "box": [
+        180,
+        90,
+        1240,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 26,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        180,
+        252,
+        1240,
+        148
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        214,
+        274,
+        166,
+        104
+      ],
+      "fontRole": "heading",
+      "id": "num0",
+      "maxChars": 4,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        412,
+        274,
+        940,
+        104
+      ],
+      "fontRole": "heading",
+      "id": "item0",
+      "maxChars": 23,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        180,
+        436,
+        1240,
+        148
+      ],
+      "id": "panel1",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        214,
+        458,
+        166,
+        104
+      ],
+      "fontRole": "heading",
+      "id": "num1",
+      "maxChars": 4,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        412,
+        458,
+        940,
+        104
+      ],
+      "fontRole": "heading",
+      "id": "item1",
+      "maxChars": 23,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        180,
+        620,
+        1240,
+        148
+      ],
+      "id": "panel2",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        214,
+        642,
+        166,
+        104
+      ],
+      "fontRole": "heading",
+      "id": "num2",
+      "maxChars": 4,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        412,
+        642,
+        940,
+        104
+      ],
+      "fontRole": "heading",
+      "id": "item2",
+      "maxChars": 23,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

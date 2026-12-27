@@ -1,0 +1,27 @@
+{
+  "colors": {
+    "accent": "#EAC478",
+    "background": "#101322",
+    "border": "#977541",
+    "surface": "#23263B",
+    "text": "#FFF5DA"
+  },
+  "description": "墨蓝夜幕、细金双框与星芒角标",
+  "fonts": {
+    "body": "Microsoft YaHei",
+    "fontSchemeId": "ui-1",
+    "title": "SimSun"
+  },
+  "id": "fantasy-dark-gold",
+  "label": "奇幻暗金",
+  "motifs": [
+    "diamond",
+    "star4",
+    "line"
+  ],
+  "panelOpacity": 0.9,
+  "panelRadiusPx": 4,
+  "recommendedFor": [
+    "史诗世界观与阵营"
+  ]
+}

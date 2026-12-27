@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "accent": "#FF916B",
+    "background": "#241B19",
+    "border": "#B58866",
+    "surface": "#3E2C27",
+    "text": "#FFF1D5"
+  },
+  "description": "暖黑胶片、象牙字幕和朱红票根",
+  "fonts": {
+    "body": "Microsoft YaHei",
+    "fontSchemeId": "ui-3",
+    "title": "SimSun"
+  },
+  "id": "retro-cinema",
+  "label": "复古电影",
+  "motifs": [
+    "line",
+    "roundRect"
+  ],
+  "panelOpacity": 0.94,
+  "panelRadiusPx": 6,
+  "recommendedFor": [
+    "剧情回顾与时间线"
+  ]
+}

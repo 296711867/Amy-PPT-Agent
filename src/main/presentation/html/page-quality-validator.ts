@@ -8,7 +8,9 @@ import {
   type LayoutRulesProfile
 } from '@shared/layout-rules'
 import type { SlideSizePreset } from '@shared/slide-size'
+import type { DesignerValidationContext } from '@shared/designer/types'
 import { isKnownIconId, resolveCloseIconId, searchIcons } from '../icons/icon-registry'
+import { validateDesignerSlots } from './validate-designer-slots'
 
 /**
  * Harness 质量校验器。
@@ -283,6 +285,7 @@ export function validatePageQuality(
     preserveTemplateLayout?: boolean
     layoutRules?: LayoutRulesProfile
     layoutIntent?: string
+    designerContext?: DesignerValidationContext
   } = {}
 ): QualityViolation[] {
   const violations: QualityViolation[] = []
@@ -292,6 +295,13 @@ export function validatePageQuality(
   const anti = rules.enabled ? rules.antiHabits : null
   const strictFontFloor = Boolean(anti?.strictFontFloor)
   const $ = cheerio.load(html, { scriptingEnabled: false })
+  const designerSlotResult = options.designerContext?.designerPolicy
+    ? validateDesignerSlots($, options.designerContext)
+    : null
+  const exemptNodes = designerSlotResult?.exemptNodes ?? new Set<AnyNode>()
+  if (designerSlotResult && designerSlotResult.violations.length > 0) {
+    violations.push(...designerSlotResult.violations)
+  }
 
   // ---- Rule 1: emoji 当图标 ----
   // 1a. 图标底托（rounded-full + 固定尺寸）内含 emoji —— 底托里本应是 <svg>
@@ -537,6 +547,7 @@ export function validatePageQuality(
         let footerMicroHit: { locator: string; text: string } | null = null
         $('p,span,div').each((_i, el) => {
           if (footerMicroHit) return
+          if (exemptNodes.has(el)) return
           const $el = $(el)
           if ($el.closest('script,style,svg,canvas,table,.katex').length > 0) return
           if ($el.children('p,div,section,article,ul,ol,table,canvas,svg').length > 0) return
@@ -586,7 +597,7 @@ export function validatePageQuality(
         const $titleHeading = $('header h1, [data-role="title"] h1, [data-block-id="title"] h1').first()
         if ($titleHeading.length > 0) {
           const $next = $titleHeading.nextAll('p,span,div').first()
-          if ($next.length > 0 && $next.children('article,section,ul,ol,table,canvas,svg').length === 0) {
+          if ($next.length > 0 && !exemptNodes.has($next[0]) && $next.children('article,section,ul,ol,table,canvas,svg').length === 0) {
             const subText = $next.text().replace(/\s+/g, ' ').trim()
             const subPx = parseExplicitFontSizePx($next.attr('class'), $next.attr('style'))
             const titlePx =
@@ -627,7 +638,7 @@ export function validatePageQuality(
         const $h1 = $('h1').first()
         if ($h1.length > 0) {
           const $prev = $h1.prevAll('p,span,div').first()
-          if ($prev.length > 0 && $prev.children('svg,img,canvas,table').length === 0) {
+          if ($prev.length > 0 && !exemptNodes.has($prev[0]) && $prev.children('svg,img,canvas,table').length === 0) {
             const prevText = $prev.text().replace(/\s+/g, ' ').trim()
             const prevCls = $prev.attr('class') || ''
             const looksLikeKicker =
@@ -658,7 +669,7 @@ export function validatePageQuality(
         const $h = $(heading)
         if ($h.closest('header,[data-role="title"],table').length > 0) return
         const $next = $h.next('p,span,div')
-        if ($next.length === 0 || $next.children().length > 0) return
+        if ($next.length === 0 || exemptNodes.has($next[0]) || $next.children().length > 0) return
         const text = $next.text().replace(/\s+/g, ' ').trim()
         if (!text || text.length > 48) return
         const cls = $next.attr('class') || ''

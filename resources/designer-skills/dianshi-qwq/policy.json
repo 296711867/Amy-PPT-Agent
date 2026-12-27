@@ -1,0 +1,17 @@
+{
+  "badge": {
+    "max": 3
+  },
+  "chapter": {
+    "max": 1
+  },
+  "logo": {
+    "max": 1,
+    "maxWidthRatio": 0.12
+  },
+  "minFontPx": 18,
+  "presenter": {
+    "max": 2
+  },
+  "version": 1
+}

@@ -1,0 +1,245 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": true,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "四组要点围绕中央人物",
+  "id": "A10",
+  "name": "中置立绘左右四象限说明",
+  "roles": [
+    "content",
+    "character"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "anchor": "bottom-center",
+      "box": [
+        552,
+        48,
+        496,
+        820
+      ],
+      "fit": "contain",
+      "id": "hero0",
+      "required": true,
+      "role": "hero",
+      "z": 30
+    },
+    {
+      "align": "left",
+      "box": [
+        80,
+        90,
+        450,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 9,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        64,
+        242,
+        512,
+        256
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "left",
+      "box": [
+        88,
+        262,
+        440,
+        84
+      ],
+      "fontRole": "heading",
+      "id": "item0",
+      "maxChars": 11,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        88,
+        360,
+        440,
+        116
+      ],
+      "fontRole": "body",
+      "id": "note0",
+      "maxChars": 26,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        1024,
+        242,
+        512,
+        256
+      ],
+      "id": "panel1",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "left",
+      "box": [
+        1072,
+        262,
+        440,
+        84
+      ],
+      "fontRole": "heading",
+      "id": "item1",
+      "maxChars": 11,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        1072,
+        360,
+        440,
+        116
+      ],
+      "fontRole": "body",
+      "id": "note1",
+      "maxChars": 26,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        64,
+        534,
+        512,
+        256
+      ],
+      "id": "panel2",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "left",
+      "box": [
+        88,
+        554,
+        440,
+        84
+      ],
+      "fontRole": "heading",
+      "id": "item2",
+      "maxChars": 11,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        88,
+        652,
+        440,
+        116
+      ],
+      "fontRole": "body",
+      "id": "note2",
+      "maxChars": 26,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        1024,
+        534,
+        512,
+        256
+      ],
+      "id": "panel3",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "left",
+      "box": [
+        1072,
+        554,
+        440,
+        84
+      ],
+      "fontRole": "heading",
+      "id": "item3",
+      "maxChars": 11,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        1072,
+        652,
+        440,
+        116
+      ],
+      "fontRole": "body",
+      "id": "note3",
+      "maxChars": 26,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

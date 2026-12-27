@@ -1,0 +1,231 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": false,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "左侧三条索引，右侧两组对比",
+  "id": "A12",
+  "name": "圆头像或图标列表与对比卡",
+  "roles": [
+    "content"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "align": "left",
+      "box": [
+        80,
+        80,
+        1440,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 30,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "anchor": "center",
+      "box": [
+        88,
+        260,
+        132,
+        132
+      ],
+      "fit": "cover",
+      "id": "avatar0",
+      "required": true,
+      "role": "avatar",
+      "z": 25
+    },
+    {
+      "align": "left",
+      "box": [
+        248,
+        260,
+        420,
+        132
+      ],
+      "fontRole": "body",
+      "id": "item0",
+      "maxChars": 24,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "anchor": "center",
+      "box": [
+        88,
+        444,
+        132,
+        132
+      ],
+      "fit": "cover",
+      "id": "avatar1",
+      "required": true,
+      "role": "avatar",
+      "z": 25
+    },
+    {
+      "align": "left",
+      "box": [
+        248,
+        444,
+        420,
+        132
+      ],
+      "fontRole": "body",
+      "id": "item1",
+      "maxChars": 24,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "anchor": "center",
+      "box": [
+        88,
+        628,
+        132,
+        132
+      ],
+      "fit": "cover",
+      "id": "avatar2",
+      "required": true,
+      "role": "avatar",
+      "z": 25
+    },
+    {
+      "align": "left",
+      "box": [
+        248,
+        628,
+        420,
+        132
+      ],
+      "fontRole": "body",
+      "id": "item2",
+      "maxChars": 24,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        718,
+        238,
+        800,
+        268
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "left",
+      "box": [
+        758,
+        256,
+        720,
+        88
+      ],
+      "fontRole": "heading",
+      "id": "head0",
+      "maxChars": 18,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        758,
+        358,
+        720,
+        126
+      ],
+      "fontRole": "body",
+      "id": "detail0",
+      "maxChars": 42,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        718,
+        538,
+        800,
+        268
+      ],
+      "id": "panel1",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "left",
+      "box": [
+        758,
+        556,
+        720,
+        88
+      ],
+      "fontRole": "heading",
+      "id": "head1",
+      "maxChars": 18,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        758,
+        658,
+        720,
+        126
+      ],
+      "fontRole": "body",
+      "id": "detail1",
+      "maxChars": 42,
+      "maxLines": 2,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

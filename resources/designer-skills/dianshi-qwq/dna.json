@@ -1,0 +1,31 @@
+{
+  "designPrinciples": [
+    "每页只强调一个结论，标题先于说明。",
+    "面板承托文字，立绘只跨空白边缘。",
+    "锁定全稿字体与主色，章节仅切换强调色。",
+    "正文保留原生文本，装饰不能遮脸。"
+  ],
+  "fontPx": {
+    "body": 33,
+    "cover": 73,
+    "heading": 40,
+    "meta": 30,
+    "title": 47
+  },
+  "heroWidthRatio": [
+    0.3,
+    0.55
+  ],
+  "maxChars": {
+    "character": 103,
+    "content": 94,
+    "cover": 23,
+    "ending": 17,
+    "section": 97,
+    "toc": 40
+  },
+  "maxDecorations": 6,
+  "maxHeroOverlapPx": 96,
+  "medianPicsPerSlide": 6.0,
+  "safeMarginPx": 64
+}

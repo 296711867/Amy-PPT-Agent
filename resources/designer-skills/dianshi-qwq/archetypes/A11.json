@@ -1,0 +1,105 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": false,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "主图在上，下排放一至两张局部图",
+  "id": "A11",
+  "name": "左文右三联或双图证据展陈页",
+  "roles": [
+    "content"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "align": "left",
+      "box": [
+        80,
+        112,
+        600,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 12,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "left",
+      "box": [
+        80,
+        274,
+        590,
+        504
+      ],
+      "fontRole": "body",
+      "id": "argument",
+      "maxChars": 153,
+      "maxLines": 9,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "anchor": "center",
+      "box": [
+        720,
+        98,
+        800,
+        396
+      ],
+      "fit": "contain",
+      "id": "scene0",
+      "required": true,
+      "role": "scene",
+      "z": 25
+    },
+    {
+      "anchor": "center",
+      "box": [
+        720,
+        524,
+        386,
+        274
+      ],
+      "fit": "contain",
+      "id": "scene1",
+      "required": true,
+      "role": "scene",
+      "z": 25
+    },
+    {
+      "anchor": "center",
+      "box": [
+        1134,
+        524,
+        386,
+        274
+      ],
+      "fit": "contain",
+      "id": "scene2",
+      "required": false,
+      "role": "scene",
+      "z": 25
+    }
+  ]
+}

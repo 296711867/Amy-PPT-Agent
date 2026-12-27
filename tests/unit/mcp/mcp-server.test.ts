@@ -324,12 +324,12 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
     }
   }
 
-  it('exposes all 13 tools, 4 resources, and 3 prompts cleanly', async () => {
+  it('exposes all 18 tools, 7 resources, and 4 prompts cleanly', async () => {
     const { client } = createMockClient()
     const mcp = createAmyMcpServer(client)
     const meta = mcp.getMetadata()
 
-    expect(meta.tools).toHaveLength(13)
+    expect(meta.tools).toHaveLength(18)
     expect(meta.tools).toEqual(
       expect.arrayContaining([
         'amy_list_styles',
@@ -344,7 +344,12 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
         'amy_delete_session',
         'amy_search_web_images',
         'amy_crop_image',
-        'amy_list_font_schemes'
+        'amy_list_font_schemes',
+        'amy_list_designer_skills',
+        'amy_get_designer_skill',
+        'amy_extract_web_assets',
+        'amy_register_design_assets',
+        'amy_compose_designer_deck'
       ])
     )
     expect(meta.resources).toEqual(
@@ -352,11 +357,19 @@ describe('createAmyMcpServer tool/resource/prompt registration', () => {
         'amy://guide/design-contract',
         'amy://rules/unified',
         'amy://styles/catalog',
-        'amy://sessions/list'
+        'amy://sessions/list',
+        'amy://designers/catalog',
+        'amy://designers/dianshi-qwq/guide',
+        'amy://designers/dianshi-qwq/archetypes'
       ])
     )
     expect(meta.prompts).toEqual(
-      expect.arrayContaining(['design-custom-ppt', 'visual-audit-deck', 'multi-agent-ppt-pipeline'])
+      expect.arrayContaining([
+        'design-custom-ppt',
+        'visual-audit-deck',
+        'multi-agent-ppt-pipeline',
+        'amy_designer_workflow'
+      ])
     )
 
     // Read design contract resource

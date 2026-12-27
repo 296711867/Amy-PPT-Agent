@@ -3,6 +3,7 @@ import path from 'node:path'
 import * as cheerio from 'cheerio'
 import { unzipSync, zipSync } from 'fflate'
 import type { LayoutRulesProfile } from '@shared/layout-rules'
+import type { DesignerValidationContext } from '@shared/designer/types'
 import { resolveSlideSize, type SlideSizePreset } from '@shared/slide-size'
 import {
   validatePageQuality,
@@ -273,10 +274,12 @@ export function checkCustomSlideQuality(args: {
   slideSize: SlideSizePreset
   layoutRules?: LayoutRulesProfile
   layoutIntent?: string
+  designerContext?: DesignerValidationContext
 }): SlideQualityCheckResult {
   const violations = validatePageQuality(args.html, args.slideSize, {
     layoutRules: args.layoutRules,
-    layoutIntent: args.layoutIntent
+    layoutIntent: args.layoutIntent,
+    designerContext: args.designerContext
   })
   const errors = violations.filter((v) => v.severity === 'error')
   const warnings = violations.filter((v) => v.severity === 'warn')

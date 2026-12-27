@@ -1,0 +1,107 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": false,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "居中面板承托主副标题与署名",
+  "id": "A03",
+  "name": "中央信息板封面",
+  "roles": [
+    "cover",
+    "ending"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "anchor": "top-left",
+      "box": [
+        64,
+        48,
+        168,
+        76
+      ],
+      "fit": "contain",
+      "id": "logo",
+      "required": false,
+      "role": "logo",
+      "z": 80
+    },
+    {
+      "box": [
+        240,
+        174,
+        1120,
+        586
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        300,
+        280,
+        1000,
+        172
+      ],
+      "fontRole": "cover",
+      "id": "title",
+      "maxChars": 13,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        340,
+        486,
+        920,
+        96
+      ],
+      "fontRole": "heading",
+      "id": "subtitle",
+      "maxChars": 23,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        590,
+        660,
+        420,
+        60
+      ],
+      "fontRole": "meta",
+      "id": "presenter",
+      "maxChars": 14,
+      "maxLines": 1,
+      "required": false,
+      "role": "presenter",
+      "verticalText": false,
+      "z": 60
+    }
+  ]
+}

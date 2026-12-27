@@ -1,0 +1,230 @@
+{
+  "constraints": {
+    "allowHeroPanelOverlap": false,
+    "protectFace": true,
+    "protectText": true
+  },
+  "description": "四枚竖向签条从左至右排列",
+  "id": "A05",
+  "name": "纵向四条目录",
+  "roles": [
+    "toc"
+  ],
+  "slots": [
+    {
+      "anchor": "center",
+      "box": [
+        0,
+        0,
+        1600,
+        900
+      ],
+      "fit": "cover",
+      "id": "background",
+      "required": true,
+      "role": "background",
+      "z": 0
+    },
+    {
+      "align": "center",
+      "box": [
+        320,
+        86,
+        960,
+        116
+      ],
+      "fontRole": "title",
+      "id": "title",
+      "maxChars": 20,
+      "maxLines": 1,
+      "required": true,
+      "role": "title",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "box": [
+        176,
+        246,
+        276,
+        536
+      ],
+      "id": "panel0",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        208,
+        268,
+        212,
+        88
+      ],
+      "fontRole": "heading",
+      "id": "num0",
+      "maxChars": 5,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        242,
+        380,
+        144,
+        368
+      ],
+      "fontRole": "heading",
+      "id": "item0",
+      "maxChars": 9,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": true,
+      "z": 60
+    },
+    {
+      "box": [
+        500,
+        246,
+        276,
+        536
+      ],
+      "id": "panel1",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        532,
+        268,
+        212,
+        88
+      ],
+      "fontRole": "heading",
+      "id": "num1",
+      "maxChars": 5,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        566,
+        380,
+        144,
+        368
+      ],
+      "fontRole": "heading",
+      "id": "item1",
+      "maxChars": 9,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": true,
+      "z": 60
+    },
+    {
+      "box": [
+        824,
+        246,
+        276,
+        536
+      ],
+      "id": "panel2",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        856,
+        268,
+        212,
+        88
+      ],
+      "fontRole": "heading",
+      "id": "num2",
+      "maxChars": 5,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        890,
+        380,
+        144,
+        368
+      ],
+      "fontRole": "heading",
+      "id": "item2",
+      "maxChars": 9,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": true,
+      "z": 60
+    },
+    {
+      "box": [
+        1148,
+        246,
+        276,
+        536
+      ],
+      "id": "panel3",
+      "required": true,
+      "role": "panel",
+      "z": 10
+    },
+    {
+      "align": "center",
+      "box": [
+        1180,
+        268,
+        212,
+        88
+      ],
+      "fontRole": "heading",
+      "id": "num3",
+      "maxChars": 5,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": false,
+      "z": 60
+    },
+    {
+      "align": "center",
+      "box": [
+        1214,
+        380,
+        144,
+        368
+      ],
+      "fontRole": "heading",
+      "id": "item3",
+      "maxChars": 9,
+      "maxLines": 1,
+      "required": true,
+      "role": "body",
+      "verticalText": true,
+      "z": 60
+    }
+  ]
+}
