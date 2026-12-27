@@ -448,10 +448,14 @@ export function validatePageQuality(
   const $content = $('main[data-role="content"]')
   if ($content.length > 0) {
     const contentText = $content.text().replace(/\s+/g, '')
-    const hasLargeText = /(?:^|\s)text-(5xl|6xl|7xl|8xl|9xl)(?:\s|$)/.test($content.attr('class') || '') ||
-      $content.find('[class]').toArray().some((node) => {
-        const c = $(node).attr('class') || ''
-        return /(?:^|\s)text-(5xl|6xl|7xl|8xl|9xl)(?:\s|$)/.test(c)
+    const hasLargeText =
+      /(?:^|\s)text-(5xl|6xl|7xl|8xl|9xl)(?:\s|$)/.test($content.attr('class') || '') ||
+      $content.find('[class],[style]').toArray().some((node) => {
+        const $n = $(node)
+        const c = $n.attr('class') || ''
+        if (/(?:^|\s)text-(5xl|6xl|7xl|8xl|9xl)(?:\s|$)/.test(c)) return true
+        const explicitPx = parseExplicitFontSizePx(c, $n.attr('style'))
+        return explicitPx !== null && explicitPx >= 48
       })
     const hasVisualSubject =
       $content.find('svg').length > 0 ||

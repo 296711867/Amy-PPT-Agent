@@ -30,7 +30,10 @@ export const rawTextPlugin = {
 }
 
 export const createServerBuildOptions = () => ({
-  entryPoints: [path.join(rootDir, 'src', 'main', 'index.ts')],
+  entryPoints: {
+    index: path.join(rootDir, 'src', 'main', 'index.ts'),
+    mcp: path.join(rootDir, 'src', 'server', 'mcp', 'stdio-entry.ts')
+  },
   outdir: distDir,
   entryNames: '[name]',
   chunkNames: 'chunks/[name]-[hash]',
@@ -70,8 +73,8 @@ export const createPreviewBridgeBuildOptions = () => ({
 })
 
 export async function buildAll() {
+  await fs.promises.rm(distDir, { recursive: true, force: true }).catch(() => {})
   await fs.promises.mkdir(distDir, { recursive: true })
-  await fs.promises.rm(path.join(distDir, 'chunks'), { recursive: true, force: true }).catch(() => {})
   await Promise.all([
     esbuild.build(createServerBuildOptions()),
     esbuild.build(createPreviewBridgeBuildOptions())

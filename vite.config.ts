@@ -26,6 +26,10 @@ export default defineConfig({
         target: `http://127.0.0.1:${apiPort}`,
         changeOrigin: false,
         ws: true
+      },
+      '/mcp': {
+        target: `http://127.0.0.1:${apiPort}`,
+        changeOrigin: false
       }
     }
   },

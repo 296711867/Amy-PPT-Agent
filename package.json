@@ -13,6 +13,9 @@
   },
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "amy-ppt-mcp": "./dist/server/mcp.mjs"
+  },
   "packageManager": "pnpm@10.10.0",
   "engines": {
     "node": ">=20",
@@ -34,6 +37,7 @@
     "build:web": "vite build",
     "build:server": "node scripts/build-server.mjs",
     "start": "node dist/server/index.mjs",
+    "mcp": "node dist/server/mcp.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"

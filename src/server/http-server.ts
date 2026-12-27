@@ -26,6 +26,7 @@ import {
 import log from './logger'
 import { checkChromiumAvailability } from './renderer/chromium'
 import { rpcBus } from './rpc-bus'
+import { createAmyMcpServer } from './mcp/amy-mcp-server'
 
 const brotliCompressAsync = promisify(zlib.brotliCompress)
 const gzipAsync = promisify(zlib.gzip)
@@ -364,6 +365,15 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
   const webDistRoot = path.resolve(getWebDistRoot())
   const webIndexHtmlPath = path.join(webDistRoot, 'index.html')
   const bridgeBundlePath = path.join(getServerDistRoot(), 'preview-bridge.js')
+  const inProcessMcpServer = createAmyMcpServer({
+    getWebBaseUrl: () => `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${apiPort}`,
+    invoke: async <T = unknown>(channel: string, ...args: unknown[]): Promise<T> => {
+      if (deps.ensureIpcReady) {
+        await deps.ensureIpcReady()
+      }
+      return (await rpcBus.invoke(channel, args)) as T
+    }
+  })
 
   // 1. Main API + SPA HTTP Server
   const apiServer = http.createServer(async (req, res) => {
@@ -422,6 +432,75 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
           clearInterval(heartbeat)
           unsubscribe()
         })
+        return
+      }
+
+      // Streamable HTTP MCP Endpoint (GET metadata + POST JSON-RPC 2.0)
+      if (pathname === '/mcp') {
+        if (!isOriginAllowedForApi(req, allowedParentOriginSet)) {
+          sendJson(res, 403, { ok: false, error: 'Origin not allowed' })
+          return
+        }
+        if (req.method === 'GET') {
+          sendJson(
+            res,
+            200,
+            {
+              ok: true,
+              transport: 'streamable-http',
+              endpoint: '/mcp',
+              ...inProcessMcpServer.getMetadata()
+            },
+            req
+          )
+          return
+        }
+        if (req.method === 'POST') {
+          const rawBody = await readRequestBody(req, 32 * 1024 * 1024)
+          let parsed: unknown
+          try {
+            parsed = JSON.parse(rawBody.toString('utf-8'))
+          } catch {
+            sendJson(res, 400, {
+              jsonrpc: '2.0',
+              id: null,
+              error: { code: -32700, message: 'Parse error: invalid JSON' }
+            })
+            return
+          }
+
+          if (Array.isArray(parsed)) {
+            if (parsed.length === 0) {
+              sendJson(res, 200, {
+                jsonrpc: '2.0',
+                id: null,
+                error: { code: -32600, message: 'Invalid Request: empty batch' }
+              })
+              return
+            }
+            const responses = (
+              await Promise.all(parsed.map((item) => inProcessMcpServer.handleMessage(item)))
+            ).filter((item): item is NonNullable<typeof item> => item !== null)
+            if (responses.length === 0) {
+              res.writeHead(202)
+              res.end()
+              return
+            }
+            sendJson(res, 200, responses, req)
+            return
+          }
+
+          const response = await inProcessMcpServer.handleMessage(parsed)
+          if (!response) {
+            res.writeHead(202)
+            res.end()
+            return
+          }
+          sendJson(res, 200, response, req)
+          return
+        }
+        res.writeHead(405, { Allow: 'GET, POST' })
+        res.end('Method Not Allowed')
         return
       }
 

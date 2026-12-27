@@ -3,9 +3,9 @@
 
 # Amy-PPT Web 2.0
 
-**纯 Web 架构 · 极简一键创作 · 84 套高审美风格 · 全局统一「PPT 陋习清零」规则引擎**
+**纯 Web 架构 · 极简一键创作 · 40 套旁门级精选风格 · 全局统一「PPT 陋习清零」规则引擎 · 原生 MCP 协作**
 
-[快速开始](#本地开发与运行) · [统一创作规则](#统一创作规则与-ppt-陋习清零) · [项目结构](./PROJECT_STRUCTURE.md) · [更新记录](./CHANGELOG.md)
+[快速开始](#本地开发与运行) · [MCP 接入](./docs/MCP.md) · [统一创作规则](#统一创作规则与-ppt-陋习清零) · [项目结构](./PROJECT_STRUCTURE.md) · [更新记录](./CHANGELOG.md)
 
 </div>
 
@@ -20,11 +20,12 @@ Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架�
   - 本地敏感凭据升级为 AES-256-GCM（`enc:v2:`）加密存储。
 - **极简一键创作体验**：
   - 首页居中单卡双标签（`快速生成 PPT` / `PPT 美化 / 导入`）：一句话主题、粘贴正文或拖入 PDF/Word/Markdown/图片即可直出，底部仅保留「设计风格」「轻量设置」「开始制作 PPT」三项控制。
-  - 内置 **84 套精选设计风格**（融合 `oh-my-ppt` 3.2 全部新增风格），支持 4 列画廊预览、首卡一键导入企业 PPTX 模板、以及 **AI 智能风格推荐**。
-  - 完整保留可视化元素编辑、4 列网格浏览、版本历史、AI 美化、整套换风格与多格式导出（可编辑 PPTX、PDF、PNG、长图、视频、独立 HTML 包）。
+  - 内置 **40 套旁门级精选设计风格**（全部重构多页预览并服从统一规则），支持画廊预览、导入企业 PPTX 模板、以及 **智能风格推荐**。
+  - **内置原生 MCP Server（Streamable HTTP `/mcp` + Stdio CLI）**：支持 Claude Desktop、Cursor、Antigravity、Codex/Astra、ZCode/GLM 直接调用 10 项核心工具实现自主生成、高定共创、Chromium 实机截图视觉审查、单页精修与可编辑 `.pptx` 导出，详见 [MCP 接入指南](./docs/MCP.md)。
+  - 完整保留可视化元素编辑、网格浏览、版本历史、AI 美化、整套换风格与多格式导出（可编辑 PPTX、PDF、PNG、长图、视频、独立 HTML 包）。
 - **统一创作规则与 PPT 陋习清零**：
   - 所有规则统一收敛至单一配置中心（独立一级页面 `/rules`，与系统设置共用同一份真相源 `src/shared/layout-rules.ts` v4）。
-  - 一次设置，自动贯穿**大纲规划、设计契约、单页生成、失败重试、新增页、整套改稿、AI 美化、风格切换、AI 策划对话**全链路，全部 84 套风格与 10 套系统技能已剥离冲突规则并统一服从全局规则。
+  - 一次设置，自动贯穿**大纲规划、设计契约、单页生成、失败重试、新增页、整套改稿、AI 美化、风格切换、AI 策划对话及 MCP 外部共创**全链路，全部 40 套风格与 10 套系统技能已剥离冲突规则并统一服从全局规则。
   - 默认全开 **7 项 PPT 陋习硬门禁**（提示词 + 静态 DOM 门禁 + 渲染字号核验三重强制）：
     1. **彻底禁止各种底部小字**（页脚条、版权/汇报人/日期、右下角页码、底部来源/脚注、免责声明）
     2. **禁止主标题下加小字/副标题**（常规内容页主标题下禁加副标题、英文翻译、导语灰字）
@@ -50,9 +51,12 @@ pnpm install
 # 开发模式（前端 http://localhost:5178 + 后端 API :3210 + 独立预览源 :3211）
 pnpm dev
 
-# 生产构建与启动（访问 http://127.0.0.1:3210）
+# 生产构建与启动（访问 http://127.0.0.1:3210，同时开放 HTTP MCP：http://127.0.0.1:3210/mcp）
 pnpm run build
 pnpm start
+
+# 或作为 Stdio MCP Server 启动（详见 docs/MCP.md）
+pnpm run mcp
 ```
 
 验证命令：
@@ -72,11 +76,11 @@ pnpm run build
 ## 项目结构
 
 ```text
-src/server/     纯 Web Node 服务层（双源 HTTP/SSE、安全挂载、Playwright 渲染池、AES-256-GCM 凭据、预览桥）
+src/server/     纯 Web Node 服务层（双源 HTTP/SSE、原生 MCP Server、安全挂载、Playwright 渲染池、AES-256-GCM 凭据）
 src/main/       Agent 运行时、生成/编辑/美化链路、SQLite 持久化、PDF/DOCX/PPTX 导入导出、质量门禁
-src/renderer/   React 19 Web SPA（极简首页、统一规则中心 /rules、84 套风格库、可视化编辑器）
+src/renderer/   React 19 Web SPA（极简首页、统一规则中心 /rules、40 套精选风格库、MCP 接入面板、可视化编辑器）
 src/shared/     前后端共享协议与统一规则单一真相源（layout-rules.ts v4、preview-protocol.ts）
-resources/      84 套已清洗内置风格、10 套系统 Skills（v3.0.0）、字体与运行时资源
+resources/      40 套旁门级精选内置风格、10 套系统 Skills（v3.0.0）、字体与运行时资源
 tests/unit/     Vitest 单元测试与规则审计回归套件
 ```
 

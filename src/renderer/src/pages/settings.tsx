@@ -18,6 +18,7 @@ import { ImageModelSettingsTab } from '../components/settings/ImageModelSettings
 import { ModelConfigDialog } from '../components/settings/ModelConfigDialog'
 import { ModelSettingsTab } from '../components/settings/ModelSettingsTab'
 import { LayoutRulesSettingsTab } from '../components/settings/LayoutRulesSettingsTab'
+import { McpSettingsTab } from '../components/settings/McpSettingsTab'
 import {
   IMAGE_PROVIDER_OPTIONS,
   createDefaultImageModelConfig,
@@ -110,7 +111,7 @@ export function SettingsPage(): React.JSX.Element {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null)
   const requestedTab = searchParams.get('tab')
-  const initialTab = ['general', 'model', 'imageModel', 'layoutRules', 'advanced'].includes(
+  const initialTab = ['general', 'model', 'imageModel', 'layoutRules', 'mcp', 'advanced'].includes(
     requestedTab || ''
   )
     ? requestedTab || 'general'
@@ -575,6 +576,9 @@ export function SettingsPage(): React.JSX.Element {
           <TabsTrigger value="layoutRules" className="shrink-0">
             {t('settings.layoutRulesTab')}
           </TabsTrigger>
+          <TabsTrigger value="mcp" className="shrink-0">
+            {lang === 'zh' ? 'MCP 接入' : 'MCP'}
+          </TabsTrigger>
           <TabsTrigger value="advanced" className="shrink-0">
             {t('settings.advancedTab')}
           </TabsTrigger>
@@ -641,6 +645,10 @@ export function SettingsPage(): React.JSX.Element {
 
         <TabsContent value="layoutRules">
           <LayoutRulesSettingsTab />
+        </TabsContent>
+
+        <TabsContent value="mcp">
+          <McpSettingsTab lang={lang} />
         </TabsContent>
       </Tabs>
 
