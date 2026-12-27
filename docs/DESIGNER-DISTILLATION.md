@@ -2,7 +2,7 @@
 
 `feat/designer-distillation` 分支为 Amy-PPT 新增了一套**可复用的多设计师风格蒸馏体系**，能够把真实人类设计师的二创 PPT 作品集离线蒸馏为标准化、零隐私泄露的 **Designer Skill Pack**，并原生接入 MCP 工具链，实现：
 
-> **官网/页面素材勘探 → 智能裁图 & 多图参考生成无字干净游戏 UI 底图 → 受管资产登记（Alpha / `contentBox` / SHA-256） → 确定性 12 原型 × 5 视觉家族排版编译 → 受控 `DesignerPolicy` 防陋习门禁 → Chromium 实机视觉巡检 → 100% 原生可编辑 `.pptx` 导出**
+> **官网侦察与字体取证 → 字体定型 & 智能裁图/多图参考生成无字干净 UI 底图 → 受管资产登记（Alpha / `contentBox` / SHA-256） → 确定性 12 原型 × 5 视觉家族或定制排版构建（含 `assets/fonts/` 统一字体打包） → 受控 `DesignerPolicy` 防陋习门禁 → Chromium 实机视觉巡检 → 100% 原生可编辑 `.pptx` 导出（自动 EOT 字体嵌入 + OOXML 核验） → PowerPoint 双端回渲交付验证**
 
 ---
 
@@ -61,3 +61,15 @@ python scripts/distill-designer/cli.py verify-public-pack \
 2. **SSRF 钉死防护**：`amy_extract_web_assets` 采用逐跳重定向校验、全量 IPv4/IPv6 私有保留段拦截、固定 DNS 地址连接及隔离无头浏览器 `route.fulfill`（严禁浏览器直连外网），遇到登录墙或人机验证（`accessLimited: true`）立即停止，绝不绕过。
 3. **服务端可信策略门禁**：`amy_compose_designer_deck` 严格拒绝客户端夹带 `policy` / `designerPolicy` / 原始 `html` 或绕过质量门禁；仅允许使用服务端 `skill-registry` 加载的可信 `DesignerPolicy`，对默认非设计师模式零回归。
 4. **原生可编辑性保证**：所有版式基于 `html2pptx` 三元安全原语构建（零 `clip-path`/`backdrop-filter`/`transform`/`writing-mode`），透明立绘按 `contentBox` 紧密缩放，深色主题徽章采用描边高亮芯片以彻底消除背景截屏误判残影，实现 Chromium 与 Microsoft PowerPoint 回渲双端高保真一致与 100% 原生可编辑文本。
+
+---
+
+## 5. 官网字体统一与双端高保真工程规范
+
+基于真实 IP 实战复盘，项目在 MCP 与导出链路中沉淀了以下可复用能力：
+
+1. **三层官网字体取证（`amy_extract_web_assets` → `fontEvidence`）**：除基础 `palette.fonts` 外，同步提取 `declared`（CSS `@font-face` 声明与字体文件来源）、`loaded`（`document.fonts` 运行时状态）与 `rendered`（代表性标题/正文/数字节点的计算字体及 Chromium CDP `CSS.getPlatformFontsForNode` 实渲平台字体）。绝不自动抓取并再分发商业字体；对动态子集化商业字体，应先匹配全字库开源 TrueType 替代字体后再进入排版阶段。
+2. **MCP 统一字体打包与自动 `.pptx` 嵌入**：`amy_create_custom_deck` 支持可选 `fonts` 参数（严格校验安全文件名、普通非符号链接文件、20MB 上限与 TTF/OTF/WOFF/WOFF2 魔数），写入会话 `assets/fonts/` 后由原有 `font-collect.ts` 统一生成 EOT 嵌入 `.pptx`，实现 Chromium 与 PowerPoint 双端字体一致。
+3. **OOXML 嵌入字体验证与真实无预装环境回渲（`amy_export_deck` → `ooxmlVerification`）**：导出完成后自动解析 `ppt/presentation.xml`（`<p:embeddedFontLst>` 各字重槽位）、`ppt/fonts/*` 与 `ppt/slides/slide*.xml`（`a:latin` / `a:ea` 实际引用的 `typeface`）。**实战警示**：曾出现 `.pptx` 中已含 `.fntdata` 且 PowerPoint COM 返回 `Embedded=-1`，但因 `fonteditor-core` 将 EOT 头 `UnicodeRange`/`CodePageRange` 错误按大端写入且 `TTFWriter` 重写破坏中文 `OS/2` 区间，导致无预装字体机器上实渲全部回退宋体（已在 `src/main/io/html-pptx/font-collect.ts` 根治修复：小端序修正 + 单文件原始 TrueType 无损直包）；因此必须以**无预装字体环境的 PowerPoint 实机回渲 + 编辑保存复开**作为最终验收基准，避免假阳性交付。
+4. **双端分层渲染准则**：标题、正文与标签保持原生可编辑文本；普通圆角卡保持原生形状；含复杂路径/描边/滤镜的装饰图标转为 3× 透明 PNG 防 PowerPoint 裁切；不规则手绘相框先做 Alpha 内窗合成再入画布防矩形露角；细分隔线需在 PowerPoint 回渲中逐条核验可见性。
+5. **非公网 Fake-IP 明确诊断**：`amy_extract_web_assets` 在严格保持 SSRF 全段拦截的前提下，对命中 `198.18.0.0/15`（RFC 2544 / 常见本地代理 Fake-IP 网段）的 DNS 解析返回明确的 `NON_PUBLIC_DNS_ANSWER` 诊断建议，不放宽任何安全白名单。

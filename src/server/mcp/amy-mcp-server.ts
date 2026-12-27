@@ -20,6 +20,7 @@ import {
   renderAndAuditSlide,
   resolveMcpSlideSize,
   wrapCustomSlideHtml,
+  type CustomDeckFontAsset,
   type CustomDeckImageAsset,
   type CustomSlideInput
 } from './slide-builder'
@@ -172,6 +173,7 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
     slides: Array<{ pageNumber: number; pageId: string; title: string; html: string }>
     slideSize: ReturnType<typeof resolveMcpSlideSize>
     assets?: CustomDeckImageAsset[]
+    fonts?: CustomDeckFontAsset[]
   }): Promise<{
     sessionId: string
     pageCount: number
@@ -185,7 +187,8 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
       slides: params.slides,
       slideSize: params.slideSize,
       resourcesRoot: getResourcesRoot(),
-      assets: params.assets
+      assets: params.assets,
+      fonts: params.fonts
     })
     const tempZipPath = path.join(os.tmpdir(), `amy-ppt-mcp-${nanoid(10)}.zip`)
     fs.writeFileSync(tempZipPath, zipBuf)
@@ -680,6 +683,25 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
             }
           }
         },
+        fonts: {
+          type: 'array',
+          description:
+            'Optional local font files (.ttf/.otf/.woff/.woff2) to pack into ./assets/fonts/<fileName> so slides can reference them via @font-face and auto-embed them into exported .pptx.',
+          items: {
+            type: 'object',
+            required: ['fileName', 'sourcePath'],
+            properties: {
+              fileName: {
+                type: 'string',
+                description: 'Single-segment font filename referenced via url("./assets/fonts/<fileName>").'
+              },
+              sourcePath: {
+                type: 'string',
+                description: 'Absolute local path to the font file.'
+              }
+            }
+          }
+        },
         slides: {
           type: 'array',
           minItems: 1,
@@ -809,11 +831,32 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         }
       }
 
+      const fonts: CustomDeckFontAsset[] = []
+      if (args.fonts !== undefined) {
+        if (!Array.isArray(args.fonts)) {
+          return errorResult('`fonts` must be an array of { fileName, sourcePath } objects.')
+        }
+        const safeNameRe = /^[a-zA-Z0-9._-]{1,80}$/
+        for (const item of args.fonts) {
+          const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : null
+          const fileName = rec && typeof rec.fileName === 'string' ? rec.fileName.trim() : ''
+          const sourcePath = rec && typeof rec.sourcePath === 'string' ? rec.sourcePath.trim() : ''
+          if (!fileName || !safeNameRe.test(fileName) || fileName === '.' || fileName === '..' || fileName.includes('..')) {
+            return errorResult(`Invalid font fileName: "${fileName}". Use a plain filename like "BrandRound-Bold.ttf".`)
+          }
+          if (!sourcePath || sourcePath.includes('\0')) {
+            return errorResult(`Invalid font sourcePath for "${fileName}".`)
+          }
+          fonts.push({ fileName, sourcePath })
+        }
+      }
+
       const imported = await importWrappedDeckZip({
         title,
         slides: wrappedSlides,
         slideSize,
-        assets
+        assets,
+        fonts
       })
 
       const qualityStatus = shouldValidate ? 'passed' : 'skipped'

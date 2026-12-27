@@ -48,11 +48,23 @@ export interface RenderedSlideAudit {
   pageErrors: string[]
 }
 
+export interface PptxEmbeddedFontReport {
+  typeface: string
+  hasRegular: boolean
+  hasBold: boolean
+  hasItalic: boolean
+  hasBoldItalic: boolean
+}
+
 export interface PptxArchiveInspection {
   slideCount: number
   mediaFileCount: number
   slideSizeXml: string
   totalEditableTextRuns: number
+  embeddedFontCount: number
+  embeddedFontFiles: string[]
+  embeddedFonts: PptxEmbeddedFontReport[]
+  usedTypefaces: string[]
   slides: Array<{
     slide: string
     editableTextRuns: number
@@ -297,13 +309,38 @@ export interface CustomDeckImageAsset {
   sourcePath: string
 }
 
-/** Build an Amy-PPT importable zip archive from wrapped slides, optional local images, and offline runtime assets. */
+export interface CustomDeckFontAsset {
+  fileName: string
+  sourcePath: string
+}
+
+/** Detect valid TTF / OTF / WOFF / WOFF2 font magic header bytes. */
+export function detectFontBufferFormat(buf: Buffer): 'ttf' | 'otf' | 'woff' | 'woff2' | null {
+  if (buf.byteLength < 4) return null
+  const b0 = buf[0]
+  const b1 = buf[1]
+  const b2 = buf[2]
+  const b3 = buf[3]
+  if (b0 === 0x77 && b1 === 0x4f && b2 === 0x46 && b3 === 0x32) return 'woff2'
+  if (b0 === 0x77 && b1 === 0x4f && b2 === 0x46 && b3 === 0x46) return 'woff'
+  if (b0 === 0x4f && b1 === 0x54 && b2 === 0x54 && b3 === 0x4f) return 'otf'
+  if (
+    (b0 === 0x00 && b1 === 0x01 && b2 === 0x00 && b3 === 0x00) ||
+    (b0 === 0x74 && b1 === 0x72 && b2 === 0x75 && b3 === 0x65)
+  ) {
+    return 'ttf'
+  }
+  return null
+}
+
+/** Build an Amy-PPT importable zip archive from wrapped slides, optional local images/fonts, and offline runtime assets. */
 export function buildCustomDeckZipBuffer(args: {
   title: string
   slides: Array<{ pageNumber: number; pageId: string; title: string; html: string }>
   slideSize: SlideSizePreset
   resourcesRoot: string
   assets?: CustomDeckImageAsset[]
+  fonts?: CustomDeckFontAsset[]
 }): Buffer {
   const { title, slides, slideSize, resourcesRoot } = args
   const safeDeckTitle = escapeHtml(title || 'Amy-PPT Deck')
@@ -435,6 +472,49 @@ export function buildCustomDeckZipBuffer(args: {
         )
       }
       entries[`assets/images/${rawName}`] = new Uint8Array(buf)
+    }
+  }
+  const MAX_DECK_FONT_BYTES = 20 * 1024 * 1024
+  if (Array.isArray(args.fonts)) {
+    for (const fontAsset of args.fonts) {
+      const rawName = String(fontAsset.fileName || '').trim()
+      if (
+        !rawName ||
+        !SAFE_ASSET_NAME_RE.test(rawName) ||
+        rawName === '.' ||
+        rawName === '..' ||
+        rawName.includes('..')
+      ) {
+        throw new Error(`Invalid deck font asset fileName: "${rawName}"`)
+      }
+      const ext = path.extname(rawName).toLowerCase()
+      if (ext !== '.ttf' && ext !== '.otf' && ext !== '.woff' && ext !== '.woff2') {
+        throw new Error(`Unsupported deck font asset extension: "${rawName}". Allowed: .ttf, .otf, .woff, .woff2.`)
+      }
+      if (!fontAsset.sourcePath || fontAsset.sourcePath.includes('\0')) {
+        throw new Error(`Invalid sourcePath for deck font asset: "${rawName}"`)
+      }
+      const resolvedSrc = path.resolve(fontAsset.sourcePath)
+      let st: fs.Stats
+      try {
+        st = fs.lstatSync(resolvedSrc)
+      } catch {
+        throw new Error(`Deck font asset not found: ${resolvedSrc}`)
+      }
+      if (st.isSymbolicLink() || !st.isFile()) {
+        throw new Error(`Deck font asset must be a regular non-symlink file: ${rawName}`)
+      }
+      if (st.size <= 0 || st.size > MAX_DECK_FONT_BYTES) {
+        throw new Error(`Deck font asset "${rawName}" exceeds 20MB limit or is empty.`)
+      }
+      const buf = fs.readFileSync(resolvedSrc)
+      const detected = detectFontBufferFormat(buf)
+      if (!detected || `.${detected}` !== ext) {
+        throw new Error(
+          `Deck font asset "${rawName}" failed magic-byte validation (detected: ${detected || 'unknown'}).`
+        )
+      }
+      entries[`assets/fonts/${rawName}`] = new Uint8Array(buf)
     }
   }
   return Buffer.from(zipSync(entries))
@@ -676,24 +756,46 @@ export async function renderAndAuditSlide(args: {
   )
 }
 
-/** Verify exported PPTX OOXML structure & editable text runs. */
+/** Verify exported PPTX OOXML structure, editable text runs, and embedded fonts. */
 export function inspectPptxArchive(pptxPath: string): PptxArchiveInspection {
   const entries = unzipSync(new Uint8Array(fs.readFileSync(pptxPath)))
   const slideKeys = Object.keys(entries)
     .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
     .sort((a, b) => Number(a.match(/\d+/)?.[0] || 0) - Number(b.match(/\d+/)?.[0] || 0))
   const mediaKeys = Object.keys(entries).filter((k) => k.startsWith('ppt/media/'))
+  const embeddedFontFiles = Object.keys(entries)
+    .filter((k) => k.startsWith('ppt/fonts/'))
+    .sort()
   const presXml = entries['ppt/presentation.xml']
     ? Buffer.from(entries['ppt/presentation.xml']).toString('utf8')
     : ''
   const sldSzMatch = presXml.match(/<p:sldSz\s+[^>]+>/)
 
+  const embeddedFonts: PptxEmbeddedFontReport[] = []
+  for (const m of presXml.matchAll(/<p:embeddedFont\b[^>]*>([\s\S]*?)<\/p:embeddedFont>/g)) {
+    const inner = m[1] || ''
+    const tfMatch = inner.match(/<p:font\b[^>]*\btypeface="([^"]+)"/)
+    if (!tfMatch) continue
+    embeddedFonts.push({
+      typeface: tfMatch[1],
+      hasRegular: /<p:regular\b/.test(inner),
+      hasBold: /<p:bold\b/.test(inner),
+      hasItalic: /<p:italic\b/.test(inner),
+      hasBoldItalic: /<p:boldItalic\b/.test(inner)
+    })
+  }
+
   let totalEditableTextRuns = 0
+  const usedTypefaceSet = new Set<string>()
   const slides = slideKeys.map((k) => {
     const xml = Buffer.from(entries[k]).toString('utf8')
     const texts = [...xml.matchAll(/<a:t(?:\s+[^>]*)?>([^<]*)<\/a:t>/g)]
       .map((m) => m[1])
       .filter((t) => t.trim().length > 0)
+    for (const tf of xml.matchAll(/<a:(?:latin|ea|cs)\b[^>]*\btypeface="([^"]+)"/g)) {
+      const name = tf[1].trim()
+      if (name && !name.startsWith('+')) usedTypefaceSet.add(name)
+    }
     totalEditableTextRuns += texts.length
     return {
       slide: k,
@@ -707,6 +809,10 @@ export function inspectPptxArchive(pptxPath: string): PptxArchiveInspection {
     mediaFileCount: mediaKeys.length,
     slideSizeXml: sldSzMatch ? sldSzMatch[0] : 'unknown',
     totalEditableTextRuns,
+    embeddedFontCount: embeddedFontFiles.length,
+    embeddedFontFiles,
+    embeddedFonts,
+    usedTypefaces: [...usedTypefaceSet].sort(),
     slides
   }
 }

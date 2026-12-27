@@ -242,7 +242,9 @@ const detectSfntType = (buffer: Uint8Array): 'ttf' | 'otf' =>
     ? 'otf'
     : 'ttf'
 
-const readFontFileAsTtfObject = async (fontPath: string): Promise<any> => {
+const readFontFileWithRawSfnt = async (
+  fontPath: string
+): Promise<{ ttf: any; rawSfnt: Uint8Array; sfntType: 'ttf' | 'otf' }> => {
   const rawData = new Uint8Array(readFileSync(fontPath))
   const isWoff2 =
     rawData.byteLength >= 4 &&
@@ -251,13 +253,14 @@ const readFontFileAsTtfObject = async (fontPath: string): Promise<any> => {
     rawData[2] === 0x46 &&
     rawData[3] === 0x32
   const sfntData = isWoff2 ? await decompress(rawData) : rawData
+  const sfntType = detectSfntType(sfntData)
   const font = createFont(uint8ToArrayBuffer(sfntData), {
-    type: detectSfntType(sfntData),
+    type: sfntType,
     subset: [],
     hinting: false,
     compound2simple: true
   })
-  return font.get()
+  return { ttf: font.get(), rawSfnt: sfntData, sfntType }
 }
 
 const glyphUnicodeCodes = (glyph: any): number[] =>
@@ -484,10 +487,87 @@ const normalizeEotPayload = (
   if (!withStyleName) return null
   withStyleName[26] = isCjk ? 0x86 : 0x01
   withStyleName[27] = italic ? 1 : 0
+  // fonteditor-core's ttf2eot copies OS/2 ulUnicodeRange1..4 (offsets 36..51) and
+  // ulCodePageRange1..2 (offsets 52..59) verbatim in TrueType big-endian order,
+  // whereas W3C EOT and Windows TTLoadEmbeddedFont require little-endian uint32 values.
+  const outView = new DataView(withStyleName.buffer, withStyleName.byteOffset, withStyleName.byteLength)
+  for (const offset of [36, 40, 44, 48, 52, 56]) {
+    const bigEndianMask = outView.getUint32(offset, false)
+    outView.setUint32(offset, bigEndianMask, true)
+  }
+  if (isCjk) {
+    outView.setUint32(36, (outView.getUint32(36, true) | 0x00000001) >>> 0, true)
+    outView.setUint32(40, (outView.getUint32(40, true) | 0x08010000) >>> 0, true)
+    outView.setUint32(52, (outView.getUint32(52, true) | 0x00040001) >>> 0, true)
+  }
   const names = readEotNames(withStyleName)
   return names && normalizeFontFace(names[0]) === normalizeFontFace(familyName) && names[1] === styleName
     ? withStyleName
     : null
+}
+
+const canWrapPristineSingleTtf = (
+  ttf: any,
+  rawSfnt: Uint8Array,
+  sfntType: 'ttf' | 'otf',
+  familyName: string,
+  isBold: boolean,
+  isItalic: boolean
+): boolean => {
+  if (sfntType !== 'ttf' || rawSfnt.byteLength < 12) return false
+  const internalFamily = normalizeFontFace(String(ttf?.name?.fontFamily || ''))
+  if (internalFamily.toLocaleLowerCase() !== normalizeFontFace(familyName).toLocaleLowerCase()) {
+    return false
+  }
+  const weightClass = Number(ttf?.['OS/2']?.usWeightClass || 400)
+  const fsSelection = Number(ttf?.['OS/2']?.fsSelection || 0)
+  const fontIsBold = weightClass >= 600 || (fsSelection & 0x0020) !== 0
+  const fontIsItalic = (fsSelection & 0x0001) !== 0
+  return fontIsBold === isBold && fontIsItalic === isItalic
+}
+
+const wrapPristineTtfAsEot = (
+  rawSfnt: Uint8Array,
+  ttf: any,
+  familyName: string,
+  styleName: string,
+  italic: boolean,
+  requiredCharacters?: ReadonlySet<string>,
+  onWarning?: (message: string) => void
+): Uint8Array | null => {
+  if (requiredCharacters && requiredCharacters.size > 0 && Array.isArray(ttf?.glyf)) {
+    const seenCodes = new Set<number>()
+    for (const glyph of ttf.glyf) {
+      for (const code of glyphUnicodeCodes(glyph)) seenCodes.add(code)
+    }
+    let visibleCount = 0
+    let missingCount = 0
+    for (const ch of requiredCharacters) {
+      const cp = ch.codePointAt(0)
+      if (cp !== undefined && cp > 0x20) {
+        visibleCount += 1
+        if (!seenCodes.has(cp)) missingCount += 1
+      }
+    }
+    if (missingCount > 0) {
+      log.warn('[font-embed] embedded single-file font is missing some required characters', {
+        familyName,
+        missingCount,
+        visibleCount
+      })
+      onWarning?.(
+        `字体「${familyName}」嵌入缺少 ${missingCount}/${visibleCount} 个字符，部分文字在未安装该字体的设备上可能回退系统字体。`
+      )
+    }
+  }
+  const cjk = isCjkFontFace(familyName, ttf?.glyf)
+  const eotBuffer = new Uint8Array(fonteditorCore.ttf2eot(uint8ToArrayBuffer(rawSfnt)))
+  const normalizedEot = normalizeEotPayload(eotBuffer, familyName, styleName, italic, cjk)
+  const eotNames = normalizedEot ? readEotNames(normalizedEot) : null
+  if (!normalizedEot || !eotNames || normalizeFontFace(eotNames[0]) !== normalizeFontFace(familyName)) {
+    return null
+  }
+  return normalizedEot
 }
 
 const mergeTtfObjects = (
@@ -631,12 +711,13 @@ export const collectEmbeddedFonts = async (
 
     const isSubsetted = source.isSubsetted
     const ttfObjects: any[] = []
+    let singleRawSfnt: { rawSfnt: Uint8Array; sfntType: 'ttf' | 'otf' } | null = null
     let failedChunks = 0
     let restrictedChunks = 0
     for (const woff2Path of source.paths) {
       try {
-        const ttf = await readFontFileAsTtfObject(woff2Path)
-        if (!isEmbeddable(ttf, isSubsetted)) {
+        const loaded = await readFontFileWithRawSfnt(woff2Path)
+        if (!isEmbeddable(loaded.ttf, isSubsetted)) {
           restrictedChunks += 1
           log.warn('[font-embed] skip font restricted by fsType', {
             fontFace: usage.fontFace,
@@ -645,7 +726,10 @@ export const collectEmbeddedFonts = async (
           })
           continue
         }
-        ttfObjects.push(ttf)
+        ttfObjects.push(loaded.ttf)
+        if (source.paths.length === 1) {
+          singleRawSfnt = { rawSfnt: loaded.rawSfnt, sfntType: loaded.sfntType }
+        }
       } catch (error) {
         failedChunks += 1
         log.warn('[font-embed] failed to read woff2 source', {
@@ -667,16 +751,40 @@ export const collectEmbeddedFonts = async (
     try {
       const isBold = usage.style === 'bold' || usage.style === 'boldItalic'
       const isItalic = usage.style === 'italic' || usage.style === 'boldItalic'
-      const eotPayload = mergeTtfObjects(
-        ttfObjects,
-        usage.fontFace,
-        isBold ? (isItalic ? 'Bold Italic' : 'Bold') : isItalic ? 'Italic' : 'Regular',
-        source.weight,
-        isItalic,
-        usage.characters,
-        isSubsetted,
-        options.onWarning
-      )
+      const styleName = isBold ? (isItalic ? 'Bold Italic' : 'Bold') : isItalic ? 'Italic' : 'Regular'
+      // Preserve pristine single-file TrueType binaries verbatim instead of round-tripping through
+      // fonteditor-core TTFWriter (which corrupts OS/2 ranges on large CJK TTFs and causes PowerPoint
+      // TTLoadEmbeddedFont to reject the font and fall back to SimSun).
+      const eotPayload =
+        ttfObjects.length === 1 &&
+        singleRawSfnt &&
+        canWrapPristineSingleTtf(
+          ttfObjects[0],
+          singleRawSfnt.rawSfnt,
+          singleRawSfnt.sfntType,
+          usage.fontFace,
+          isBold,
+          isItalic
+        )
+          ? wrapPristineTtfAsEot(
+              singleRawSfnt.rawSfnt,
+              ttfObjects[0],
+              usage.fontFace,
+              styleName,
+              isItalic,
+              usage.characters,
+              options.onWarning
+            )
+          : mergeTtfObjects(
+              ttfObjects,
+              usage.fontFace,
+              styleName,
+              source.weight,
+              isItalic,
+              usage.characters,
+              isSubsetted,
+              options.onWarning
+            )
       if (!eotPayload) {
         log.warn('[font-embed] generated EOT failed structural validation', {
           fontFace: usage.fontFace,

@@ -69,6 +69,10 @@ excluded.addSubnet('2001::', 23, 'ipv6')
 excluded.addSubnet('2002::', 16, 'ipv6')
 excluded.addSubnet('3fff::', 20, 'ipv6')
 
+export function isBenchmarkRangeIp(ip: string): boolean {
+  return /^198\.1[89]\./.test(ip.trim())
+}
+
 function publicIp(ip: string): boolean {
   if (isPrivateOrReservedIp(ip) || ip.includes('%')) return false
 
@@ -136,6 +140,11 @@ function transport(signal: AbortSignal) {
 
       target = bounded(lookup(host, { all: true, verbatim: true }), signal).then((records) => {
         if (!records.length || records.some((r) => !publicIp(r.address))) {
+          if (records.some((r) => isBenchmarkRangeIp(r.address))) {
+            throw new Error(
+              'NON_PUBLIC_DNS_ANSWER: Target domain resolved to 198.18.0.0/15 non-public benchmark range (often caused by local proxy Fake-IP DNS). Blocked to preserve SSRF protection; adjust proxy DNS/TUN settings or use a supported browser capture path.'
+            )
+          }
           throw new Error('Non-public DNS answer')
         }
 
@@ -295,6 +304,83 @@ interface Raw {
   inlineSvg?: boolean
 }
 
+export interface DeclaredFontFaceEvidence {
+  family: string
+  weight: string
+  style: string
+  unicodeRange?: string
+  source?: string
+}
+
+export interface LoadedFontEvidence {
+  family: string
+  weight: string
+  style: string
+  status: string
+  unicodeRange?: string
+}
+
+export interface RenderedFontEvidence {
+  role: 'heading' | 'body' | 'label' | 'number'
+  family: string
+  sampleText: string
+  fontSize: string
+  fontWeight: string
+  platformFonts?: Array<{
+    familyName: string
+    glyphCount: number
+    isCustomFont: boolean
+  }>
+}
+
+export interface FontEvidence {
+  declared: DeclaredFontFaceEvidence[]
+  loaded: LoadedFontEvidence[]
+  rendered: RenderedFontEvidence[]
+}
+
+const emptyFontEvidence = (): FontEvidence => ({
+  declared: [],
+  loaded: [],
+  rendered: []
+})
+
+export function extractDeclaredFontFacesFromCss(
+  css: string,
+  maxItems = 40
+): DeclaredFontFaceEvidence[] {
+  const results: DeclaredFontFaceEvidence[] = []
+  const seen = new Set<string>()
+  const clipped = css.slice(0, 200000)
+  for (const match of clipped.matchAll(/@font-face\s*\{([\s\S]*?)\}/gi)) {
+    const block = match[1] || ''
+    const pick = (prop: string): string => {
+      const m = block.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i'))
+      return m?.[1]?.trim() || ''
+    }
+    const rawFamily = pick('font-family')
+    const family = rawFamily.split(',')[0]?.trim().replace(/^['"]|['"]$/g, '').slice(0, 120) || ''
+    if (!family) continue
+    const weight = (pick('font-weight') || '400').slice(0, 40)
+    const style = (pick('font-style') || 'normal').slice(0, 40)
+    const unicodeRange = pick('unicode-range').slice(0, 200) || undefined
+    const srcMatch = pick('src').match(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/i)
+    const source = srcMatch?.[1]?.slice(0, 500) || undefined
+    const key = `${family}::${weight}::${style}::${source || ''}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    results.push({
+      family,
+      weight,
+      style,
+      ...(unicodeRange ? { unicodeRange } : {}),
+      ...(source ? { source } : {})
+    })
+    if (results.length >= maxItems) break
+  }
+  return results
+}
+
 interface Snapshot {
   base: string
   limited: boolean
@@ -305,6 +391,7 @@ interface Snapshot {
     texts: string[]
     fonts: string[]
   }
+  fontEvidence: FontEvidence
 }
 
 function scanStatic(doc: Reply): Snapshot {
@@ -313,11 +400,23 @@ function scanStatic(doc: Reply): Snapshot {
   $('script,noscript,template').remove()
 
   const items: Raw[] = []
+  const fontEvidence = emptyFontEvidence()
 
   const limited =
     $(challenge).length > 0 || wall.test($('title,h1,body').text().slice(0, 16000))
 
   if (!limited) {
+    const cssChunks: string[] = []
+    $('style')
+      .slice(0, 60)
+      .each((_, el) => {
+        const text = $(el).text()
+        if (text) cssChunks.push(text)
+      })
+    if (cssChunks.length > 0) {
+      fontEvidence.declared.push(...extractDeclaredFontFacesFromCss(cssChunks.join('\n')))
+    }
+
     $(
       'img, picture source,video[poster],link[rel*="icon" i],svg use,svg image,svg[id*="logo" i],[style],style'
     )
@@ -362,7 +461,8 @@ function scanStatic(doc: Reply): Snapshot {
       accents: [],
       texts: [],
       fonts: []
-    }
+    },
+    fontEvidence
   }
 }
 
@@ -378,6 +478,12 @@ function scanDom(args: { challenge: string; wall: string }): Snapshot {
     accents: [],
     texts: [],
     fonts: []
+  }
+
+  const fontEvidence: FontEvidence = {
+    declared: [],
+    loaded: [],
+    rendered: []
   }
 
   const visible = (e: Element) =>
@@ -402,6 +508,67 @@ function scanDom(args: { challenge: string; wall: string }): Snapshot {
       }
     }
 
+    // 1. Declared @font-face rules from readable stylesheets
+    const declaredSeen = new Set<string>()
+    for (const sheet of Array.from(document.styleSheets)) {
+      try {
+        for (const rule of Array.from(sheet.cssRules)) {
+          if (rule.type === CSSRule.FONT_FACE_RULE && fontEvidence.declared.length < 40) {
+            const ffRule = rule as CSSFontFaceRule
+            const st = ffRule.style
+            const family = (st.getPropertyValue('font-family') || '')
+              .split(',')[0]
+              .trim()
+              .replace(/^['"]|['"]$/g, '')
+              .slice(0, 120)
+            if (!family) continue
+            const weight = (st.getPropertyValue('font-weight') || '400').trim().slice(0, 40)
+            const style = (st.getPropertyValue('font-style') || 'normal').trim().slice(0, 40)
+            const unicodeRange = (st.getPropertyValue('unicode-range') || '').trim().slice(0, 200)
+            const srcRaw = st.getPropertyValue('src') || ''
+            const srcMatch = srcRaw.match(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/i)
+            const source = srcMatch?.[1]?.slice(0, 500)
+            const key = `${family}::${weight}::${style}::${source || ''}`
+            if (declaredSeen.has(key)) continue
+            declaredSeen.add(key)
+            fontEvidence.declared.push({
+              family,
+              weight,
+              style,
+              ...(unicodeRange ? { unicodeRange } : {}),
+              ...(source ? { source } : {})
+            })
+          }
+        }
+      } catch {
+        // Cross-origin stylesheet unreadable via CSSOM; ignore gracefully
+      }
+    }
+
+    // 2. Runtime loaded FontFaces from document.fonts
+    if (document.fonts && typeof document.fonts.forEach === 'function') {
+      const loadedSeen = new Set<string>()
+      document.fonts.forEach((face: FontFace) => {
+        if (fontEvidence.loaded.length >= 40) return
+        const family = String(face.family || '').replace(/^['"]|['"]$/g, '').slice(0, 120)
+        const weight = String(face.weight || '400').slice(0, 40)
+        const style = String(face.style || 'normal').slice(0, 40)
+        const status = String(face.status || 'unloaded').slice(0, 40)
+        const unicodeRange = face.unicodeRange ? String(face.unicodeRange).slice(0, 200) : undefined
+        const key = `${family}::${weight}::${style}::${status}`
+        if (!family || loadedSeen.has(key)) return
+        loadedSeen.add(key)
+        fontEvidence.loaded.push({
+          family,
+          weight,
+          style,
+          status,
+          ...(unicodeRange ? { unicodeRange } : {})
+        })
+      })
+    }
+
+    const renderedSeen = new Set<string>()
     const elements = document.querySelectorAll('html,body,body *,link[rel*="icon" i]')
 
     for (let i = 0; i < Math.min(elements.length, 5000); i++) {
@@ -453,6 +620,33 @@ function scanDom(args: { challenge: string; wall: string }): Snapshot {
       add(palette.texts, style.color)
       add(palette.fonts, style.fontFamily)
 
+      // 3. Representative rendered typography samples by semantic role
+      if (fontEvidence.rendered.length < 12 && e.children.length === 0) {
+        const sampleText = (e.textContent || '').replace(/\s+/g, ' ').trim()
+        if (sampleText.length >= 2) {
+          const fsPx = parseFloat(style.fontSize) || 0
+          const role: RenderedFontEvidence['role'] =
+            e.matches('h1,h2,h3') || fsPx >= 24
+              ? 'heading'
+              : /^\d[\d.,/%+\s-]*$/.test(sampleText)
+                ? 'number'
+                : e.matches('a,button,[role=button],nav *,li')
+                  ? 'label'
+                  : 'body'
+          const rKey = `${role}::${style.fontFamily}::${style.fontWeight}`
+          if (!renderedSeen.has(rKey)) {
+            renderedSeen.add(rKey)
+            fontEvidence.rendered.push({
+              role,
+              family: style.fontFamily.slice(0, 180),
+              sampleText: sampleText.slice(0, 40),
+              fontSize: style.fontSize,
+              fontWeight: style.fontWeight
+            })
+          }
+        }
+      }
+
       if (e.matches('a,button,[role=button],h1,h2,strong,mark')) {
         add(palette.accents, style.backgroundColor)
         add(palette.accents, style.color)
@@ -468,7 +662,8 @@ function scanDom(args: { challenge: string; wall: string }): Snapshot {
     base: document.baseURI,
     limited,
     items,
-    palette
+    palette,
+    fontEvidence
   }
 }
 
@@ -570,6 +765,58 @@ async function render(
     challenge,
     wall: wall.source
   })
+
+  if (!snapshot.limited) {
+    try {
+      const cdp = await context.newCDPSession(page)
+      try {
+        await cdp.send('DOM.enable')
+        await cdp.send('CSS.enable')
+        const { root } = (await cdp.send('DOM.getDocument', { depth: 0 })) as {
+          root: { nodeId: number }
+        }
+        const probeSpecs: Array<{ role: RenderedFontEvidence['role']; selector: string }> = [
+          { role: 'heading', selector: 'h1, h2' },
+          { role: 'body', selector: 'p, body' }
+        ]
+        for (const probe of probeSpecs) {
+          const hit = (await cdp.send('DOM.querySelector', {
+            nodeId: root.nodeId,
+            selector: probe.selector
+          })) as { nodeId?: number }
+          if (!hit?.nodeId) continue
+          const res = (await cdp.send('CSS.getPlatformFontsForNode', {
+            nodeId: hit.nodeId
+          })) as {
+            fonts?: Array<{ familyName?: string; glyphCount?: number; isCustomFont?: boolean }>
+          }
+          if (!Array.isArray(res?.fonts) || res.fonts.length === 0) continue
+          const platformFonts = res.fonts.slice(0, 6).map((f) => ({
+            familyName: String(f.familyName || '').slice(0, 120),
+            glyphCount: Number(f.glyphCount || 0),
+            isCustomFont: Boolean(f.isCustomFont)
+          }))
+          const target = snapshot.fontEvidence.rendered.find((r) => r.role === probe.role)
+          if (target) {
+            target.platformFonts = platformFonts
+          } else {
+            snapshot.fontEvidence.rendered.push({
+              role: probe.role,
+              family: platformFonts[0]?.familyName || '',
+              sampleText: '',
+              fontSize: '',
+              fontWeight: '',
+              platformFonts
+            })
+          }
+        }
+      } finally {
+        await cdp.detach().catch(() => {})
+      }
+    } catch {
+      // CDP platform-font inspection is best-effort enrichment
+    }
+  }
 
   if (authNavigation) snapshot.limited = true
 
@@ -841,7 +1088,8 @@ export async function extractOfficialWebAssets(input: ExtractWebAssetsInput) {
             accents: [],
             texts: [],
             fonts: []
-          }
+          },
+          fontEvidence: emptyFontEvidence()
         }
       : scanStatic(doc)
   }
@@ -938,6 +1186,7 @@ export async function extractOfficialWebAssets(input: ExtractWebAssetsInput) {
     accessReason,
     candidates: candidates.slice(0, opts.maxImages),
     palette: snapshot.palette,
+    fontEvidence: snapshot.fontEvidence,
     screenshotPath,
     screenshot,
     downloads,

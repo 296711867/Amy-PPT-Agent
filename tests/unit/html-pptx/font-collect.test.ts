@@ -73,5 +73,51 @@ describe('PPTX font embedding', () => {
       { family: 'User Body', style: 'Regular' },
       { family: 'User Title', style: 'Bold' }
     ])
+
+    // Verify EOT UnicodeRange1 (offset 36) is little-endian (Basic Latin bit 0 = 0x1, never byte-swapped 0x01000000)
+    for (const font of embeddedFonts) {
+      const view = new DataView(font.ttfBuffer.buffer, font.ttfBuffer.byteOffset, font.ttfBuffer.byteLength)
+      const ur1 = view.getUint32(36, true)
+      expect(ur1 & 0x00000001).toBe(1)
+    }
+  })
+
+  it('writes little-endian CJK UnicodeRange & CodePageRange bitmasks in EOT header for Chinese fonts', async () => {
+    const projectDir = await mkdtemp(path.join(os.tmpdir(), 'oh-my-ppt-cjk-font-'))
+    tempDirectories.push(projectDir)
+    const fontsDir = path.join(projectDir, 'assets', 'fonts')
+    await mkdir(fontsDir, { recursive: true })
+
+    // Use a real bundled Noto Sans SC slice containing common CJK characters
+    const cjkSource = path.resolve('resources/google-fonts/Noto_Sans_SC/400-normal-0.woff2')
+    await copyFile(cjkSource, path.join(fontsDir, 'noto-cjk.woff2'))
+
+    const htmlPath = path.join(projectDir, 'page-1.html')
+    await writeFile(
+      htmlPath,
+      `<style>
+        @font-face { font-family: "Noto Sans SC"; src: url("./assets/fonts/noto-cjk.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+      </style>`,
+      'utf-8'
+    )
+
+    const slides: HtmlToPptxSlide[] = [
+      {
+        texts: [{ text: '星布谷地', x: 0, y: 0, w: 3, h: 0.6, fontSize: 28, fontFace: 'Noto Sans SC', bold: false }]
+      }
+    ]
+
+    const embeddedFonts = await collectEmbeddedFonts(projectDir, slides, {
+      mode: 'always',
+      pageHtmlPaths: [htmlPath]
+    })
+
+    expect(embeddedFonts).toHaveLength(1)
+    const buf = embeddedFonts[0].ttfBuffer
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
+    expect(buf[26]).toBe(0x86) // GB2312_CHARSET
+    expect(view.getUint32(36, true) & 0x00000001).toBe(0x00000001) // Basic Latin
+    expect(view.getUint32(40, true) & 0x08000000).toBe(0x08000000) // CJK Unified Ideographs (bit 59)
+    expect(view.getUint32(52, true) & 0x00040000).toBe(0x00040000) // CP936 Simplified Chinese (bit 18)
   })
 })

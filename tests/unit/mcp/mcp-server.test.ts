@@ -8,14 +8,21 @@ import {
   DEFAULT_MCP_PROTOCOL_VERSION,
   McpServerCore
 } from '../../../src/server/mcp/protocol'
+import { unzipSync, zipSync } from 'fflate'
 import {
   buildCustomDeckZipBuffer,
   checkCustomSlideQuality,
+  detectFontBufferFormat,
+  inspectPptxArchive,
   resolveMcpSlideSize,
   safeJsonForScriptTag,
   sanitizeSlideBackgroundColor,
   wrapCustomSlideHtml
 } from '../../../src/server/mcp/slide-builder'
+import {
+  extractDeclaredFontFacesFromCss,
+  isBenchmarkRangeIp
+} from '../../../src/server/mcp/web-assets'
 import { createAmyMcpServer, type AmyRpcClient } from '../../../src/server/mcp/amy-mcp-server'
 import {
   assertSafePublicHttpsUrl,
@@ -646,5 +653,130 @@ describe('MCP image security guards & smart cropper', () => {
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true })
     }
+  })
+
+  it('validates and bundles custom local fonts into assets/fonts/ while blocking spoofed font files', async () => {
+    expect(detectFontBufferFormat(Buffer.from([0x00, 0x01, 0x00, 0x00, 0x00]))).toBe('ttf')
+    expect(detectFontBufferFormat(Buffer.from('true1234'))).toBe('ttf')
+    expect(detectFontBufferFormat(Buffer.from('OTTO1234'))).toBe('otf')
+    expect(detectFontBufferFormat(Buffer.from('wOFF1234'))).toBe('woff')
+    expect(detectFontBufferFormat(Buffer.from('wOF21234'))).toBe('woff2')
+    expect(detectFontBufferFormat(Buffer.from('<html>bad</html>'))).toBeNull()
+
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amy-mcp-font-guard-'))
+    try {
+      const validTtf = path.join(tmpDir, 'BrandRound-Regular.ttf')
+      const spoofedTtf = path.join(tmpDir, 'spoof.ttf')
+      await fs.writeFile(validTtf, Buffer.from([0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x80]))
+      await fs.writeFile(spoofedTtf, 'NOT_A_FONT_SECRET', 'utf8')
+
+      const slideSize = resolveMcpSlideSize('wide-16-9')
+      const slides = [{ pageNumber: 1, pageId: 'page-1', title: 'Font Test', html: '<html><body>ok</body></html>' }]
+
+      const zipBuf = buildCustomDeckZipBuffer({
+        title: 'Font Deck',
+        slides,
+        slideSize,
+        resourcesRoot: tmpDir,
+        fonts: [{ fileName: 'BrandRound-Regular.ttf', sourcePath: validTtf }]
+      })
+      const entries = unzipSync(new Uint8Array(zipBuf))
+      expect(entries['assets/fonts/BrandRound-Regular.ttf']).toBeDefined()
+
+      expect(() =>
+        buildCustomDeckZipBuffer({
+          title: 'Font Deck',
+          slides,
+          slideSize,
+          resourcesRoot: tmpDir,
+          fonts: [{ fileName: 'spoof.ttf', sourcePath: spoofedTtf }]
+        })
+      ).toThrow(/magic-byte validation/)
+
+      expect(() =>
+        buildCustomDeckZipBuffer({
+          title: 'Font Deck',
+          slides,
+          slideSize,
+          resourcesRoot: tmpDir,
+          fonts: [{ fileName: '../evil.ttf', sourcePath: validTtf }]
+        })
+      ).toThrow(/Invalid deck font asset fileName/)
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  it('inspects PPTX embedded fonts and slide typefaces in inspectPptxArchive', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amy-mcp-pptx-inspect-'))
+    try {
+      const pptxPath = path.join(tmpDir, 'sample.pptx')
+      const presXml = `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldSz cx="12192000" cy="6858000"/><p:embeddedFontLst><p:embeddedFont><p:font typeface="PlanetDeckRound"/><p:regular r:id="rId10"/><p:bold r:id="rId11"/></p:embeddedFont></p:embeddedFontLst></p:presentation>`
+      const slide1Xml = `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:rPr><a:latin typeface="PlanetDeckRound"/><a:ea typeface="PlanetDeckRound"/></a:rPr><a:t>星布谷地</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
+      const buf = Buffer.from(
+        zipSync({
+          'ppt/presentation.xml': Buffer.from(presXml, 'utf8'),
+          'ppt/slides/slide1.xml': Buffer.from(slide1Xml, 'utf8'),
+          'ppt/fonts/font1.fntdata': new Uint8Array([1, 2, 3, 4]),
+          'ppt/fonts/font2.fntdata': new Uint8Array([5, 6, 7, 8])
+        })
+      )
+      await fs.writeFile(pptxPath, buf)
+
+      const report = inspectPptxArchive(pptxPath)
+      expect(report.slideCount).toBe(1)
+      expect(report.totalEditableTextRuns).toBe(1)
+      expect(report.embeddedFontCount).toBe(2)
+      expect(report.embeddedFontFiles).toEqual(['ppt/fonts/font1.fntdata', 'ppt/fonts/font2.fntdata'])
+      expect(report.embeddedFonts).toEqual([
+        {
+          typeface: 'PlanetDeckRound',
+          hasRegular: true,
+          hasBold: true,
+          hasItalic: false,
+          hasBoldItalic: false
+        }
+      ])
+      expect(report.usedTypefaces).toEqual(['PlanetDeckRound'])
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  it('extracts @font-face declarations and identifies RFC 2544 benchmark range IPs', () => {
+    const css = `
+      @font-face {
+        font-family: "BrandDisplay", sans-serif;
+        font-weight: 700;
+        font-style: normal;
+        src: url("https://cdn.example.com/fonts/BrandDisplay-Bold.woff2") format("woff2");
+        unicode-range: U+0000-00FF;
+      }
+      @font-face {
+        font-family: 'BrandCN';
+        font-weight: 400;
+        src: url(/fonts/brand-cn.ttf) format('truetype');
+      }
+    `
+    const declared = extractDeclaredFontFacesFromCss(css)
+    expect(declared).toHaveLength(2)
+    expect(declared[0]).toEqual({
+      family: 'BrandDisplay',
+      weight: '700',
+      style: 'normal',
+      unicodeRange: 'U+0000-00FF',
+      source: 'https://cdn.example.com/fonts/BrandDisplay-Bold.woff2'
+    })
+    expect(declared[1]).toEqual({
+      family: 'BrandCN',
+      weight: '400',
+      style: 'normal',
+      source: '/fonts/brand-cn.ttf'
+    })
+
+    expect(isBenchmarkRangeIp('198.18.0.1')).toBe(true)
+    expect(isBenchmarkRangeIp('198.19.255.254')).toBe(true)
+    expect(isBenchmarkRangeIp('198.20.0.1')).toBe(false)
+    expect(isBenchmarkRangeIp('8.8.8.8')).toBe(false)
   })
 })
