@@ -94,12 +94,14 @@ describe('TemplatesPage rendering', () => {
     await act(async () => root.unmount())
   })
 
-  it('disables playback animations in template previews', () => {
+  it('renders template preview dialogs via isolated PreviewIframe thumbnails', () => {
     const source = fs.readFileSync(
       path.resolve(process.cwd(), 'src/renderer/src/pages/templates.tsx'),
       'utf8'
     )
 
-    expect(source).toContain('print=1&thumbnail=1&fit=off&pptPlayback=0')
+    expect(source).toContain('<PreviewIframe')
+    expect(source).toContain('thumbnail')
+    expect(source).not.toContain('${localAssetUrl(filePath)}?print=1')
   })
 })

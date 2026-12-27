@@ -92,7 +92,7 @@ describe('page runtime frame padding', () => {
       "slideSize.width >= slideSize.height"
     )
     expect(generationThumbnailSource).toContain("height: '100%'")
-    expect(generationThumbnailSource).toContain("contain: 'paint'")
+    expect(generationThumbnailSource).toContain('overflow-hidden rounded-xl')
     expect(generationThumbnailSource).toContain('flex w-full min-w-0 items-center')
   })
 

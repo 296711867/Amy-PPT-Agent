@@ -74,10 +74,7 @@ export const GenerationThumbnail = memo(function GenerationThumbnail({
         page.status === 'pending' && 'border-border/60 opacity-80'
       )}
     >
-      <div
-        className="relative flex h-[180px] w-full min-w-0 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--ui-surface-muted)]/85"
-        style={{ contain: 'paint' }}
-      >
+      <div className="relative flex h-[180px] w-full min-w-0 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--ui-surface-muted)]/85">
         <div className="relative max-h-full max-w-full overflow-hidden" style={thumbnailFitStyle}>
           {hasPreview ? (
             <PreviewIframe

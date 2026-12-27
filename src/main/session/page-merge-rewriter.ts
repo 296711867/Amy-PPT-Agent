@@ -284,6 +284,41 @@ export function rewriteMergedPageHtml(args: {
   return ensureMasterStyleLink($.html())
 }
 
+export function collectCssDependencyKeys(css: string, cssResourceKey: string): string[] {
+  const keys = new Set<string>()
+  const baseDir = path.posix.dirname(cssResourceKey)
+  css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (full, _quote, rawUrl: string) => {
+    const trimmed = rawUrl.trim()
+    if (
+      !trimmed ||
+      trimmed.startsWith('#') ||
+      trimmed.startsWith('/') ||
+      /^(?:data|blob|https?|local-asset):/i.test(trimmed)
+    ) {
+      return full
+    }
+    const pathname = trimmed.split(/[?#]/, 1)[0].replace(/\\/g, '/')
+    const normalized = path.posix.normalize(path.posix.join(baseDir, pathname))
+    if (normalized && !normalized.startsWith('../')) keys.add(normalized)
+    return full
+  })
+  css.replace(/@import\s+(['"])([^'"]+)\1/gi, (full, _quote, rawUrl: string) => {
+    const trimmed = rawUrl.trim()
+    if (
+      !trimmed ||
+      trimmed.startsWith('/') ||
+      /^(?:data|blob|https?|local-asset):/i.test(trimmed)
+    ) {
+      return full
+    }
+    const pathname = trimmed.split(/[?#]/, 1)[0].replace(/\\/g, '/')
+    const normalized = path.posix.normalize(path.posix.join(baseDir, pathname))
+    if (normalized && !normalized.startsWith('../')) keys.add(normalized)
+    return full
+  })
+  return Array.from(keys)
+}
+
 export function collectMergedPageResourceKeys(html: string): string[] {
   const keys = new Set<string>()
   const collect = (value?: string | null): void => {

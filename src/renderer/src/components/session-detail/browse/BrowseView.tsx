@@ -82,10 +82,7 @@ const BrowseCard = memo(function BrowseCard({
       }}
       className="group cursor-pointer overflow-hidden rounded-2xl border border-border/75 bg-[var(--ui-surface-elevated)] shadow-[0_1px_2px_rgb(var(--ui-shadow-color)/0.04),0_6px_18px_-6px_rgb(var(--ui-shadow-color)/0.07)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ui-border-strong)] hover:shadow-[0_16px_32px_-10px_rgb(var(--ui-shadow-color)/0.14)]"
     >
-      <div
-        className="relative flex h-[220px] w-full items-center justify-center overflow-hidden border-b border-border/45 bg-[var(--ui-surface-muted)]/45 p-2.5"
-        style={{ contain: 'paint' }}
-      >
+      <div className="relative flex h-[220px] w-full items-center justify-center overflow-hidden border-b border-border/45 bg-[var(--ui-surface-muted)]/45 p-2.5">
         <div
           className="relative max-h-full max-w-full overflow-hidden rounded-[6px] shadow-[0_4px_14px_-4px_rgb(var(--ui-shadow-color)/0.16)] ring-1 ring-black/[0.06]"
           style={thumbnailFitStyle}

@@ -21,16 +21,12 @@ import { uploadBrowserFile } from '@renderer/lib/ipc/core'
 import { useT } from '../i18n'
 import { useModelAction } from '@renderer/hooks/useModelAction'
 import { useThumbnailUpdates } from '@renderer/hooks/useThumbnailUpdates'
-import { localAssetUrl } from '@shared/local-asset'
+import { PreviewIframe } from '../components/preview/PreviewIframe'
 import { resolveSlideSize } from '@shared/slide-size'
 
 const MAX_PPTX_SIZE_MB = 80
 const MAX_PPTX_SIZE_BYTES = MAX_PPTX_SIZE_MB * 1024 * 1024
 const DIRECT_CREATE_DONE_DELAY_MS = 500
-
-const templateThumbnailUrl = (filePath: string): string => {
-  return `${localAssetUrl(filePath)}?print=1&thumbnail=1&fit=off&pptPlayback=0`
-}
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms))
 
@@ -379,15 +375,13 @@ export function TemplatesPage(): React.JSX.Element {
                         aspectRatio: `${previewSlideSize.width}/${previewSlideSize.height}`
                       }}
                     >
-                      <iframe
-                        src={templateThumbnailUrl(page.htmlPath)}
-                        className="absolute left-0 top-0 origin-top-left border-0 bg-white"
-                        style={{
-                          width: previewSlideSize.width,
-                          height: previewSlideSize.height,
-                          transform: `scale(${260 / previewSlideSize.width})`
-                        }}
+                      <PreviewIframe
+                        htmlPath={page.htmlPath}
+                        pageId={page.pageId}
                         title={`${previewTarget.name} page ${page.pageNumber}`}
+                        slideSize={previewSlideSize}
+                        inspectable={false}
+                        thumbnail
                       />
                     </div>
                     <div className="flex min-w-0 items-center gap-2 border-t border-border px-2.5 py-2">

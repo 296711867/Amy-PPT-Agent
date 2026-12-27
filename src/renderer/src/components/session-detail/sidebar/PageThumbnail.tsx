@@ -69,9 +69,6 @@ export const PageThumbnail = memo(function PageThumbnail({
             ? 'border-[var(--ui-workspace-selected)]/35 shadow-[0_4px_12px_-3px_rgb(var(--ui-workspace-shadow-color)/0.14)]'
             : 'border-border/70 group-hover:border-[var(--ui-border-strong)]'
         )}
-        style={{
-          contain: 'paint'
-        }}
       >
         <div
           className="relative max-h-full max-w-full overflow-hidden rounded-[6px] ring-1 ring-black/[0.06]"
@@ -97,6 +94,7 @@ export const PageThumbnail = memo(function PageThumbnail({
               slideSize={slideSize}
               inspectable={false}
               thumbnail
+              thumbnailSelected={isSelected}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-[var(--ui-workspace-surface-muted)]/60 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ui-workspace-text-muted)]">

@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import path from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
 import zlib from 'node:zlib'
 import { LRUCache } from 'lru-cache'
@@ -27,6 +28,48 @@ import log from './logger'
 import { checkChromiumAvailability } from './renderer/chromium'
 import { rpcBus } from './rpc-bus'
 import { createAmyMcpServer } from './mcp/amy-mcp-server'
+import { THUMB_GUARD_JS } from './thumbnail-media'
+
+const THUMB_GUARD_BODY = Buffer.from(THUMB_GUARD_JS, 'utf-8')
+const THUMB_GUARD_VERSION = crypto
+  .createHash('sha256')
+  .update(THUMB_GUARD_BODY)
+  .digest('hex')
+  .slice(0, 16)
+
+const IMMUTABLE_PREVIEW_RUNTIME_FILES = new Set([
+  'anime.v4.js',
+  'tailwindcss.v3.js',
+  'chart.v4.js',
+  'ppt-runtime.js',
+  'index-runtime.js'
+])
+
+async function pipePreviewFile(
+  req: IncomingMessage,
+  res: ServerResponse,
+  filePath: string,
+  range?: { start: number; end: number }
+): Promise<void> {
+  if (req.aborted || res.destroyed || res.writableEnded) return
+  const stream = fs.createReadStream(filePath, { ...range, autoClose: true })
+  try {
+    await pipeline(stream, res)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (
+      req.aborted ||
+      code === 'ECONNRESET' ||
+      code === 'EPIPE' ||
+      code === 'ERR_STREAM_PREMATURE_CLOSE'
+    ) {
+      return
+    }
+    throw error
+  } finally {
+    if (!stream.destroyed) stream.destroy()
+  }
+}
 
 const brotliCompressAsync = promisify(zlib.brotliCompress)
 const gzipAsync = promisify(zlib.gzip)
@@ -269,7 +312,7 @@ const streamFileWithRange = async (
           res.end()
           return
         }
-        fs.createReadStream(filePath, { start, end }).pipe(res)
+        await pipePreviewFile(req, res, filePath, { start, end })
         return
       }
     }
@@ -315,7 +358,7 @@ const streamFileWithRange = async (
     res.end()
     return
   }
-  fs.createReadStream(filePath).pipe(res)
+  await pipePreviewFile(req, res, filePath)
 }
 
 const isOriginAllowedForApi = (req: IncomingMessage, allowedOrigins: ReadonlySet<string>): boolean => {
@@ -324,9 +367,18 @@ const isOriginAllowedForApi = (req: IncomingMessage, allowedOrigins: ReadonlySet
   return allowedOrigins.has(origin)
 }
 
-const injectBridgeScriptIntoHtml = (html: string, parentOrigins: string[]): string => {
-  const escapedOrigins = parentOrigins.join(',').replace(/"/g, '&quot;')
-  const tag = `<script src="/__amy_preview_bridge.js" data-parent-origins="${escapedOrigins}"></script>`
+const injectBridgeScriptIntoHtml = (
+  html: string,
+  parentOrigins: string[],
+  guard = false
+): string => {
+  const escapedOrigins = parentOrigins
+    .join(',')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+  const src = guard ? `/__amy_thumb_guard.js?v=${THUMB_GUARD_VERSION}` : '/__amy_preview_bridge.js'
+  const tag = `<script src="${src}" data-parent-origins="${escapedOrigins}"></script>`
   if (/<head\b[^>]*>/i.test(html)) {
     return html.replace(/<head\b[^>]*>/i, (match) => `${match}\n${tag}`)
   }
@@ -629,7 +681,7 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
         url: req.url,
         message: error instanceof Error ? error.message : String(error)
       })
-      if (!res.headersSent) {
+      if (!res.headersSent && !res.destroyed) {
         sendJson(res, 500, {
           ok: false,
           error: error instanceof Error ? error.message : 'Internal Server Error'
@@ -647,6 +699,27 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
       )
       const pathname = reqUrl.pathname
       const isReadMethod = req.method === 'GET' || req.method === 'HEAD'
+
+      if (isReadMethod && pathname === '/__amy_thumb_guard.js') {
+        const etag = `"thumb-${THUMB_GUARD_VERSION}"`
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          'X-Content-Type-Options': 'nosniff',
+          ETag: etag
+        }
+        if (isNotModified(req, etag)) {
+          res.writeHead(304, headers)
+          res.end()
+          return
+        }
+        res.writeHead(200, {
+          ...headers,
+          'Content-Length': String(THUMB_GUARD_BODY.byteLength)
+        })
+        res.end(req.method === 'HEAD' ? undefined : THUMB_GUARD_BODY)
+        return
+      }
 
       if (isReadMethod && pathname === '/__amy_preview_bridge.js') {
         const bridgeStat = await fs.promises.stat(bridgeBundlePath).catch(() => null)
@@ -690,8 +763,16 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
         const frameAncestors = allowedParentOrigins.join(' ')
         const cspHeader = `frame-ancestors 'self' ${frameAncestors}`
 
-        if ((ext === '.html' || ext === '.htm') && reqUrl.searchParams.get('pptBridge') === '1') {
-          const etag = buildWeakEtag(fileStat.size, fileStat.mtimeMs, `b-${originsFingerprint}`)
+        const bridge = reqUrl.searchParams.get('pptBridge') === '1'
+        const guard = !bridge && reqUrl.searchParams.get('pptThumbnail') === '1'
+
+        if ((ext === '.html' || ext === '.htm') && (bridge || guard)) {
+          const variant = guard ? `thumb-${THUMB_GUARD_VERSION}` : 'b'
+          const etag = buildWeakEtag(
+            fileStat.size,
+            fileStat.mtimeMs,
+            `${variant}-${originsFingerprint}`
+          )
           const headers: Record<string, string> = {
             'Cache-Control': 'no-cache',
             'Content-Security-Policy': cspHeader,
@@ -707,12 +788,12 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
             fileStat.size >= COMPRESS_MIN_BYTES && fileStat.size <= COMPRESS_MAX_BYTES
               ? negotiateEncoding(req)
               : 'identity'
-          const cacheKey = `bridge-html|${resolvedFile}|${fileStat.size}|${Math.floor(fileStat.mtimeMs)}|${originsFingerprint}|${encoding}`
+          const cacheKey = `${variant}-html|${resolvedFile}|${fileStat.size}|${Math.floor(fileStat.mtimeMs)}|${originsFingerprint}|${encoding}`
           let payload = staticBufferCache.get(cacheKey)
           if (!payload) {
             const rawHtml = await fs.promises.readFile(resolvedFile, 'utf-8')
             const injectedBuf = Buffer.from(
-              injectBridgeScriptIntoHtml(rawHtml, allowedParentOrigins),
+              injectBridgeScriptIntoHtml(rawHtml, allowedParentOrigins, guard),
               'utf-8'
             )
             payload =
@@ -733,6 +814,8 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
           return
         }
 
+        const isStaticRuntimeJs =
+          ext === '.js' && IMMUTABLE_PREVIEW_RUNTIME_FILES.has(path.basename(resolvedFile))
         await streamFileWithRange(
           req,
           res,
@@ -741,7 +824,9 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
             'Cache-Control':
               ext === '.html' || ext === '.htm'
                 ? 'no-cache'
-                : 'private, max-age=300, must-revalidate',
+                : isStaticRuntimeJs
+                  ? 'private, max-age=300, must-revalidate'
+                  : 'private, no-cache',
             'Content-Security-Policy': cspHeader,
             'X-Content-Type-Options': 'nosniff'
           },
@@ -757,7 +842,7 @@ export async function startWebServers(deps: WebServerDeps): Promise<RunningWebSe
         url: req.url,
         message: error instanceof Error ? error.message : String(error)
       })
-      if (!res.headersSent) {
+      if (!res.headersSent && !res.destroyed) {
         res.writeHead(500)
         res.end('Preview Internal Server Error')
       }

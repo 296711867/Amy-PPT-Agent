@@ -170,14 +170,17 @@ export function buildPreviewUrlForFile(
   const dirPath = path.dirname(resolvedFile)
   const fileName = path.basename(resolvedFile)
   const mount = registerPreviewMount(dirPath)
-  let revision = options?.revision != null ? String(options.revision) : ''
-  if (!revision) {
-    try {
-      revision = String(Math.floor(fs.statSync(resolvedFile).mtimeMs))
-    } catch {
-      revision = String(Date.now())
-    }
+  let sourceMtime = 0
+  try {
+    sourceMtime = Math.floor(fs.statSync(resolvedFile).mtimeMs)
+  } catch {
+    sourceMtime = Date.now()
   }
+  const suffix =
+    options?.revision != null && String(options.revision).trim() !== ''
+      ? String(options.revision).trim()
+      : '0'
+  const revision = `p2-${sourceMtime}-${suffix}`
   const url = new URL(
     `/preview/${mount.mountId}/${encodeURIComponent(revision)}/${encodeURIComponent(fileName)}`,
     getPreviewOrigin()

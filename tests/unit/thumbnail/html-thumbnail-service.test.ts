@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   capturePage: vi.fn(async () => Buffer.from('png')),
   navigatePageToSlideFile: vi.fn(async () => undefined),
   waitForPrintReadyOnPage: vi.fn(async () => ({ timedOut: false })),
+  waitForThumbnailMediaReady: vi.fn(async () => undefined),
   evaluate: vi.fn(async () => undefined)
 }))
 
@@ -19,6 +20,7 @@ vi.mock('@server/renderer/chromium', () => ({
   navigatePageToSlideFile: state.navigatePageToSlideFile,
   waitForPrintReadyOnPage: state.waitForPrintReadyOnPage,
   waitForSlideDocumentReady: vi.fn(async () => undefined),
+  waitForThumbnailMediaReady: state.waitForThumbnailMediaReady,
   settleFrozenSlideForCapture: vi.fn(async () => undefined),
   captureScaledPngScreenshot: vi.fn(async (page: { screenshot: () => Promise<Buffer> }) =>
     page.screenshot()
@@ -38,6 +40,8 @@ vi.mock('../../../src/main/io/local-asset-roots', () => ({ allowLocalAssetRoot: 
 describe('html thumbnail background service', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    state.capturePage.mockImplementation(async () => Buffer.from('png'))
+    state.waitForThumbnailMediaReady.mockImplementation(async () => undefined)
   })
 
   afterEach(() => {
@@ -485,6 +489,87 @@ describe('html thumbnail background service', () => {
     expect(db.getThumbnailRecords).toHaveBeenCalledTimes(1)
     expect(db.getThumbnailRecord).not.toHaveBeenCalled()
 
+    fs.rmSync(sourceRoot, { recursive: true, force: true })
+  })
+
+  it('invalidates cached thumbnails when a referenced image changes without touching HTML mtime', async () => {
+    const sourceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ohmyppt-thumbnail-asset-fp-'))
+    const imgDir = path.join(sourceRoot, 'assets', 'images')
+    fs.mkdirSync(imgDir, { recursive: true })
+    const imgPath = path.join(imgDir, 'smart-factory.jpg')
+    const sourcePath = path.join(sourceRoot, 'page-6.html')
+    fs.writeFileSync(imgPath, Buffer.from('jpg-v1'))
+    fs.writeFileSync(
+      sourcePath,
+      '<!doctype html><html><body><img src="./assets/images/smart-factory.jpg" /></body></html>'
+    )
+    const records = new Map<string, Record<string, unknown>>()
+    const db = {
+      getThumbnailRecord: vi.fn(async (resourceType: string, resourceId: string, variant: string) =>
+        records.get(`${resourceType}:${resourceId}:${variant}`)
+      ),
+      upsertThumbnailRecord: vi.fn(async (record: Record<string, unknown>) => {
+        records.set(`${record.resourceType}:${record.resourceId}:${record.variant}`, record)
+      })
+    }
+
+    const service = await import('../../../src/main/io/thumbnails/html-thumbnail-service')
+    service.configureHtmlThumbnailService(db as never)
+    const req = {
+      resourceType: 'session' as const,
+      resourceId: 'session-p6',
+      variant: 'first-page',
+      sourcePath
+    }
+    await service.enqueueHtmlThumbnail(req)
+    await vi.waitFor(async () => {
+      const task = await service.getHtmlThumbnailTask('session', 'session-p6', 'first-page')
+      expect(task?.status).toBe('completed')
+    })
+
+    const initialFresh = await service.getFreshHtmlThumbnailPath(req)
+    expect(initialFresh).toMatch(/-[0-9a-f]{16}\.png$/)
+
+    // Replace the JPEG in place without modifying page-6.html
+    fs.writeFileSync(imgPath, Buffer.from('jpg-v2-longer-content'))
+    const nextTime = new Date(Date.now() + 3_000)
+    fs.utimesSync(imgPath, nextTime, nextTime)
+
+    await expect(service.getFreshHtmlThumbnailPath(req)).resolves.toBeNull()
+    fs.rmSync(sourceRoot, { recursive: true, force: true })
+  })
+
+  it('refuses to persist a completed thumbnail when media readiness check rejects', async () => {
+    const sourceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ohmyppt-thumbnail-media-fail-'))
+    const sourcePath = path.join(sourceRoot, 'page-6.html')
+    fs.writeFileSync(sourcePath, '<!doctype html><html><body><img src="./missing.jpg" /></body></html>')
+    const records = new Map<string, Record<string, unknown>>()
+    const db = {
+      getThumbnailRecord: vi.fn(async (resourceType: string, resourceId: string, variant: string) =>
+        records.get(`${resourceType}:${resourceId}:${variant}`)
+      ),
+      upsertThumbnailRecord: vi.fn(async (record: Record<string, unknown>) => {
+        records.set(`${record.resourceType}:${record.resourceId}:${record.variant}`, record)
+      })
+    }
+    state.waitForThumbnailMediaReady.mockRejectedValueOnce(new Error('Thumbnail media incomplete: 1'))
+
+    const service = await import('../../../src/main/io/thumbnails/html-thumbnail-service')
+    service.configureHtmlThumbnailService(db as never)
+    await service.enqueueHtmlThumbnail({
+      resourceType: 'session',
+      resourceId: 'session-broken-img',
+      variant: 'first-page',
+      sourcePath
+    })
+
+    await vi.waitFor(async () => {
+      const task = await service.getHtmlThumbnailTask('session', 'session-broken-img', 'first-page')
+      expect(task?.status).toBe('failed')
+      expect(task?.error).toContain('Thumbnail media incomplete')
+      expect(task?.thumbnailPath).toBeNull()
+    })
+    expect(state.capturePage).not.toHaveBeenCalled()
     fs.rmSync(sourceRoot, { recursive: true, force: true })
   })
 })

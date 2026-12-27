@@ -36,6 +36,7 @@ export const PreviewIframe = forwardRef<
     inspectable?: boolean
     editMode?: boolean
     thumbnail?: boolean
+    thumbnailSelected?: boolean
     interactionMode?: InteractionMode
     slideSize: SlideSizePreset
     onSelectorSelected?: (
@@ -62,6 +63,7 @@ export const PreviewIframe = forwardRef<
     inspectable = false,
     editMode = false,
     thumbnail = false,
+    thumbnailSelected = false,
     interactionMode,
     slideSize: slideSizeInput,
     onSelectorSelected,
@@ -97,7 +99,7 @@ export const PreviewIframe = forwardRef<
     sessionId,
     pageId,
     thumbnail,
-    revision: revisionKey,
+    revision: revisionKey || undefined,
     bridge: !thumbnail
   })
 
@@ -115,7 +117,7 @@ export const PreviewIframe = forwardRef<
   })
 
   const reloadIgnoringCache = useCallback((): void => {
-    setRevisionKey((n) => n + 1)
+    setRevisionKey(Date.now())
     runtimeReload()
   }, [runtimeReload])
 
@@ -125,6 +127,114 @@ export const PreviewIframe = forwardRef<
     resolvedPreview.error,
     reloadIgnoringCache
   )
+
+  const thumbnailRecoveredRef = useRef(false)
+  const [thumbnailMediaError, setThumbnailMediaError] = useState<string | null>(null)
+
+  useEffect(() => {
+    thumbnailRecoveredRef.current = false
+    setThumbnailMediaError(null)
+  }, [pageHtmlPath, pageId, src])
+
+  useEffect(() => {
+    const frame = iframeElement
+    const origin = resolvedPreview.origin
+    if (!thumbnail || !frame || !origin || !pageHtmlPath) return
+
+    let timer: number | undefined
+    let acknowledged = false
+    let disposed = false
+
+    const fail = (): void => {
+      if (disposed) return
+      if (thumbnailRecoveredRef.current) {
+        setThumbnailMediaError('缩略图图片加载失败，请点击重试')
+        return
+      }
+      thumbnailRecoveredRef.current = true
+      disposed = true
+      setRevisionKey(Date.now())
+    }
+
+    const ensure = (): void => {
+      if (disposed) return
+      try {
+        frame.contentWindow?.postMessage(
+          {
+            protocol: 'amy-preview-v1',
+            kind: 'command',
+            command: 'cmd:ensureImages'
+          },
+          origin
+        )
+      } catch {
+        // ignore detached iframe postMessage errors
+      }
+    }
+
+    const onLoad = (): void => {
+      ensure()
+      window.clearTimeout(timer)
+      if (!acknowledged) {
+        timer = window.setTimeout(fail, 6000)
+      }
+    }
+
+    const onMessage = (event: MessageEvent): void => {
+      if (disposed || event.source !== frame.contentWindow || event.origin !== origin) return
+      const data = event.data as { protocol?: string; kind?: string; event?: string } | null
+      if (!data || data.protocol !== 'amy-preview-v1' || data.kind !== 'event') return
+      if (
+        data.event !== 'thumbnail-guard-ready' &&
+        data.event !== 'thumbnail-media-ready' &&
+        data.event !== 'thumbnail-media-error'
+      ) {
+        return
+      }
+      acknowledged = true
+      window.clearTimeout(timer)
+      if (data.event === 'thumbnail-media-error') {
+        fail()
+      } else if (data.event === 'thumbnail-media-ready') {
+        setThumbnailMediaError(null)
+      }
+    }
+
+    const observer =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              ensure()
+            }
+          })
+
+    window.addEventListener('message', onMessage)
+    frame.addEventListener('load', onLoad)
+    observer?.observe(frame)
+    ensure()
+    return () => {
+      disposed = true
+      window.clearTimeout(timer)
+      window.removeEventListener('message', onMessage)
+      frame.removeEventListener('load', onLoad)
+      observer?.disconnect()
+    }
+  }, [
+    thumbnail,
+    thumbnailSelected,
+    iframeElement,
+    resolvedPreview.origin,
+    resolvedPreview.url,
+    pageHtmlPath
+  ])
+
+  const effectiveLoadError = thumbnailMediaError || previewLoad.error
+  const handleRetryPreview = useCallback((): void => {
+    thumbnailRecoveredRef.current = false
+    setThumbnailMediaError(null)
+    previewLoad.retry()
+  }, [previewLoad])
 
   const currentInteractionMode: InteractionMode =
     interactionMode || (editMode ? 'edit' : inspecting ? 'ai-inspect' : 'preview')
@@ -302,7 +412,7 @@ export const PreviewIframe = forwardRef<
           />
         </div>
       ) : null}
-      {previewLoad.error ? (
+      {effectiveLoadError ? (
         <div
           className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-[var(--ui-surface-solid)]/95 px-6 text-center text-muted-foreground"
           role="alert"
@@ -310,13 +420,13 @@ export const PreviewIframe = forwardRef<
           <AlertTriangle className="h-5 w-5 text-warning" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">{t('sessionDetail.previewLoadFailed')}</p>
           <p className="max-w-[min(78%,520px)] text-xs leading-5 text-muted-foreground">
-            {previewLoad.error}
+            {effectiveLoadError}
           </p>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={previewLoad.retry}
+            onClick={handleRetryPreview}
             className="gap-2"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

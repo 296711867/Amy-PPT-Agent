@@ -5,6 +5,7 @@ import pLimit from 'p-limit'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { normalizePathForCompare } from '@shared/path-safety'
 import { buildPreviewUrlForFile } from '../files/mounts'
+import { CHECK_THUMBNAIL_MEDIA } from '../thumbnail-media'
 import log from '../logger'
 import { readPngDimensions, resizePngBuffer } from './png-utils'
 
@@ -349,6 +350,13 @@ export async function withRenderPage<T>(
       await context.close().catch(() => {})
     }
   })
+}
+
+export async function waitForThumbnailMediaReady(page: Page): Promise<void> {
+  const failed = await page.evaluate<number>(`(${CHECK_THUMBNAIL_MEDIA})(false)`)
+  if (typeof failed === 'number' && failed > 0) {
+    throw new Error(`Thumbnail media incomplete: ${failed}`)
+  }
 }
 
 export async function waitForSlideDocumentReady(page: Page, settleMs = 150): Promise<void> {

@@ -10,12 +10,18 @@ import {
   settleFrozenSlideForCapture,
   waitForPrintReadyOnPage,
   waitForSlideDocumentReady,
+  waitForThumbnailMediaReady,
   withRenderPage
 } from '@server/renderer/chromium'
 import type { PPTDatabase, ThumbnailRecord } from '../../db/database'
 import type { HtmlThumbnailResourceType } from '@shared/thumbnail'
 import { allowLocalAssetRoot } from '../local-asset-roots'
 import { FREEZE_PAGE_FOR_EXPORT_SCRIPT } from '../html-pptx/browser-scripts'
+import {
+  collectCssDependencyKeys,
+  collectMergedPageResourceKeys,
+  resolveMergeFileInside
+} from '../../session/page-merge-rewriter'
 
 const DEFAULT_CAPTURE_WIDTH = 1600
 const DEFAULT_CAPTURE_HEIGHT = 900
@@ -136,8 +142,47 @@ function validateRequest(request: Required<HtmlThumbnailRequest>): void {
   if (!request.resourceId) throw new Error('Thumbnail resourceId is required')
 }
 
-function requestSignature(request: Required<HtmlThumbnailRequest>): string {
-  return JSON.stringify(request)
+export async function computeHtmlAssetFingerprint(sourcePath: string): Promise<string> {
+  const root = path.dirname(sourcePath)
+  const html = await fs.promises.readFile(sourcePath, 'utf-8')
+  if (!/<(?:img|image|picture|source|link)\b|url\s*\(|@import/i.test(html)) {
+    return ''
+  }
+
+  const pending = new Set(collectMergedPageResourceKeys(html))
+  const entries: string[] = []
+
+  for (const key of pending) {
+    if (pending.size > 2048) throw new Error('Too many thumbnail dependencies')
+    if (!key || key.includes('\0') || path.isAbsolute(key)) continue
+
+    const file = await resolveMergeFileInside(path.resolve(root, key), root)
+    if (!file) {
+      entries.push(JSON.stringify([key, 'missing']))
+      continue
+    }
+
+    const stat = await fs.promises.stat(file).catch(() => null)
+    if (!stat?.isFile()) continue
+    entries.push(JSON.stringify([key, stat.size, Math.floor(stat.mtimeMs), Math.floor(stat.ctimeMs)]))
+
+    if (/\.css$/i.test(file)) {
+      if (stat.size > 2 * 1024 * 1024) throw new Error('Thumbnail stylesheet too large')
+      const css = await fs.promises.readFile(file, 'utf-8')
+      for (const dependency of collectCssDependencyKeys(css, key)) {
+        pending.add(dependency)
+      }
+    }
+  }
+
+  return createHash('sha256')
+    .update(JSON.stringify(['thumbnail-media-v2', html, entries.sort()]))
+    .digest('hex')
+}
+
+async function requestSignature(request: Required<HtmlThumbnailRequest>): Promise<string> {
+  const fingerprint = await computeHtmlAssetFingerprint(request.sourcePath).catch(() => '')
+  return fingerprint ? JSON.stringify({ request, fingerprint }) : JSON.stringify(request)
 }
 
 export function resolveHtmlThumbnailCacheRoot(): string {
@@ -271,7 +316,8 @@ export async function getFreshHtmlThumbnailPath(
 
   try {
     const sourceMtimeMs = Math.floor(fs.statSync(normalized.sourcePath).mtimeMs)
-    return record.signature === requestSignature(normalized) && record.sourceMtimeMs >= sourceMtimeMs
+    const signature = await requestSignature(normalized)
+    return record.signature === signature && record.sourceMtimeMs >= sourceMtimeMs
       ? record.thumbnailPath
       : null
   } catch {
@@ -295,48 +341,49 @@ export async function getFreshHtmlThumbnailPaths(
 
   const now = Date.now()
   const useMemoryCache = !process.env.VITEST
-  const uncachedNormalized: Array<{ request: Required<HtmlThumbnailRequest>; signature: string }> = []
+  const statChecked = await Promise.all(
+    validRaw.map(async (raw) => {
+      const item = normalizeRequest(raw)
+      const stat = await fs.promises.stat(item.sourcePath).catch(() => null)
+      if (!stat?.isFile()) return null
+      const signature = await requestSignature(item)
+      return { request: item, signature, sourceMtimeMs: Math.floor(stat.mtimeMs) }
+    })
+  )
 
-  for (const raw of validRaw) {
-    const item = normalizeRequest(raw)
-    const sig = requestSignature(item)
+  const uncachedNormalized: Array<{
+    request: Required<HtmlThumbnailRequest>
+    signature: string
+    sourceMtimeMs: number
+  }> = []
+
+  for (const entry of statChecked) {
+    if (!entry) continue
     if (useMemoryCache) {
-      const memKey = thumbnailTaskKey(item.resourceType, item.resourceId, item.variant)
+      const memKey = thumbnailTaskKey(
+        entry.request.resourceType,
+        entry.request.resourceId,
+        entry.request.variant
+      )
       const cached = freshThumbnailMemoryCache.get(memKey)
-      if (cached && cached.expiresAt > now && cached.signature === sig) {
-        result.set(item.resourceId, cached.thumbnailPath)
+      if (cached && cached.expiresAt > now && cached.signature === entry.signature) {
+        result.set(entry.request.resourceId, cached.thumbnailPath)
         continue
       }
     }
-    uncachedNormalized.push({ request: item, signature: sig })
+    uncachedNormalized.push(entry)
   }
 
   if (uncachedNormalized.length === 0) return result
-
-  // Single async stat per uncached source instead of 2x sync existsSync + statSync
-  const statResults = await Promise.all(
-    uncachedNormalized.map(async (entry) => {
-      const stat = await fs.promises.stat(entry.request.sourcePath).catch(() => null)
-      return {
-        ...entry,
-        sourceMtimeMs: stat ? Math.floor(stat.mtimeMs) : null
-      }
-    })
-  )
 
   const groups = new Map<
     string,
     Array<{ request: Required<HtmlThumbnailRequest>; signature: string; sourceMtimeMs: number }>
   >()
-  for (const entry of statResults) {
-    if (entry.sourceMtimeMs === null) continue
+  for (const entry of uncachedNormalized) {
     const groupKey = `${entry.request.resourceType}\u0000${entry.request.variant}`
     const arr = groups.get(groupKey) || []
-    arr.push({
-      request: entry.request,
-      signature: entry.signature,
-      sourceMtimeMs: entry.sourceMtimeMs
-    })
+    arr.push(entry)
     groups.set(groupKey, arr)
   }
 
@@ -444,6 +491,8 @@ async function captureThumbnail(request: Required<HtmlThumbnailRequest>): Promis
         )
       }
 
+      await waitForThumbnailMediaReady(page)
+
       return captureScaledPngScreenshot(page, {
         captureWidth: request.captureWidth,
         captureHeight: request.captureHeight,
@@ -459,17 +508,21 @@ async function persistTask(
   status: HtmlThumbnailTaskStatus,
   thumbnailPath: string,
   error?: string,
-  sourceMtimeMsOverride?: number
+  sourceMtimeMsOverride?: number,
+  signatureOverride?: string
 ): Promise<void> {
   const sourceMtimeMs =
     sourceMtimeMsOverride ??
     (fs.existsSync(request.sourcePath)
       ? Math.floor((await fs.promises.stat(request.sourcePath)).mtimeMs)
       : 0)
+  const signature =
+    signatureOverride ??
+    (status === 'completed' ? await requestSignature(request) : JSON.stringify(request))
   const memKey = thumbnailTaskKey(request.resourceType, request.resourceId, request.variant)
   if (status === 'completed' && thumbnailPath) {
     freshThumbnailMemoryCache.set(memKey, {
-      signature: requestSignature(request),
+      signature,
       thumbnailPath,
       expiresAt: Date.now() + FRESH_THUMBNAIL_CACHE_TTL_MS
     })
@@ -482,7 +535,7 @@ async function persistTask(
     variant: request.variant,
     sourcePath: request.sourcePath,
     sourceMtimeMs,
-    signature: requestSignature(request),
+    signature,
     thumbnailPath,
     status,
     error: error || null
@@ -541,26 +594,33 @@ export async function enqueueHtmlThumbnail(
       await persistTask(normalized, 'running', '')
       emitTaskChanged(running)
       await ensureThumbnailCacheRoot()
-      const thumbnailPath = resolveHtmlThumbnailPath(
-        normalized.resourceType,
-        normalized.resourceId,
-        normalized.variant,
-        { width: normalized.captureWidth, height: normalized.captureHeight }
-      )
-      pendingPath = `${thumbnailPath}.tmp`
       let png: Buffer | null = null
       let capturedSourceMtimeMs = 0
+      let stableSignature = ''
       for (let attempt = 0; attempt < MAX_SOURCE_STABILITY_ATTEMPTS; attempt += 1) {
+        const sigBefore = await requestSignature(normalized)
         const sourceMtimeBefore = Math.floor((await fs.promises.stat(normalized.sourcePath)).mtimeMs)
-        png = await captureThumbnail(normalized)
+        const candidate = await captureThumbnail(normalized)
+        const sigAfter = await requestSignature(normalized)
         const sourceMtimeAfter = Math.floor((await fs.promises.stat(normalized.sourcePath)).mtimeMs)
-        if (sourceMtimeBefore === sourceMtimeAfter) {
+        if (sigBefore === sigAfter && sourceMtimeBefore === sourceMtimeAfter) {
+          png = candidate
+          stableSignature = sigAfter
           capturedSourceMtimeMs = sourceMtimeAfter
           break
         }
         png = null
       }
       if (!png) throw new Error('Thumbnail source changed during capture')
+      const baseThumbnailPath = resolveHtmlThumbnailPath(
+        normalized.resourceType,
+        normalized.resourceId,
+        normalized.variant,
+        { width: normalized.captureWidth, height: normalized.captureHeight }
+      )
+      const contentDigest = createHash('sha256').update(png).digest('hex').slice(0, 16)
+      const thumbnailPath = baseThumbnailPath.replace(/\.png$/i, `-${contentDigest}.png`)
+      pendingPath = `${thumbnailPath}.tmp`
       await fs.promises.writeFile(pendingPath, png)
       await fs.promises.rename(pendingPath, thumbnailPath)
       const completed: HtmlThumbnailTask = {
@@ -570,7 +630,14 @@ export async function enqueueHtmlThumbnail(
         status: 'completed',
         thumbnailPath
       }
-      await persistTask(normalized, 'completed', thumbnailPath, undefined, capturedSourceMtimeMs)
+      await persistTask(
+        normalized,
+        'completed',
+        thumbnailPath,
+        undefined,
+        capturedSourceMtimeMs,
+        stableSignature
+      )
       emitTaskChanged(completed)
       backgroundTasks.delete(key)
     } catch (error) {

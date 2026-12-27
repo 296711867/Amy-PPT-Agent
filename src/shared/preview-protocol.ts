@@ -35,6 +35,7 @@ export type PreviewCommandType =
   | 'cmd:resolveEditModeAnchor'
   | 'cmd:measureContentHeight'
   | 'cmd:ensureChartJs'
+  | 'cmd:ensureImages'
   | 'cmd:ping'
 
 export interface PreviewCommandMessage {
@@ -57,7 +58,13 @@ export interface PreviewResponseMessage {
 export interface PreviewEventMessage {
   protocol: typeof AMY_PREVIEW_PROTOCOL
   kind: 'event'
-  event: 'bridge-ready' | 'console-message' | 'content-height'
+  event:
+    | 'bridge-ready'
+    | 'console-message'
+    | 'content-height'
+    | 'thumbnail-guard-ready'
+    | 'thumbnail-media-ready'
+    | 'thumbnail-media-error'
   message?: string
   height?: number
 }

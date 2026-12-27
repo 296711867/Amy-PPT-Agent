@@ -16,6 +16,7 @@ import {
   type ManagedPage
 } from './page-management-service'
 import {
+  collectCssDependencyKeys,
   collectMergedPageResourceKeys,
   collectUnsafeMergedPageResourceReferences,
   extractMergePageFontProfile,
@@ -118,41 +119,6 @@ const shouldKeepTargetRuntimeAsset = (resourceKey: string): boolean => {
   if (!resourceKey.startsWith('assets/')) return false
   const assetRelative = resourceKey.slice('assets/'.length)
   return SHARED_RUNTIME_ASSETS.has(assetRelative)
-}
-
-const collectCssDependencyKeys = (css: string, cssResourceKey: string): string[] => {
-  const keys = new Set<string>()
-  const baseDir = path.posix.dirname(cssResourceKey)
-  css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (full, _quote, rawUrl: string) => {
-    const trimmed = rawUrl.trim()
-    if (
-      !trimmed ||
-      trimmed.startsWith('#') ||
-      trimmed.startsWith('/') ||
-      /^(?:data|blob|https?|local-asset):/i.test(trimmed)
-    ) {
-      return full
-    }
-    const pathname = trimmed.split(/[?#]/, 1)[0].replace(/\\/g, '/')
-    const normalized = path.posix.normalize(path.posix.join(baseDir, pathname))
-    if (normalized && !normalized.startsWith('../')) keys.add(normalized)
-    return full
-  })
-  css.replace(/@import\s+(['"])([^'"]+)\1/gi, (full, _quote, rawUrl: string) => {
-    const trimmed = rawUrl.trim()
-    if (
-      !trimmed ||
-      trimmed.startsWith('/') ||
-      /^(?:data|blob|https?|local-asset):/i.test(trimmed)
-    ) {
-      return full
-    }
-    const pathname = trimmed.split(/[?#]/, 1)[0].replace(/\\/g, '/')
-    const normalized = path.posix.normalize(path.posix.join(baseDir, pathname))
-    if (normalized && !normalized.startsWith('../')) keys.add(normalized)
-    return full
-  })
-  return Array.from(keys)
 }
 
 const escapeCssRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
