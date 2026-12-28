@@ -59,10 +59,20 @@ const addUsage = (
   usages.set(key, usage)
 }
 
+export interface ExtraFontUsage {
+  fontFace: string
+  text: string
+  bold?: boolean
+  italic?: boolean
+}
+
 // Text extraction is the authority for what becomes editable in the PPTX.
 // Scanning every font on disk would embed unused families and miss the actual
 // style used by rich-text runs.
-const collectUsedFontUsages = (slides: HtmlToPptxSlide[]): FontUsage[] => {
+const collectUsedFontUsages = (
+  slides: HtmlToPptxSlide[],
+  extraFontUsages: readonly ExtraFontUsage[] = []
+): FontUsage[] => {
   const usages = new Map<string, FontUsage>()
   for (const slide of slides) {
     for (const text of slide.texts) {
@@ -87,6 +97,9 @@ const collectUsedFontUsages = (slides: HtmlToPptxSlide[]): FontUsage[] => {
         }
       }
     }
+  }
+  for (const extra of extraFontUsages) {
+    addUsage(usages, extra.fontFace, extra.text, extra.bold, extra.italic)
   }
   return [...usages.values()]
 }
@@ -671,6 +684,7 @@ export const collectEmbeddedFonts = async (
     mode?: 'auto' | 'always' | 'never'
     maxTotalBytes?: number
     pageHtmlPaths?: string[]
+    extraFontUsages?: readonly ExtraFontUsage[]
     onWarning?: (message: string) => void
   } = {}
 ): Promise<HtmlToPptxEmbeddedFont[]> => {
@@ -681,7 +695,7 @@ export const collectEmbeddedFonts = async (
   }
   if (slides.length === 0) return []
 
-  const usages = collectUsedFontUsages(slides)
+  const usages = collectUsedFontUsages(slides, options.extraFontUsages)
   log.info('[font-embed] actual text font usages', {
     usages: usages.map((usage) => ({
       fontFace: usage.fontFace,

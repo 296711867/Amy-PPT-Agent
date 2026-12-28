@@ -1062,6 +1062,8 @@ export const en = {
     toolbarExport: 'Export',
     toolbarMore: 'More',
     toolbarExportPptxEditable: 'Editable PPTX',
+    toolbarExportPptxNativeCharts: 'Editable PPTX (Native Excel Charts)',
+    toolbarExportPptxNativeChartsDesc: 'Upgrades standard charts to editable Excel charts; custom charts stay raster',
     toolbarExportPptxImageOnly: 'Image PPTX',
     toolbarExportPng: 'PNG Image',
     toolbarExportLongImage: 'PNG Long Image',

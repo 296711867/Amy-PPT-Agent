@@ -59,6 +59,8 @@ export interface PptxEmbeddedFontReport {
 export interface PptxArchiveInspection {
   slideCount: number
   mediaFileCount: number
+  nativeChartCount: number
+  embeddedWorkbookCount: number
   slideSizeXml: string
   totalEditableTextRuns: number
   embeddedFontCount: number
@@ -763,6 +765,8 @@ export function inspectPptxArchive(pptxPath: string): PptxArchiveInspection {
     .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
     .sort((a, b) => Number(a.match(/\d+/)?.[0] || 0) - Number(b.match(/\d+/)?.[0] || 0))
   const mediaKeys = Object.keys(entries).filter((k) => k.startsWith('ppt/media/'))
+  const chartKeys = Object.keys(entries).filter((k) => /^ppt\/charts\/chart\d+\.xml$/i.test(k))
+  const workbookKeys = Object.keys(entries).filter((k) => /^ppt\/embeddings\/.*\.xlsx$/i.test(k))
   const embeddedFontFiles = Object.keys(entries)
     .filter((k) => k.startsWith('ppt/fonts/'))
     .sort()
@@ -807,6 +811,8 @@ export function inspectPptxArchive(pptxPath: string): PptxArchiveInspection {
   return {
     slideCount: slideKeys.length,
     mediaFileCount: mediaKeys.length,
+    nativeChartCount: chartKeys.length,
+    embeddedWorkbookCount: workbookKeys.length,
     slideSizeXml: sldSzMatch ? sldSzMatch[0] : 'unknown',
     totalEditableTextRuns,
     embeddedFontCount: embeddedFontFiles.length,

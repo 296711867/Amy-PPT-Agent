@@ -197,6 +197,7 @@ export const workspaceIpc = {
     options?: {
       imageOnly?: boolean
       embedFonts?: boolean | 'auto' | 'always' | 'never'
+      nativeCharts?: 'preserve' | 'editable'
       pageId?: string
     }
   ) => {

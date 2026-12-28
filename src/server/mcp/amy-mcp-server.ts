@@ -1153,6 +1153,12 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
           enum: ['pptx', 'pptx-image', 'pdf', 'html-zip'],
           description: 'Export format (default "pptx" — natively editable PowerPoint).'
         },
+        nativeCharts: {
+          type: 'string',
+          enum: ['preserve', 'editable'],
+          description:
+            'Optional chart export strategy for editable PPTX: "preserve" (default, keeps high-resolution Chart.js rendering with zero visual change) or "editable" (upgrades standard Chart.js bar/line/pie/doughnut charts into native PowerPoint Excel charts while keeping custom-plugin charts as images).'
+        },
         outputPath: {
           type: 'string',
           description: 'Optional absolute destination file path to copy the exported artifact.'
@@ -1176,6 +1182,14 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
       }
       const format = rawFormat
 
+      const rawNativeCharts = args.nativeCharts === undefined ? 'preserve' : args.nativeCharts
+      if (rawNativeCharts !== 'preserve' && rawNativeCharts !== 'editable') {
+        return errorResult(
+          `Invalid nativeCharts mode "${String(rawNativeCharts)}". Allowed: preserve, editable.`
+        )
+      }
+      const nativeCharts = rawNativeCharts
+
       const t0 = Date.now()
       let expRes: {
         success?: boolean
@@ -1183,10 +1197,19 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         pageCount?: number
         warnings?: string[]
         downloadUrl?: string
+        nativeChartsSummary?: {
+          upgraded: number
+          preserved: number
+          reasons: Array<{ pageId: string; sourceId: string; reason: string }>
+        }
       }
 
       if (format === 'pptx') {
-        expRes = await client.invoke('export:pptx', { sessionId, imageOnly: false })
+        expRes = await client.invoke('export:pptx', {
+          sessionId,
+          imageOnly: false,
+          nativeCharts
+        })
       } else if (format === 'pptx-image') {
         expRes = await client.invoke('export:pptx', { sessionId, imageOnly: true })
       } else if (format === 'pdf') {
@@ -1233,6 +1256,7 @@ export function createAmyMcpServer(client: AmyRpcClient): McpServerCore {
         pageCount: expRes.pageCount ?? ooxml?.slideCount ?? null,
         warnings: expRes.warnings || [],
         durationMs: Date.now() - t0,
+        ...(expRes.nativeChartsSummary ? { nativeChartsSummary: expRes.nativeChartsSummary } : {}),
         ...(ooxml ? { ooxmlVerification: ooxml } : {})
       })
     }

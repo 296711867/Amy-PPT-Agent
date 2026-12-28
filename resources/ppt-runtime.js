@@ -380,10 +380,12 @@
               }
               return String(value == null ? "" : value);
             };
+            ticks.callback.__amyPptDefaultFormatter = true;
           } else {
             ticks.callback = function (value) {
               return typeof value === "number" ? formatChartNumber(value, 6) : String(value);
             };
+            ticks.callback.__amyPptDefaultFormatter = true;
           }
         }
       });

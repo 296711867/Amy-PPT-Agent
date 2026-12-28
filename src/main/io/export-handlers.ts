@@ -14,11 +14,18 @@ import type { IpcContext } from '../ipc/context'
 import { resolveOutlinesForPages } from '../session/page-outline-utils'
 import { type HtmlToPptxEmbeddedFont, type HtmlToPptxSlide } from '@arcsin1/html2pptx'
 import { writeHtmlToPptx } from '@arcsin1/html2pptx/node'
-import { collectEmbeddedFonts } from './html-pptx/font-collect'
+import { collectEmbeddedFonts, type ExtraFontUsage } from './html-pptx/font-collect'
 import { captureHtmlPageToPptxImageSlide, extractHtmlPageToPptxSlide } from './html-pptx/renderer'
 import { assertPptxPagesHaveResolvedIcons } from './html-pptx/icon-preflight'
 import { resolvePptxExportLayout } from './html-pptx/static-background'
 import { normalizePptxTableCells } from './html-pptx/table-ooxml-normalizer'
+import { decideChartFidelity } from './html-pptx/chart-fidelity'
+import { injectNativeChartsIntoPptx } from './html-pptx/chart-ooxml-injector'
+import type {
+  ChartUpgradeSummary,
+  NativeChartMode,
+  SlideChartSidecar
+} from './html-pptx/chart-types'
 import {
   exportHtmlPagesToVideo,
   normalizeVideoExportFps,
@@ -43,6 +50,7 @@ type PptxExportPayload = {
   sessionId?: unknown
   imageOnly?: unknown
   embedFonts?: unknown
+  nativeCharts?: unknown
   pageId?: unknown
   fps?: unknown
   captureFps?: unknown
@@ -126,6 +134,54 @@ const parseExportPageId = (payload: unknown): string => {
   if (!payload || typeof payload !== 'object') return ''
   const value = (payload as PptxExportPayload).pageId
   return typeof value === 'string' ? value.trim() : ''
+}
+
+const parseNativeChartMode = (payload: unknown): NativeChartMode => {
+  if (!payload || typeof payload !== 'object') return 'preserve'
+  const value = (payload as PptxExportPayload).nativeCharts
+  return value === 'editable' ? 'editable' : 'preserve'
+}
+
+const collectNativeChartFontUsages = (
+  sidecars: readonly SlideChartSidecar[],
+  mode: NativeChartMode
+): ExtraFontUsage[] => {
+  if (mode !== 'editable') return []
+  const usages: ExtraFontUsage[] = []
+  for (const sidecar of sidecars) {
+    for (const chart of sidecar.charts) {
+      if (decideChartFidelity(chart, mode).action !== 'native') continue
+      for (const axis of chart.axes) {
+        const text = [
+          ...axis.tickLabels,
+          ...(axis.type === 'category' ? chart.labels : ['0123456789.,-%'])
+        ].join('')
+        if (axis.tickFont.family && text) {
+          usages.push({
+            fontFace: axis.tickFont.family,
+            text,
+            bold: axis.tickFont.bold,
+            italic: axis.tickFont.italic
+          })
+        }
+      }
+      if (chart.legend.display && chart.legend.font.family) {
+        const legendText =
+          chart.type === 'pie' || chart.type === 'doughnut'
+            ? chart.labels.join('')
+            : chart.series.map((s) => s.name).join('')
+        if (legendText) {
+          usages.push({
+            fontFace: chart.legend.font.family,
+            text: legendText,
+            bold: chart.legend.font.bold,
+            italic: chart.legend.font.italic
+          })
+        }
+      }
+    }
+  }
+  return usages
 }
 
 const sanitizeExportBaseName = (value: string, fallback: string): string =>
@@ -597,6 +653,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
     }
     const imageOnly = parseImageOnly(payload)
     const fontEmbedMode = imageOnly ? 'never' : parseFontEmbedMode(payload)
+    const nativeChartMode: NativeChartMode = imageOnly ? 'preserve' : parseNativeChartMode(payload)
     const requestedPageId = parseExportPageId(payload)
 
     const { session, pages: allPages, projectDir } = await resolveExportSessionPageFiles(sessionId)
@@ -641,6 +698,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
         total: pages.length
       })
       const slides: HtmlToPptxSlide[] = []
+      const chartSidecars: SlideChartSidecar[] = []
       for (let start = 0; start < pages.length; start += EXPORT_PAGE_RENDER_CONCURRENCY) {
         const pageBatch = pages.slice(start, start + EXPORT_PAGE_RENDER_CONCURRENCY)
         const extractedPages = await mapPageBatch(pageBatch, async (page) => {
@@ -651,27 +709,34 @@ export function registerExportHandlers(ctx: IpcContext): void {
             pageId: page.pageId,
             htmlPath: page.htmlPath,
             mode,
+            nativeChartMode,
             singlePage: Boolean(requestedPageId)
           })
-          return imageOnly
-            ? captureHtmlPageToPptxImageSlide({
+          const result = imageOnly
+            ? await captureHtmlPageToPptxImageSlide({
                 page,
                 slideSize,
                 timeoutMs: EXPORT_PAGE_READY_TIMEOUT_MS,
                 settleMs: EXPORT_CAPTURE_SETTLE_MS,
                 waitForPrintReadySignal
               })
-            : extractHtmlPageToPptxSlide({
+            : await extractHtmlPageToPptxSlide({
                 page,
                 slideSize,
                 timeoutMs: EXPORT_PAGE_READY_TIMEOUT_MS,
                 settleMs: EXPORT_CAPTURE_SETTLE_MS,
                 animationMode: 'slide-transition',
+                extractNativeCharts: nativeChartMode === 'editable',
                 waitForPrintReadySignal
               })
+          return { page, result }
         })
-        for (const extracted of extractedPages) {
+        for (const { page, result: extracted } of extractedPages) {
           slides.push(extracted.slide)
+          chartSidecars.push({
+            pageId: page.pageId,
+            charts: extracted.charts ?? []
+          })
           if (extracted.warning) warnings.push(extracted.warning)
           extractedCount += 1
           sendProgress({
@@ -705,6 +770,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
             mode: fontEmbedMode,
             maxTotalBytes: 20 * 1024 * 1024,
             pageHtmlPaths: pages.map((page) => page.htmlPath),
+            extraFontUsages: collectNativeChartFontUsages(chartSidecars, nativeChartMode),
             onWarning: (message) => {
               if (!warnings.includes(message)) warnings.push(message)
             }
@@ -753,6 +819,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
           }
         })
       }
+      let nativeChartsSummary: ChartUpgradeSummary | undefined
       if (!imageOnly) {
         const tableFix = normalizePptxTableCells(outputTransaction.tempPath)
         if (tableFix.normalizedCells > 0) {
@@ -760,6 +827,19 @@ export function registerExportHandlers(ctx: IpcContext): void {
             sessionId,
             slidesUpdated: tableFix.slidesUpdated,
             normalizedCells: tableFix.normalizedCells
+          })
+        }
+        if (nativeChartMode === 'editable') {
+          nativeChartsSummary = injectNativeChartsIntoPptx(
+            outputTransaction.tempPath,
+            chartSidecars,
+            { mode: nativeChartMode }
+          )
+          log.info('[export:pptx] native Excel chart upgrade summary', {
+            sessionId,
+            upgraded: nativeChartsSummary.upgraded,
+            preserved: nativeChartsSummary.preserved,
+            reasons: nativeChartsSummary.reasons
           })
         }
       }
@@ -775,6 +855,8 @@ export function registerExportHandlers(ctx: IpcContext): void {
         filePath: outputFilePath,
         warningCount: warnings.length,
         imageOnly,
+        nativeChartMode,
+        nativeChartsUpgraded: nativeChartsSummary?.upgraded ?? 0,
         sessionPageId: requestedPageId || undefined,
         fontEmbedMode,
         embeddedFontCount: embeddedFonts.length
@@ -787,7 +869,8 @@ export function registerExportHandlers(ctx: IpcContext): void {
         downloadUrl: dl.downloadUrl,
         fileName: dl.fileName,
         pageCount: slides.length,
-        warnings
+        warnings,
+        ...(nativeChartsSummary ? { nativeChartsSummary } : {})
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)

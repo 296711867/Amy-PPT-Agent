@@ -1019,6 +1019,8 @@ export const zh = {
     toolbarExport: '导出',
     toolbarMore: '更多',
     toolbarExportPptxEditable: '可编辑 PPTX',
+    toolbarExportPptxNativeCharts: '可编辑 PPTX（原生 Excel 图表）',
+    toolbarExportPptxNativeChartsDesc: '标准图表转为可双击改数 Excel 图表，定制图表自动保留原图',
     toolbarExportPptxImageOnly: '纯图 PPTX',
     toolbarExportPng: 'PNG 图片',
     toolbarExportLongImage: 'PNG 长图',

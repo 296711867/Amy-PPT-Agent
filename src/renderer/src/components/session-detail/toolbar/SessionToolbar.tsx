@@ -218,6 +218,19 @@ export function SessionToolbar({
               <DropdownMenuItem
                 className="items-start"
                 disabled={!exportActions.canExportPptx}
+                onClick={() => void exportActions.exportPptx({ nativeCharts: 'editable' })}
+              >
+                <Presentation className={cn(dropIconClass, 'mt-0.5')} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 whitespace-normal">
+                  <span>{t('sessionDetail.toolbarExportPptxNativeCharts')}</span>
+                  <span className="text-[11px] leading-snug text-muted-foreground">
+                    {t('sessionDetail.toolbarExportPptxNativeChartsDesc')}
+                  </span>
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="items-start"
+                disabled={!exportActions.canExportPptx}
                 onClick={() => void exportActions.exportPptx({ imageOnly: true })}
               >
                 <ImageIcon className={cn(dropIconClass, 'mt-0.5')} />

@@ -33,6 +33,17 @@ import {
   type PptxExportLayout
 } from './static-background'
 import { buildExtractionReportWarning } from './extraction-report'
+import {
+  applyLeadingWhitespaceOffsets,
+  buildCollectLeadingWhitespaceOffsetsScript,
+  normalizePptxTextBoxes,
+  type LeadingWhitespaceOffset
+} from './text-box-normalizer'
+import {
+  buildExtractPptxChartsScript,
+  normalizeExtractedChartSnapshots
+} from './chart-extractor'
+import type { ChartSnapshot } from './chart-types'
 
 export interface HtmlPageForPptx {
   htmlPath: string
@@ -46,6 +57,7 @@ export interface HtmlPageToPptxSlideOptions {
   timeoutMs: number
   settleMs: number
   animationMode?: 'static' | 'slide-transition'
+  extractNativeCharts?: boolean
   waitForPrintReadySignal: (args: {
     page: Page
     pageId: string
@@ -55,6 +67,7 @@ export interface HtmlPageToPptxSlideOptions {
 
 export interface HtmlPageToPptxSlideResult {
   slide: HtmlToPptxSlide
+  charts?: ChartSnapshot[]
   warning?: string
 }
 
@@ -411,6 +424,7 @@ export const extractHtmlPageToPptxSlide = async ({
   timeoutMs,
   settleMs,
   animationMode = 'slide-transition',
+  extractNativeCharts = false,
   waitForPrintReadySignal
 }: HtmlPageToPptxSlideOptions): Promise<HtmlPageToPptxSlideResult> => {
   const layout = resolvePptxExportLayout(slideSize)
@@ -450,11 +464,63 @@ export const extractHtmlPageToPptxSlide = async ({
         heightIn: layout.slideHeightIn
       })
 
+      // Keep raw pre-shift text boxes for background text masking so DOM nodes with
+      // leading whitespace stay fully masked while exported boxes advance to the first glyph.
+      const textsForBackgroundMask = slide.texts
+
+      const lineSpacingNormalized = normalizePptxTextBoxes(slide.texts)
+      slide.texts = lineSpacingNormalized.texts
+      if (lineSpacingNormalized.normalizedCount > 0) {
+        log.info('[export:pptx] normalized single-line text box lineSpacing', {
+          pageId: page.pageId,
+          normalizedCount: lineSpacingNormalized.normalizedCount
+        })
+      }
+
+      try {
+        const rawLeadingOffsets = (await browserPage.evaluate(
+          buildCollectLeadingWhitespaceOffsetsScript(layout)
+        )) as LeadingWhitespaceOffset[]
+        if (Array.isArray(rawLeadingOffsets) && rawLeadingOffsets.length > 0) {
+          const wsNormalized = applyLeadingWhitespaceOffsets(slide.texts, rawLeadingOffsets, layout)
+          slide.texts = wsNormalized.texts
+          if (wsNormalized.normalizedCount > 0) {
+            log.info('[export:pptx] restored leading whitespace horizontal offsets', {
+              pageId: page.pageId,
+              normalizedCount: wsNormalized.normalizedCount
+            })
+          }
+        }
+      } catch (error) {
+        log.warn('[export:pptx] leading whitespace offset measurement failed, keeping original box coordinates', {
+          pageId: page.pageId,
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+
       if (slide.shapes?.length) {
         slide.shapes = slide.shapes.filter((shape) => !isPptxStaticBackgroundShape(shape, layout))
       }
       if (slide.images?.length) {
         slide.images = slide.images.filter((image) => !isPptxStaticBackgroundShape(image, layout))
+      }
+
+      let extractedCharts: ChartSnapshot[] = []
+      if (extractNativeCharts) {
+        try {
+          const rawCharts = await browserPage.evaluate(buildExtractPptxChartsScript(layout))
+          extractedCharts = normalizeExtractedChartSnapshots(rawCharts).map((chart) => ({
+            ...chart,
+            canReplaceExtractedImage:
+              chart.canReplaceExtractedImage && !isPptxStaticBackgroundShape(chart.bounds, layout)
+          }))
+        } catch (error) {
+          log.warn('[export:pptx] native chart extraction failed, preserving chart images', {
+            pageId: page.pageId,
+            error: error instanceof Error ? error.message : String(error)
+          })
+          extractedCharts = []
+        }
       }
 
       if (animationMode === 'slide-transition') {
@@ -496,7 +562,7 @@ export const extractHtmlPageToPptxSlide = async ({
         slide.texts,
         layout,
         HIDE_FOR_PPTX_BACKGROUND_SCRIPT,
-        buildMarkPptxExtractedTextForBackgroundScript(slide.texts, {
+        buildMarkPptxExtractedTextForBackgroundScript(textsForBackgroundMask, {
           widthIn: layout.slideWidthIn,
           heightIn: layout.slideHeightIn
         })
@@ -510,6 +576,7 @@ export const extractHtmlPageToPptxSlide = async ({
         )
         return {
           slide: rasterSlide,
+          charts: [],
           warning: `页面 ${page.pageId} 的背景截图仍有文字残影，已降级为整页图片以避免文字重影`
         }
       }
@@ -526,6 +593,7 @@ export const extractHtmlPageToPptxSlide = async ({
 
       return {
         slide,
+        charts: extractedCharts,
         warning: [
           readyResult.timedOut
             ? `页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`

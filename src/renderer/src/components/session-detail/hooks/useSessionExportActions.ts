@@ -16,6 +16,7 @@ import { isDefaultSlideSize, trySessionSlideSize } from '@shared/slide-size'
 type PptxExportOptions = {
   imageOnly?: boolean
   embedFonts?: boolean | 'auto' | 'always' | 'never'
+  nativeCharts?: 'preserve' | 'editable'
   pageId?: string
 }
 
