@@ -302,6 +302,35 @@
   2. 实机验证 P11 原生 5×3 `<a:tbl>` 在 Windows PowerPoint COM 回渲中恢复全部鎏金边框，表头金线 ROI 对比度 Δ = 104.5（4/4 分段连续）通过终验。
 - **状态**：已修复并回流至主导出管线，自动化单元测试与实机验证均已通过。详见 [设计师制片案例 02](./designer-workflow-case-study-02-golden-spatula.md)。
 
+## I-31 自定义高定幻灯片带完整 `<!DOCTYPE html>` 外壳导致导出时报“母版全局元素运行时不可用”
+
+- **现象**（2026-12-28，《山海奇旅》15 页高定制片 v1）：批次二（P06–P10）由外部模型输出为完整 `<!DOCTYPE html><html><head>...<body>...</body></html>` 文档，建稿与 Chromium 单页预览正常，但调用 `amy_export_deck` 导出 `.pptx` 时失败，报错“母版全局元素运行时不可用”。
+- **根因**：`wrapCustomSlideHtml` 针对完整 HTML 文档会跳过自动壳层包裹，导致导出管线依赖的 `ppt-runtime.js` 母版运行时与画布挂载钩子未注入。
+- **规范与修复**：
+  1. 轨道 B 自定义建稿统一要求每页仅输出 `<style>...</style>` + `<div class="<ns>" style="position:relative;width:1600px;height:900px;overflow:hidden;">...</div>` 片段，禁止输出 `<!DOCTYPE>`、`<html>`、`<head>`、`<body>`；图片资源路径统一指向 `./assets/images/`，嵌入字体 `@font-face` 指向 `./assets/fonts/`。
+  2. 在批量提取脚本中增加自动拆壳与稀缺字形预清洗（替换 `✦`/`～` 等），并在 [案例 03](./designer-workflow-case-study-03-shanhai-qilv.md) 与 [案例 04](./designer-workflow-case-study-04-lili-xiaorenguo.md) 全量落地。
+- **验证**：案例 03 v3 与案例 04 v3 连续两套 15 页高定稿均 100% 顺利导出原生 `.pptx`（零运行时缺失错误）。
+- **状态**：已固化为轨道 B 制片硬规范并经双 15 页实机交付验证。
+
+## I-32 PowerPoint 实机中居中图文胶囊锚点触碰与 Flex 自适应短数字框末位裁切
+
+- **现象**（2026-12-28，《山海奇旅》15 页 v2 & 《粒粒的小人国》15 页 v2）：
+  1. 在 `display: flex; justify-content: center;` 胶囊内并排 `<svg>` 图标与 `<span>` 文字时，Chromium 渲染正常，但经 `html2pptx` 导出并在 PowerPoint COM 实机回渲后，文字盒锚点左移并与左侧 SVG 发生触碰。
+  2. 在 `display: flex; flex-direction: column; align-items: center;` 时间轴节点上方，未设固定宽度的短日期框（如 `2025.09`）在 Chromium 中恰好包裹，但 PowerPoint 文本盒内边距测宽略宽，导致末位数字被裁切为 `2025.0`。
+- **修复**：
+  1. 图文胶囊统一采用 `justify-content: flex-start; gap: 10px;` + `<svg style="display:block;flex-shrink:0;">` + 块级 `<div class="pill-text" style="display:block;text-align:left;white-space:nowrap;">`，彻底消除图标与文字盒锚点竞争。
+  2. 时间轴日期、短标签等居中短文本在 Flex 列容器内显式赋予充裕固定宽度（如 `width: 240px; text-align: center; white-space: nowrap;`）。
+- **验证**：案例 03 v3（P01/P04/P05 胶囊）与案例 04 v3（全 15 页胶囊及 P14 全部四组日期 `2025.09`/`2026.03`/`2026.09`/`2026.12`）在 Windows PowerPoint COM 1600×900 实机回渲中 100% 锐利无触碰、无裁切。
+- **状态**：已验证并沉淀至案例 03 / 案例 04 复盘与原创套件规范。
+
+## I-33 Chart.js X 轴刻度自动斜排触发原生图表保真门控（`special-axis:x`）回落位图
+
+- **现象**（2026-12-29，《粒粒的小人国》15 页 v2 P13）：P13 已按原生可编辑图表规范调用 `PPT.createChart`（零自定义插件、零圆角、零回调、纯 Hex 色板），但导出报告返回 `nativeChartsSummary: { upgraded: 0, preserved: 1, reasons: ["unsupported-features:special-axis:x"] }`。
+- **根因**：6 组 X 轴标签（如 `2026.03 安家测`）在 `18px` 字号下总宽略超单柱槽宽，Chart.js 自动启用刻度斜排（`scale.labelRotation > 0`），命中 `src/main/io/html-pptx/chart-extractor.ts` 的 `special-axis` 保真守卫，保守回落为高清位图以防跨端倾角漂移。
+- **修复**：将 X 轴标签精炼为紧凑单行（`25.09 首曝` 等）并在 `scales.x.ticks` 中显式配置 `autoSkip: false, maxRotation: 0, minRotation: 0, font: { family: 'AnimulaRound', size: 16 }`，确保 `scale.labelRotation === 0`。
+- **验证**：案例 04 v3 复测导出报告返回 `nativeChartsSummary: { upgraded: 1, preserved: 0, reasons: [] }`、`nativeChartCount: 1`、`embeddedWorkbookCount: 1`，Windows PowerPoint COM 实机确认 `comCharts: 1` 且水平刻度清晰无重叠。
+- **状态**：已定位并验证，配套预设已写入 `pastel-cloud-isle` 与 `miniature-storybook-desk` 两套原创套件的 `chartPreset`。
+
 ---
 
 ## 已知观测点（未立案，等真实运行数据）

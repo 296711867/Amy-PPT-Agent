@@ -52,14 +52,22 @@ Amy-PPT 2.0 全面舍弃桌面端 Electron，重构为**纯 Web 双源隔离架�
 - **八阶段双轨高定制片规范**（[`docs/DESIGNER-WORKFLOW.md`](./docs/DESIGNER-WORKFLOW.md) · MCP `amy_designer_workflow` & `amy://designers/workflow`）：
   - 支持 **轨道 A（`archetype` · `amy_compose_designer_deck` 确定性快速出稿）** 与 **轨道 B（`custom` · `amy_create_custom_deck` 强 IP 高定 / 专属双字重字体 / 手绘 UI）** 自动或显式路由，双轨均强制 `qualityStatus === "passed"`。
   - 配套离线制片 CLI（`python scripts/designer-workflow/cli.py {fonts|frame|svg|verify}`，亦可用 `pnpm run designer:workflow`）：覆盖 **GB2312 ∪ 终稿全字库双字重构建（只读 `fsType=0`）**、**手绘相框 Alpha BFS 内窗合成（含边界泄漏守卫）**、**复杂 SVG 选择性 3× 透明 PNG 预光栅化**，以及 **Windows PowerPoint 1600×900 回渲 + 零预装环境编辑保存复开 + 局部 ROI 像素对比** 的诚实三态验收（`passed | failed | not_run`）。
-- **双实战案例沉淀与底层根因回流**（[案例 01](./docs/design/designer-workflow-case-study.md) · [案例 02](./docs/design/designer-workflow-case-study-02-golden-spatula.md) · [`docs/design/generation-issue-log.md`](./docs/design/generation-issue-log.md) `I-27`–`I-30`）：
+- **四实战案例沉淀与底层根因回流**（[案例 01](./docs/design/designer-workflow-case-study.md) · [案例 02](./docs/design/designer-workflow-case-study-02-golden-spatula.md) · [案例 03](./docs/design/designer-workflow-case-study-03-shanhai-qilv.md) · [案例 04](./docs/design/designer-workflow-case-study-04-lili-xiaorenguo.md) · [`docs/design/generation-issue-log.md`](./docs/design/generation-issue-log.md) `I-27`–`I-33`）：
   - **案例 01 ·《星布谷地》八页圆黑暖童话**（v1 83 → v2 96 → **v3 98/100**）：根治中文 EOT 头部大端位掩码与单文件 TTF 二次重写回退宋体缺陷（`I-27`，`font-collect.ts`），沉淀手绘相框 BFS 内窗合成与 4 条细分隔线 ROI 取证（`I-28`）。
-  - **案例 02 ·《金铲铲之战》十二页 12 原型全集（`A01`–`A12` 零重复）**（v1 86 → **v2 96/100 PASS**，`cli.py verify --delivery final` **8/8 & 12/12 ROI 全通过**，含 8 处跨端像素差 `0.0` 与 156 可编辑文本段 / P11 原生 `<a:tbl>` 真表格）：根治简体中文 Windows 双字重嵌入式 CJK 字体 CP936 丢失与 `0x0804` `nameID=16` 碰撞回退（`I-29`，`scripts/designer-workflow/fonts.py`）以及原生表格 `<a:tcPr>` 边框顺序违规导致 PowerPoint 黑框缺陷（`I-30`，`src/main/io/html-pptx/table-ooxml-normalizer.ts`）。
-- **100% 原创可复用黑金海克斯素材套件**（[`resources/designer-kits/hextech-black-gold/`](./resources/designer-kits/hextech-black-gold/manifest.json)，Apache-2.0 · `thirdPartyIpFree: true`）：
-  - 从案例 02 剥离全部第三方 IP 后沉淀 **6 张 1600×900 暗金舞台底图 + 10 份原创几何矢量 SVG + 19 份 3× 透明 PNG 饰件与 PowerPoint 零消失细线**，可供后续电竞、策略、奇幻与深色发布会主题一键复用。
+  - **案例 02 ·《金铲铲之战》十二页 12 原型全集（`A01`–`A12` 零重复）**（v1 86 → **v2 96/100 PASS**，`cli.py verify --delivery final` **8/8 & 12/12 ROI 全通过**，156 可编辑文本段 + P11 原生 `<a:tbl>` 真表格）：根治简体中文 Windows 双字重嵌入式 CJK 字体 CP936 丢失与 `0x0804` `nameID=16` 碰撞回退（`I-29`，`scripts/designer-workflow/fonts.py`）以及原生表格 `<a:tcPr>` 边框顺序违规黑框缺陷（`I-30`，`table-ooxml-normalizer.ts`）。
+  - **案例 03 ·《山海奇旅》十五页云海浮空治愈模板全集（15 种独立版式）**（Chromium **15/15 `[CLEAN]`** · `FloatopiaRound` 双字重嵌入零回退 · **184** 可编辑文本段 + **P13 首测真原生可双击编辑 Excel `<c:chart>`**，Windows PowerPoint COM `comCharts: 1`）：实战排雷自定义片段外壳冲突（`I-31`）与居中图文胶囊锚点重叠（`I-32`），同步验证混排字号基线规范化（`text-box-normalizer.ts`）。
+  - **案例 04 ·《粒粒的小人国》十五页微缩书桌绘本模板全集（15 种独立版式）**（Chromium **15/15 `[CLEAN]`** · **15/15 全原生零降级、零导出警告** · `AnimulaRound` 双字重嵌入零回退 · **212** 可编辑文本段 + **P13 真原生 Excel `<c:chart>`**，`comCharts: 1`）：实现双官网视觉取证到零警告实机全通，定位并固化 Chart.js X 轴零旋转直通原生图表规范（`I-33`）与 Flex 短日期框防测宽裁切规范（`I-32`）。
+- **三大 100% 原创可复用高定素材套件**（`resources/designer-kits/`，Apache-2.0 · `thirdPartyIpFree: true`）：
+  - **黑金海克斯套件**（[`hextech-black-gold`](./resources/designer-kits/hextech-black-gold/manifest.json)，案例 02 沉淀）：6 张 1600×900 暗金舞台底图 + 10 份几何矢量 SVG + 19 份 3× 透明 PNG 饰件与零消失细线，适配电竞、策略、奇幻与深色发布会主题。
+  - **云海浮空治愈系套件**（[`pastel-cloud-isle`](./resources/designer-kits/pastel-cloud-isle/manifest.json)，案例 03 沉淀）：4 张 1600×900 晴空浮云/草坪露台/暖阳蜜糖/星夜新月底图 + 6 份矢量 SVG + 6 份 3× 安全饰件 + 原生 Excel 柱状图色板预设，适配轻社交、疗愈、生活方式与清新品牌提案。
+  - **暖阳微缩手账书桌套件**（[`miniature-storybook-desk`](./resources/designer-kits/miniature-storybook-desk/manifest.json)，案例 04 沉淀）：4 张 1600×900 暖阳书桌芽杯/晨露三叶草/蜂蜜手工台/星夜灯串底图 + 6 份手绘波浪星芒/纽扣缝线/时间轴矢量 SVG + 6 份 3× 安全饰件 + 零旋转 Excel 图表预设，适配微缩童话、手作绘本、文创与温暖叙事专题。
+
+| 黑金海克斯套件（案例 02 · `fantasy-dark-gold`） | 云海浮空治愈系套件（案例 03 · `airy-romance`） |
+| :---: | :---: |
+| <img src="docs/showcase/designer-kits/hextech-black-gold-kit.jpg" alt="黑金海克斯高定原创素材套件总览（100% 原创无第三方 IP · 案例 02 沉淀）" width="460" /> | <img src="docs/showcase/designer-kits/pastel-cloud-isle-kit.jpg" alt="云海浮空治愈系高定原创素材套件总览（100% 原创无第三方 IP · 案例 03 沉淀）" width="460" /> |
 
 <div align="center">
-  <img src="docs/showcase/designer-kits/hextech-black-gold-kit.jpg" alt="黑金海克斯高定原创素材套件总览（100% 原创无第三方 IP · 案例 02 沉淀）" width="960" />
+  <img src="docs/showcase/designer-kits/miniature-storybook-desk-kit.jpg" alt="暖阳微缩手账书桌高定原创素材套件总览（100% 原创无第三方 IP · 案例 04 沉淀）" width="960" />
 </div>
 
 ---

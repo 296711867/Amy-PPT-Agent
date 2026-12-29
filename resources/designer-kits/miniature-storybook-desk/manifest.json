@@ -1,0 +1,169 @@
+{
+  "id": "miniature-storybook-desk",
+  "version": "1.0.0",
+  "name": "Miniature Storybook Desk & Starlit Garden Kit",
+  "nameZh": "暖阳微缩手账书桌与星夜花园高定素材套件",
+  "license": "Apache-2.0",
+  "thirdPartyIpFree": true,
+  "compatibleDesigner": "dianshi-qwq",
+  "compatibleFamily": "pop-cartoon",
+  "canvas": [
+    1600,
+    900
+  ],
+  "palette": {
+    "warmCream": "#FFF9EE",
+    "parchmentCard": "#FFFDF7",
+    "honeyGold": "#FFD267",
+    "amberAccent": "#F5AE36",
+    "honeyWoodBorder": "#E4CCA9",
+    "espressoHeading": "#3A2418",
+    "cocoaBody": "#5D3F2E",
+    "meadowGreen": "#3E824F",
+    "terracottaOrange": "#C96534",
+    "starlitTwilight": "#181624"
+  },
+  "archetypeCoverage": [
+    "P01-HeroLamp",
+    "P02-SteppedTOC",
+    "P03-CraftChapter",
+    "P04-StorySplit",
+    "P05-1+2Bento",
+    "P06-4Quadrant",
+    "P07-MagazineDual",
+    "P08-StarlitChapter",
+    "P09-DarkDossier",
+    "P10-AtelierDossier",
+    "P11-2x2Matrix",
+    "P12-WarmVS",
+    "P13-NativeExcelChart",
+    "P14-GalleryTimeline",
+    "P15-StarlitEnding"
+  ],
+  "chartPreset": {
+    "chartType": "bar",
+    "recommendedFont": "ChillRoundGothic (SIL OFL 1.1)",
+    "barColors": [
+      "#F6D48B",
+      "#F4C66A",
+      "#F2B84B",
+      "#EEAA36",
+      "#E59724",
+      "#C96534"
+    ]
+  },
+  "backgrounds": [
+    {
+      "file": "backgrounds/bg_sunlit_desk.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Sunlit oak desk with warm ivory drawing sheet, morning venetian-blind rays and speckled ceramic sprout cup on far right"
+    },
+    {
+      "file": "backgrounds/bg_meadow_mist.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Airy botanical ivory canvas framed only in far bottom-left and top-right corners by sunlit clover leaves and buttercups"
+    },
+    {
+      "file": "backgrounds/bg_honey_craft.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Luminous honey-apricot craft studio backdrop with morning sunbeams and miniature buttons, felt and yarn in bottom-right corner"
+    },
+    {
+      "file": "backgrounds/bg_starlit_night.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Velvety twilight indigo-espresso garden night framed by warm golden fairy string lights top corners and mossy fireflies bottom"
+    }
+  ],
+  "svgSources": [
+    {
+      "file": "svg/gold_squiggle_wave.svg",
+      "bytes": 469
+    },
+    {
+      "file": "svg/sparkle_drops_trio.svg",
+      "bytes": 418
+    },
+    {
+      "file": "svg/button_stitch_divider.svg",
+      "bytes": 423
+    },
+    {
+      "file": "svg/timeline_honey_track.svg",
+      "bytes": 977
+    },
+    {
+      "file": "svg/vs_honey_medallion.svg",
+      "bytes": 542
+    },
+    {
+      "file": "svg/starlit_ending_crest.svg",
+      "bytes": 648
+    }
+  ],
+  "ornaments": [
+    {
+      "file": "ornaments/gold_squiggle_wave.png",
+      "sourceSvg": "svg/gold_squiggle_wave.svg",
+      "displayWidth": 440,
+      "displayHeight": 34,
+      "pixelWidth": 1320,
+      "pixelHeight": 102,
+      "scale": 3,
+      "description": "Signature hand-drawn honey-gold wavy underline for headlines and character dossiers"
+    },
+    {
+      "file": "ornaments/sparkle_drops_trio.png",
+      "sourceSvg": "svg/sparkle_drops_trio.svg",
+      "displayWidth": 120,
+      "displayHeight": 110,
+      "pixelWidth": 360,
+      "pixelHeight": 330,
+      "scale": 3,
+      "description": "Three radiating hand-drawn golden teardrop sparkles for upper-right title accents"
+    },
+    {
+      "file": "ornaments/button_stitch_divider.png",
+      "sourceSvg": "svg/button_stitch_divider.svg",
+      "displayWidth": 440,
+      "displayHeight": 32,
+      "pixelWidth": 1320,
+      "pixelHeight": 96,
+      "scale": 3,
+      "description": "Handcrafted dashed caramel stitch line with miniature two-hole button centerpiece"
+    },
+    {
+      "file": "ornaments/timeline_honey_track.png",
+      "sourceSvg": "svg/timeline_honey_track.svg",
+      "displayWidth": 640,
+      "displayHeight": 48,
+      "pixelWidth": 1920,
+      "pixelHeight": 144,
+      "scale": 3,
+      "description": "PowerPoint-safe 6px honey-gold horizontal timeline track with 4 warm cream nodes"
+    },
+    {
+      "file": "ornaments/vs_honey_medallion.png",
+      "sourceSvg": "svg/vs_honey_medallion.svg",
+      "displayWidth": 120,
+      "displayHeight": 120,
+      "pixelWidth": 360,
+      "pixelHeight": 360,
+      "scale": 3,
+      "description": "Warm sunlit honey-gold circular VS comparison emblem"
+    },
+    {
+      "file": "ornaments/starlit_ending_crest.png",
+      "sourceSvg": "svg/starlit_ending_crest.svg",
+      "displayWidth": 540,
+      "displayHeight": 46,
+      "pixelWidth": 1620,
+      "pixelHeight": 138,
+      "scale": 3,
+      "description": "Twilight closing golden ribbon wave with centered four-point lantern stars"
+    }
+  ]
+}

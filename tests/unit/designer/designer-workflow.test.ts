@@ -13,8 +13,19 @@ const caseStudy02DocPath = path.join(
   'design',
   'designer-workflow-case-study-02-golden-spatula.md'
 )
-const hextechKitDir = path.join(repoRoot, 'resources', 'designer-kits', 'hextech-black-gold')
-const hextechKitManifestPath = path.join(hextechKitDir, 'manifest.json')
+const caseStudy03DocPath = path.join(
+  repoRoot,
+  'docs',
+  'design',
+  'designer-workflow-case-study-03-shanhai-qilv.md'
+)
+const caseStudy04DocPath = path.join(
+  repoRoot,
+  'docs',
+  'design',
+  'designer-workflow-case-study-04-lili-xiaorenguo.md'
+)
+const designerKitsRoot = path.join(repoRoot, 'resources', 'designer-kits')
 const diagramSvgPath = path.join(repoRoot, 'docs', 'assets', 'designer-workflow-architecture.svg')
 const workflowCliPath = path.join(repoRoot, 'scripts', 'designer-workflow', 'cli.py')
 
@@ -79,19 +90,48 @@ describe('Amy Designer Workflow 1.0 contracts & documentation hygiene', () => {
     expect(caseStudy02).not.toMatch(/[A-Za-z]:\/Users\//)
     expect(caseStudy02).not.toMatch(/D:\\0000-PPT/)
 
-    const kitManifest = JSON.parse(fs.readFileSync(hextechKitManifestPath, 'utf8')) as {
-      id: string
-      license: string
-      thirdPartyIpFree: boolean
-      backgrounds: Array<{ file: string }>
-      svgSources: Array<{ file: string }>
-      ornaments: Array<{ file: string }>
-    }
-    expect(kitManifest.id).toBe('hextech-black-gold')
-    expect(kitManifest.license).toBe('Apache-2.0')
-    expect(kitManifest.thirdPartyIpFree).toBe(true)
-    for (const item of [...kitManifest.backgrounds, ...kitManifest.svgSources, ...kitManifest.ornaments]) {
-      expect(fs.existsSync(path.join(hextechKitDir, item.file)), item.file).toBe(true)
+    const caseStudy03 = fs.readFileSync(caseStudy03DocPath, 'utf8')
+    expect(caseStudy03).toContain('I-31')
+    expect(caseStudy03).toContain('I-32')
+    expect(caseStudy03).toContain('184')
+    expect(caseStudy03).toContain('pastel-cloud-isle')
+    expect(caseStudy03).not.toMatch(/[A-Za-z]:\\Users\\/)
+    expect(caseStudy03).not.toMatch(/[A-Za-z]:\/Users\//)
+
+    const caseStudy04 = fs.readFileSync(caseStudy04DocPath, 'utf8')
+    expect(caseStudy04).toContain('I-32')
+    expect(caseStudy04).toContain('I-33')
+    expect(caseStudy04).toContain('212')
+    expect(caseStudy04).toContain('miniature-storybook-desk')
+    expect(caseStudy04).not.toMatch(/[A-Za-z]:\\Users\\/)
+    expect(caseStudy04).not.toMatch(/[A-Za-z]:\/Users\//)
+
+    for (const kitId of ['hextech-black-gold', 'pastel-cloud-isle', 'miniature-storybook-desk']) {
+      const kitDir = path.join(designerKitsRoot, kitId)
+      const kitManifest = JSON.parse(
+        fs.readFileSync(path.join(kitDir, 'manifest.json'), 'utf8')
+      ) as {
+        id: string
+        license: string
+        thirdPartyIpFree: boolean
+        backgrounds: Array<{ file: string }>
+        svgSources: Array<{ file: string }>
+        ornaments: Array<{ file: string }>
+      }
+      expect(kitManifest.id).toBe(kitId)
+      expect(kitManifest.license).toBe('Apache-2.0')
+      expect(kitManifest.thirdPartyIpFree).toBe(true)
+      for (const item of [...kitManifest.backgrounds, ...kitManifest.svgSources, ...kitManifest.ornaments]) {
+        expect(fs.existsSync(path.join(kitDir, item.file)), `${kitId}/${item.file}`).toBe(true)
+      }
+      for (const svgItem of kitManifest.svgSources) {
+        const svgContent = fs.readFileSync(path.join(kitDir, svgItem.file), 'utf8')
+        expect(svgContent).toContain('<svg ')
+        expect(svgContent).toContain('xmlns="http://www.w3.org/2000/svg"')
+        expect(svgContent).not.toContain('<script')
+      }
+      const showcaseBoard = path.join(repoRoot, 'docs', 'showcase', 'designer-kits', `${kitId}-kit.jpg`)
+      expect(fs.existsSync(showcaseBoard), showcaseBoard).toBe(true)
     }
 
     const diagramSvg = fs.readFileSync(diagramSvgPath, 'utf8')

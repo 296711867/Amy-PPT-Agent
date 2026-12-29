@@ -1,0 +1,169 @@
+{
+  "id": "pastel-cloud-isle",
+  "version": "1.0.0",
+  "name": "Pastel Cloud Isle Cozy Diorama Kit",
+  "nameZh": "云海浮空治愈系高定舞台与饰件素材套件",
+  "license": "Apache-2.0",
+  "thirdPartyIpFree": true,
+  "compatibleDesigner": "dianshi-qwq",
+  "compatibleFamily": "airy-romance",
+  "canvas": [
+    1600,
+    900
+  ],
+  "palette": {
+    "skyBase": "#EBF7FF",
+    "cardSurface": "#FFFFFF",
+    "ceruleanPrimary": "#26A1FF",
+    "deepOceanText": "#153A5B",
+    "bodySlateText": "#436482",
+    "sunshineHoney": "#FFC93C",
+    "butterCream": "#FFF6D6",
+    "meadowMint": "#3FB57F",
+    "coralRibbon": "#F9832D",
+    "starlightNavy": "#141E42"
+  },
+  "archetypeCoverage": [
+    "P01-Cover",
+    "P02-4ColTOC",
+    "P03-SkyChapter",
+    "P04-TVShowcase",
+    "P05-TrioGallery",
+    "P06-4Quadrant",
+    "P07-VerticalStepped",
+    "P08-StarryChapter",
+    "P09-Scrapbook",
+    "P10-NoteDossier",
+    "P11-2x2Matrix",
+    "P12-StarryVS",
+    "P13-NativeExcelChart",
+    "P14-GalleryTimeline",
+    "P15-CloudEnding"
+  ],
+  "chartPreset": {
+    "chartType": "bar",
+    "recommendedFont": "ChillRoundGothic (SIL OFL 1.1)",
+    "barColors": [
+      "#8AD3FF",
+      "#54BDFF",
+      "#26A1FF",
+      "#1684E8",
+      "#FFC93C",
+      "#F9832D"
+    ]
+  },
+  "backgrounds": [
+    {
+      "file": "backgrounds/bg_sky_cloud.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Clear sunlit cerulean sky with soft lower cumulus clouds and tiny distant floating isle"
+    },
+    {
+      "file": "backgrounds/bg_floating_meadow.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Panoramic floating grass meadow terrace with wooden fence and pastel bunting above cloud sea"
+    },
+    {
+      "file": "backgrounds/bg_honey_yellow.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Warm honey-butter pastel paper canvas framed by miniature clay floating islands in bottom corners"
+    },
+    {
+      "file": "backgrounds/bg_starlight_night.jpg",
+      "width": 1600,
+      "height": 900,
+      "description": "Velvety starry indigo night sky with glowing crescent moon, pastel clouds and sparkles"
+    }
+  ],
+  "svgSources": [
+    {
+      "file": "svg/cloud_banner_header.svg",
+      "bytes": 542
+    },
+    {
+      "file": "svg/sparkle_cluster_pastel.svg",
+      "bytes": 498
+    },
+    {
+      "file": "svg/scrapbook_ring_spiral.svg",
+      "bytes": 1356
+    },
+    {
+      "file": "svg/timeline_cloud_track.svg",
+      "bytes": 1102
+    },
+    {
+      "file": "svg/tv_frame_accent.svg",
+      "bytes": 712
+    },
+    {
+      "file": "svg/vs_night_medallion.svg",
+      "bytes": 566
+    }
+  ],
+  "ornaments": [
+    {
+      "file": "ornaments/cloud_banner_header.png",
+      "sourceSvg": "svg/cloud_banner_header.svg",
+      "displayWidth": 560,
+      "displayHeight": 42,
+      "pixelWidth": 1680,
+      "pixelHeight": 126,
+      "scale": 3,
+      "description": "Soft cerulean wave divider flanked by twin sunshine sparkles for section titles"
+    },
+    {
+      "file": "ornaments/sparkle_cluster_pastel.png",
+      "sourceSvg": "svg/sparkle_cluster_pastel.svg",
+      "displayWidth": 140,
+      "displayHeight": 110,
+      "pixelWidth": 420,
+      "pixelHeight": 330,
+      "scale": 3,
+      "description": "Pastel four-point sunshine gold and cerulean sky sparkle cluster"
+    },
+    {
+      "file": "ornaments/scrapbook_ring_spiral.png",
+      "sourceSvg": "svg/scrapbook_ring_spiral.svg",
+      "displayWidth": 96,
+      "displayHeight": 340,
+      "pixelWidth": 288,
+      "pixelHeight": 1020,
+      "scale": 3,
+      "description": "Vertical pastel notebook binder rings for two-page scrapbook character spreads"
+    },
+    {
+      "file": "ornaments/timeline_cloud_track.png",
+      "sourceSvg": "svg/timeline_cloud_track.svg",
+      "displayWidth": 640,
+      "displayHeight": 48,
+      "pixelWidth": 1920,
+      "pixelHeight": 144,
+      "scale": 3,
+      "description": "PowerPoint-safe 6px sky-blue to sunshine-gold timeline track with 4 glowing nodes"
+    },
+    {
+      "file": "ornaments/tv_frame_accent.png",
+      "sourceSvg": "svg/tv_frame_accent.svg",
+      "displayWidth": 320,
+      "displayHeight": 84,
+      "pixelWidth": 960,
+      "pixelHeight": 252,
+      "scale": 3,
+      "description": "Retro sky-blue television antenna & twin pastel control dial header accent"
+    },
+    {
+      "file": "ornaments/vs_night_medallion.png",
+      "sourceSvg": "svg/vs_night_medallion.svg",
+      "displayWidth": 120,
+      "displayHeight": 120,
+      "pixelWidth": 360,
+      "pixelHeight": 360,
+      "scale": 3,
+      "description": "Starlight-night sunshine gold VS comparison medallion emblem"
+    }
+  ]
+}

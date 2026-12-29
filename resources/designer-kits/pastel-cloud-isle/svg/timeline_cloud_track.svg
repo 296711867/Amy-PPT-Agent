@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="48" viewBox="0 0 640 48" fill="none">
+  <defs>
+    <linearGradient id="skyRail" x1="20" y1="24" x2="620" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#26A1FF"/>
+      <stop offset="55%" stop-color="#3FB57F"/>
+      <stop offset="100%" stop-color="#FFC93C"/>
+    </linearGradient>
+  </defs>
+  <path d="M28 24 H612" stroke="url(#skyRail)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="80" cy="24" r="14" fill="#FFFFFF" stroke="#26A1FF" stroke-width="4"/>
+  <circle cx="80" cy="24" r="6" fill="#26A1FF"/>
+  <circle cx="240" cy="24" r="14" fill="#FFFFFF" stroke="#30ABA2" stroke-width="4"/>
+  <circle cx="240" cy="24" r="6" fill="#30ABA2"/>
+  <circle cx="400" cy="24" r="14" fill="#FFFFFF" stroke="#85BE5E" stroke-width="4"/>
+  <circle cx="400" cy="24" r="6" fill="#85BE5E"/>
+  <circle cx="560" cy="24" r="15" fill="#FFC93C" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M554 24 L558 28 L567 19" stroke="#153A5B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
