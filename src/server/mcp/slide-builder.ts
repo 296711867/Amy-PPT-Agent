@@ -40,7 +40,20 @@ export interface RenderedSlideAudit {
   svgCount: number
   brokenImages: string[]
   distortedImages: Array<{ src: string; naturalRatio: number; renderedRatio: number; distortionPct: number }>
-  clippedImages: Array<{ src: string; objectFit: string; naturalRatio: number; renderedRatio: number; ratioMismatch: number }>
+  clippedImages: Array<{
+    src: string
+    objectFit: string
+    naturalRatio: number
+    renderedRatio: number
+    ratioMismatch: number
+    cropRatio?: number
+  }>
+  underfilledImageSlots?: Array<{
+    src: string
+    slotCoveragePct: number
+    imgSize: string
+    slotSize: string
+  }>
   orphanLines: Array<{ text: string; tailChars: number }>
   hasEmoji: boolean
   navigationError: string | null
@@ -639,6 +652,13 @@ export async function renderAndAuditSlide(args: {
             naturalRatio: number
             renderedRatio: number
             ratioMismatch: number
+            cropRatio?: number
+          }> = []
+          const underfilledImageSlots: Array<{
+            src: string
+            slotCoveragePct: number
+            imgSize: string
+            slotSize: string
           }> = []
           for (const img of Array.from(document.querySelectorAll('img'))) {
             const src = img.getAttribute('src') || '(empty)'
@@ -661,17 +681,54 @@ export async function renderAndAuditSlide(args: {
                   renderedRatio: Math.round(renRatio * 100) / 100,
                   distortionPct: Math.round(distortion * 100)
                 })
-              } else if (
-                (st.objectFit === 'cover' || st.objectFit === 'contain') &&
-                ratioFactor > 1.55
-              ) {
+              } else if (st.objectFit === 'cover' && ratioFactor > 1.55) {
                 clippedImages.push({
                   src: src.slice(0, 80),
                   objectFit: st.objectFit,
                   naturalRatio: Math.round(natRatio * 100) / 100,
                   renderedRatio: Math.round(renRatio * 100) / 100,
-                  ratioMismatch: Math.round(ratioFactor * 100) / 100
+                  ratioMismatch: Math.round(ratioFactor * 100) / 100,
+                  cropRatio: Math.round((1 - 1 / ratioFactor) * 100) / 100
                 })
+              }
+
+              // Detect photo slots with overflow:hidden where a single non-logo photo fails to fill its frame
+              const parent = img.parentElement
+              const isLogoLike = /logo|icon|badge/i.test(src) || st.objectFit === 'contain'
+              if (
+                parent &&
+                !isLogoLike &&
+                parent.childElementCount === 1 &&
+                (parent.textContent || '').trim().length === 0
+              ) {
+                const pst = getComputedStyle(parent)
+                if (
+                  (pst.overflowX === 'hidden' || pst.overflowX === 'clip') &&
+                  (pst.overflowY === 'hidden' || pst.overflowY === 'clip')
+                ) {
+                  const pr = parent.getBoundingClientRect()
+                  const pL = (parseFloat(pst.borderLeftWidth) || 0) + (parseFloat(pst.paddingLeft) || 0)
+                  const pR = (parseFloat(pst.borderRightWidth) || 0) + (parseFloat(pst.paddingRight) || 0)
+                  const pT = (parseFloat(pst.borderTopWidth) || 0) + (parseFloat(pst.paddingTop) || 0)
+                  const pB = (parseFloat(pst.borderBottomWidth) || 0) + (parseFloat(pst.paddingBottom) || 0)
+                  const slotL = pr.left + pL
+                  const slotR = pr.right - pR
+                  const slotT = pr.top + pT
+                  const slotB = pr.bottom - pB
+                  const innerW = Math.max(1, slotR - slotL)
+                  const innerH = Math.max(1, slotB - slotT)
+                  const interW = Math.max(0, Math.min(r.right, slotR) - Math.max(r.left, slotL))
+                  const interH = Math.max(0, Math.min(r.bottom, slotB) - Math.max(r.top, slotT))
+                  const coverage = (interW * interH) / (innerW * innerH)
+                  if (coverage < 0.88 && innerW >= 120 && innerH >= 80) {
+                    underfilledImageSlots.push({
+                      src: src.slice(0, 80),
+                      slotCoveragePct: Math.round(coverage * 100),
+                      imgSize: `${Math.round(r.width)}x${Math.round(r.height)}`,
+                      slotSize: `${Math.round(innerW)}x${Math.round(innerH)}`
+                    })
+                  }
+                }
               }
             }
           }
@@ -732,6 +789,7 @@ export async function renderAndAuditSlide(args: {
             brokenImages,
             distortedImages,
             clippedImages,
+            underfilledImageSlots,
             orphanLines: orphanLines.slice(0, 10),
             hasEmoji
           }

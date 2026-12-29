@@ -21,6 +21,8 @@ import { resolvePptxExportLayout } from './html-pptx/static-background'
 import { normalizePptxTableCells } from './html-pptx/table-ooxml-normalizer'
 import { decideChartFidelity } from './html-pptx/chart-fidelity'
 import { injectNativeChartsIntoPptx } from './html-pptx/chart-ooxml-injector'
+import { normalizePptxGeometries } from './html-pptx/shape-image-ooxml-normalizer'
+import type { SlideGeometrySidecar } from './html-pptx/geometry-types'
 import type {
   ChartUpgradeSummary,
   NativeChartMode,
@@ -699,6 +701,7 @@ export function registerExportHandlers(ctx: IpcContext): void {
       })
       const slides: HtmlToPptxSlide[] = []
       const chartSidecars: SlideChartSidecar[] = []
+      const geometrySidecars: SlideGeometrySidecar[] = []
       for (let start = 0; start < pages.length; start += EXPORT_PAGE_RENDER_CONCURRENCY) {
         const pageBatch = pages.slice(start, start + EXPORT_PAGE_RENDER_CONCURRENCY)
         const extractedPages = await mapPageBatch(pageBatch, async (page) => {
@@ -736,6 +739,10 @@ export function registerExportHandlers(ctx: IpcContext): void {
           chartSidecars.push({
             pageId: page.pageId,
             charts: extracted.charts ?? []
+          })
+          geometrySidecars.push({
+            pageId: page.pageId,
+            geometries: extracted.geometries ?? []
           })
           if (extracted.warning) warnings.push(extracted.warning)
           extractedCount += 1
@@ -840,6 +847,24 @@ export function registerExportHandlers(ctx: IpcContext): void {
             upgraded: nativeChartsSummary.upgraded,
             preserved: nativeChartsSummary.preserved,
             reasons: nativeChartsSummary.reasons
+          })
+        }
+        const geometrySummary = normalizePptxGeometries(
+          outputTransaction.tempPath,
+          geometrySidecars
+        )
+        if (
+          geometrySummary.picturesUpdated > 0 ||
+          geometrySummary.shapesUpdated > 0 ||
+          geometrySummary.skipped > 0
+        ) {
+          log.info('[export:pptx] applied native rounded geometries', {
+            sessionId,
+            slidesUpdated: geometrySummary.slidesUpdated,
+            picturesUpdated: geometrySummary.picturesUpdated,
+            shapesUpdated: geometrySummary.shapesUpdated,
+            skipped: geometrySummary.skipped,
+            reasons: geometrySummary.reasons
           })
         }
       }

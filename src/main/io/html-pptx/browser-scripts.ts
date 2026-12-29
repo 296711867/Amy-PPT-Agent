@@ -558,6 +558,7 @@ export const HIDE_FOR_PPTX_BACKGROUND_SCRIPT = `
   style.textContent = [
     // Precisely hide extracted shapes (background/border) and images (visibility)
     '[data-pptx-extracted-shape]:not([data-pptx-static-background]) { background-color: transparent !important; border-color: transparent !important; }',
+    '[data-pptx-micro-decoration="1"]:not([data-pptx-static-background]) { visibility: hidden !important; }',
     '[data-pptx-extracted-image]:not([data-pptx-static-background-image]) { opacity: 0 !important; visibility: hidden !important; }',
     // Keep unmapped images, shadows and complex containers in the raster background.
     // Their extraction can fail because of data limits, filters or cross-origin assets.

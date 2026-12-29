@@ -331,6 +331,25 @@
 - **验证**：案例 04 v3 复测导出报告返回 `nativeChartsSummary: { upgraded: 1, preserved: 0, reasons: [] }`、`nativeChartCount: 1`、`embeddedWorkbookCount: 1`，Windows PowerPoint COM 实机确认 `comCharts: 1` 且水平刻度清晰无重叠。
 - **状态**：已定位并验证，配套预设已写入 `pastel-cloud-isle` 与 `miniature-storybook-desk` 两套原创套件的 `chartPreset`。
 
+## I-34 PPTX 导出图片圆角退化为直角、父卡片遮埋微装饰及槽位图片未铺满留边
+
+- **现象**（2026-12-29，双 15 页实机 PowerPoint COM 复检）：
+  1. Web 端具有 `border-radius` 或位于 `overflow: hidden` 圆角槽位内的图片，导出 `.pptx` 后全部退化为 90° 直角矩形（`<a:prstGeom prst="rect"/>`），甚至刺穿外层圆角边框。
+  2. 卡片顶部窄色条（如 `266×12px; border-radius: 0 0 12px 12px`）、标题下带圆角短横线（`48×5px; border-radius: 4px`）与 `aria-hidden="true"` 下的小圆点（`9×9px; border-radius: 50%`）在 PowerPoint 实机中全部消失。
+  3. 部分照片槽位内为避开裁切提示而缩小 `<img>` 宽高，导致上下或左右残留底色留边。
+- **根因**：
+  1. 上游 `@arcsin1/html2pptx@0.2.1` `ooxml-writer` 写 `<p:pic>` 硬编码 `prst="rect"`，未读取图片及裁切祖先的 CSS 圆角。
+  2. 上游形状提取器面积门槛 `0.005 * 画布面积 (7200 px²)` 仅读 `borderTopLeftRadius`，细条兜底条件 `Z` 写了 `!k`（排除圆角），且过滤 `<12px` 与 `aria-hidden="true"`；随后父级 `.card` 作为不透明白色原生 `<p:sp>` 覆盖在背景截图之上，将这些微装饰彻底遮死。
+  3. 缩放复位脚本将 `.ppt-page-fit-scope` 设为 `transform: scale(1)`（计算值为 `matrix(1, 0, 0, 1, 0, 0)`），扫描祖先变换时需显式放行恒等矩阵。
+- **修复**（`src/main/io/html-pptx/`、`src/main/io/export-handlers.ts`、`src/server/mcp/slide-builder.ts`）：
+  1. 新增 `geometry-types.ts`、`rounded-geometry.ts`、`geometry-extractor.ts` 与 `shape-image-ooxml-normalizer.ts`：实现 W3C CSS §4.5 圆角归一化、祖先 `overflow` 内圆角裁切融合、DrawingML 原生几何分级映射（`ellipse` / `roundRect` / `round2SameRect` / 精确四分之一椭圆 `<a:custGeom>`）与双向唯一 OOXML 节点升级；严格排在 `normalizePptxTableCells` → `injectNativeChartsIntoPptx` 之后执行，确保原生 Excel 图表零回归。
+  2. 新增 `micro-decorations-extractor.ts` 并更新 `browser-scripts.ts`：在 `normalizeExtractedHtmlToPptxSlide` 之后补采微装饰原生形状（绕开 `0.05in` 钳制，精确保留 `38100 EMU` 5px 分割线与 `68580 EMU` 9px 圆点），放行 `aria-hidden` 纯几何节点与恒等矩阵，并以两阶段回标 `visibility: hidden` 防止背景双影。
+  3. 升级 `slide-builder.ts` 视觉审计：区分 `object-fit: cover` 裁切比例与 `underfilledImageSlots` 槽位留边提示。
+- **验证**：
+  1. 新增 `tests/unit/html-pptx/rounded-geometry.test.ts`（8 用例）与 `shape-image-ooxml-normalizer.test.ts`（4 用例），覆盖全部数学公式、异形 `<a:custGeom>`、歧义跳过、PPTX ZIP 往返幂等性与微装饰补采。
+  2. Windows PowerPoint COM 实机 1600×900 / 3200×1800 与另存复开双验：《山海奇旅》P02 精准恢复 4 条 `<a:custGeom>` 顶部色条 + 4 条 `38100 EMU` 短横线 + 12 颗 `68580 EMU` 底部圆点 + 4 张满框原生 `roundRect` 照片（全套 22 张圆角图，`comCharts: 1`，`reopenOk: true`）；《粒粒的小人国》全套 28 张图自动升级（17 `roundRect` + 9 `ellipse` + 2 `round2SameRect`），`warnings: []`，`comCharts: 1`，`reopenOk: true`。
+- **状态**：已修复并通过全量单元测试与双 15 页 Windows PowerPoint COM 实机验收。
+
 ---
 
 ## 已知观测点（未立案，等真实运行数据）

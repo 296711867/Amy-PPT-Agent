@@ -44,6 +44,18 @@ import {
   normalizeExtractedChartSnapshots
 } from './chart-extractor'
 import type { ChartSnapshot } from './chart-types'
+import type { GeometrySpec } from './geometry-types'
+import {
+  buildCollectGeometryScript,
+  buildGeometrySpecsFromCollection,
+  type RawGeometryCollection
+} from './geometry-extractor'
+import {
+  buildExtractMicroDecorationsScript,
+  buildMarkMicroDecorationsScript,
+  normalizeMicroDecorations,
+  type RawMicroDecoration
+} from './micro-decorations-extractor'
 
 export interface HtmlPageForPptx {
   htmlPath: string
@@ -68,6 +80,7 @@ export interface HtmlPageToPptxSlideOptions {
 export interface HtmlPageToPptxSlideResult {
   slide: HtmlToPptxSlide
   charts?: ChartSnapshot[]
+  geometries?: GeometrySpec[]
   warning?: string
 }
 
@@ -533,6 +546,53 @@ export const extractHtmlPageToPptxSlide = async ({
 
       await browserPage.evaluate(RESET_SCALE_FOR_PPTX_CAPTURE_SCRIPT)
 
+      const collectedGeometries: GeometrySpec[] = []
+      try {
+        const rawMicro = (await browserPage.evaluate(
+          buildExtractMicroDecorationsScript(layout)
+        )) as RawMicroDecoration[]
+        if (Array.isArray(rawMicro) && rawMicro.length > 0) {
+          const microResult = normalizeMicroDecorations(rawMicro, slide.shapes ?? [], layout)
+          await browserPage.evaluate(buildMarkMicroDecorationsScript(microResult.acceptedSourceIds))
+          if (microResult.shapes.length > 0) {
+            slide.shapes = [...(slide.shapes ?? []), ...microResult.shapes]
+            collectedGeometries.push(...microResult.geometries)
+            log.info('[export:pptx] rescued micro-decoration native shapes', {
+              pageId: page.pageId,
+              rescuedCount: microResult.shapes.length,
+              customGeomCount: microResult.geometries.length
+            })
+          }
+        }
+      } catch (error) {
+        log.warn('[export:pptx] micro-decoration extraction failed, keeping background fallback', {
+          pageId: page.pageId,
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+
+      try {
+        const rawGeoms = (await browserPage.evaluate(
+          buildCollectGeometryScript(layout)
+        )) as RawGeometryCollection
+        if (rawGeoms && (rawGeoms.images?.length || rawGeoms.shapes?.length)) {
+          const geomSpecs = buildGeometrySpecsFromCollection(
+            rawGeoms,
+            slide.images ?? [],
+            slide.shapes ?? [],
+            layout
+          )
+          if (geomSpecs.length > 0) {
+            collectedGeometries.push(...geomSpecs)
+          }
+        }
+      } catch (error) {
+        log.warn('[export:pptx] rounded geometry collection failed, keeping default rectangles', {
+          pageId: page.pageId,
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+
       const blockRects = (await browserPage.evaluate(
         COLLECT_KATEX_BLOCK_RECTS_SCRIPT
       )) as Array<{ x: number; y: number; w: number; h: number }>
@@ -577,6 +637,7 @@ export const extractHtmlPageToPptxSlide = async ({
         return {
           slide: rasterSlide,
           charts: [],
+          geometries: [],
           warning: `页面 ${page.pageId} 的背景截图仍有文字残影，已降级为整页图片以避免文字重影`
         }
       }
@@ -594,6 +655,7 @@ export const extractHtmlPageToPptxSlide = async ({
       return {
         slide,
         charts: extractedCharts,
+        geometries: collectedGeometries,
         warning: [
           readyResult.timedOut
             ? `页面 ${page.pageId} 未收到打印就绪信号，已按当前状态导出`
